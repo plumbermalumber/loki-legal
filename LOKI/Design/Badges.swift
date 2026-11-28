@@ -51,7 +51,10 @@ struct Badge: View {
         "Proposed legislation": "A bill written by a member. LOKI only allows bills that address a single subject.",
         "Most refined": "Arguments the community has edited, debated and rated sound the most.",
         "Anonymous": "The author chose not to show their name. Moderators can still see who posted.",
-        "Hidden": "Readers flagged this. It's hidden until a moderator checks it against the guidelines."
+        "Hidden": "Readers flagged this. It's hidden until a moderator checks it against the guidelines.",
+        "Author's pick": "The author marked this as the strongest case against their own argument.",
+        "Author": "Written by the author of the post.",
+        "Edits accepted": "Changes other members proposed that the author accepted."
     ]
 }
 
@@ -75,6 +78,12 @@ struct BadgeRow: View {
             }
             if post.authorAttests {
                 Badge(label: "Author attests", tint: .lokiMuted, interactive: interactive)
+            }
+            if post.acceptedEditCount > 0 {
+                Badge(label: "Edits accepted", symbol: "\(post.acceptedEditCount)", tint: .lokiOK, interactive: interactive)
+            }
+            if post.hidden {
+                Badge(label: "Hidden", symbol: "◌", tint: .lokiWarn, interactive: interactive)
             }
         }
     }

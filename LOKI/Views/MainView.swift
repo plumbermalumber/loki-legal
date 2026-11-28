@@ -6,13 +6,14 @@ struct MainView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     enum Place: Int, CaseIterable, Identifiable {
-        case library, write, mine
+        case library, write, mine, review
         var id: Int { rawValue }
         var title: String {
             switch self {
             case .library: "Library"
             case .write: "Write"
             case .mine: "My work"
+            case .review: "Review"
             }
         }
     }
@@ -57,7 +58,7 @@ struct MainView: View {
         .task { await library.refresh() }
         .sheet(item: $sheet) { s in
             switch s {
-            case .profile: ProfileView()
+            case .profile: ProfileView().environment(library)
             case .privacy: InfoSheet(page: .privacy)
             case .about: InfoSheet(page: .about)
             case .guidelines: InfoSheet(page: .guidelines)
@@ -99,6 +100,7 @@ struct MainView: View {
                 HStack(spacing: 10) {
                     navButton(.write)
                     navButton(.mine)
+                    if model.isModerator { navButton(.review) }
                 }
             }
         }
@@ -144,6 +146,8 @@ struct MainView: View {
             }
         case .mine:
             MyWorkView { show(.write) }
+        case .review:
+            ReviewView { id in path.append(id) }
         }
     }
 

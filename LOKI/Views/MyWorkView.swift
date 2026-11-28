@@ -9,6 +9,13 @@ struct MyWorkView: View {
 
     private var soundVotes: Int { library.mine.reduce(0) { $0 + $1.soundCount } }
 
+    /// Posts with edits waiting for a decision come first.
+    private var myPosts: [Post] {
+        library.mine.sorted { a, b in
+            (a.openEditCount > 0 ? 0 : 1, b.createdAt) < (b.openEditCount > 0 ? 0 : 1, a.createdAt)
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             if !draft.isEmpty {
@@ -21,6 +28,32 @@ struct MyWorkView: View {
                         .font(LokiFont.ui(13, relativeTo: .footnote))
                         .foregroundStyle(Color.lokiMuted)
                     PrimaryButton(title: "Keep writing", action: onKeepWriting)
+                }
+            }
+
+            if !library.pendingEdits.isEmpty {
+                Card {
+                    SectionLabel(text: "Edits waiting for you · \(library.pendingEdits.count)")
+                    ForEach(library.pendingEdits) { edit in
+                        NavigationLink(value: edit.postID) {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("\(edit.displayName) proposed an edit")
+                                        .font(LokiFont.uiBold(14)).foregroundStyle(Color.lokiInk)
+                                    Text(edit.postTitle)
+                                        .font(LokiFont.serif(15)).foregroundStyle(Color.lokiInk.opacity(0.85))
+                                        .lineLimit(2).multilineTextAlignment(.leading)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Color.lokiMuted)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    Text("Open the post, then Proposed edits, to accept or decline.")
+                        .font(LokiFont.ui(12, relativeTo: .caption))
+                        .foregroundStyle(Color.lokiMuted)
                 }
             }
 
@@ -45,7 +78,7 @@ struct MyWorkView: View {
                 }
             } else {
                 LazyVStack(spacing: 12) {
-                    ForEach(library.mine) { post in
+                    ForEach(myPosts) { post in
                         NavigationLink(value: post.id) { PostCard(post: post) }
                             .buttonStyle(.plain)
                     }

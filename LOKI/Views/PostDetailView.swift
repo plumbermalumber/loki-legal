@@ -9,12 +9,26 @@ struct PostDetailView: View {
     @State private var revising = false
     @State private var confirmDelete = false
     @State private var error: String?
+    @State private var thread: PostThread
+    @State private var proposing = false
+    @State private var openEdit: ProposedEdit?
+    @State private var openVersion: HistoryEntry?
+    @State private var threadError: String?
+
+    init(id: UUID) {
+        self.id = id
+        _thread = State(initialValue: PostThread(postID: id))
+    }
 
     var body: some View {
         Group {
             if let post = library.post(id) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 20) {
+                        if post.hidden {
+                            HiddenNotice(noun: post.kind.label.lowercased(),
+                                         note: post.modNote.isEmpty ? "" : "\(post.modNote) Revise it to fix the problem, and a moderator will take another look.")
+                        }
                         header(post)
                         thesis(post)
                         bodyText(post)
@@ -25,10 +39,38 @@ struct PostDetailView: View {
                             .foregroundStyle(Color.lokiMuted)
                             .fixedSize(horizontal: false, vertical: true)
                         if post.isMine { authorTools(post) }
+                        counterSection(post)
+                        editsSection(post)
+                        discussionSection(post)
+                        if !thread.history.isEmpty { historySection(post) }
+                        ErrorLine(text: threadError ?? thread.error)
                     }
                     .padding(20)
                 }
-                .refreshable { await library.refresh() }
+                .scrollDismissesKeyboard(.interactively)
+                .keyboardDoneButton()
+                .refreshable {
+                    await library.refresh()
+                    await thread.load()
+                }
+                .task { await thread.load() }
+                .toolbar {
+                    if !post.isMine {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            ContentMenu(target: .post(post.id), isMine: false, alreadyFlagged: post.myFlagged,
+                                        onBlocked: { dismiss() })
+                        }
+                    }
+                }
+                .sheet(isPresented: $proposing) {
+                    ProposeEditView(post: post, thread: thread).environment(library)
+                }
+                .sheet(item: $openEdit) { edit in
+                    EditThreadView(editID: edit.id, thread: thread).environment(library)
+                }
+                .sheet(item: $openVersion) { entry in
+                    VersionSheet(entry: entry, nextBody: nextBody(after: entry, post: post))
+                }
                 .sheet(isPresented: $revising) {
                     NavigationStack {
                         ScrollView {
@@ -169,6 +211,148 @@ struct PostDetailView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("It's removed for everyone, with its votes. This can't be undone.")
+        }
+    }
+}
+
+extension PostDetailView {
+    // MARK: Community sections
+
+    private func counterSection(_ post: Post) -> some View {
+        let counters = thread.counters.sorted { a, b in
+            (a.id == post.pinnedCounterID ? 0 : 1, a.createdAt) < (b.id == post.pinnedCounterID ? 0 : 1, b.createdAt)
+        }
+        return Fold(title: "The best case against", count: post.counterCount, startOpen: true) {
+            if counters.isEmpty {
+                Text("No one has made the case against yet. Good arguments survive their best counterargument.")
+                    .font(LokiFont.ui(14))
+                    .foregroundStyle(Color.lokiMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            ForEach(counters) { c in
+                let isPick = c.id == post.pinnedCounterID
+                CommentRow(comment: c,
+                           isPick: isPick,
+                           pickLabel: post.isMine ? (isPick ? "Remove as my pick" : "Mark as the strongest case against me") : nil,
+                           onPick: post.isMine ? { pin(isPick ? nil : c.id) } : nil,
+                           onDelete: c.isMine ? { removeComment(c.id) } : nil)
+                Divider().overlay(Color.lokiLine)
+            }
+            if !post.hidden {
+                Composer(label: "Make the case against", prompt: "The strongest argument the other way",
+                         buttonTitle: "Post counterargument") { text, ai in
+                    try await thread.addComment(text, kind: "counter", ai: ai)
+                    await library.refresh()
+                }
+            }
+        }
+    }
+
+    private func editsSection(_ post: Post) -> some View {
+        Fold(title: "Proposed edits", count: thread.openEdits.count) {
+            if post.isMine {
+                Text("Others can propose changes to your \(post.kind.label.lowercased()). You decide what goes in.")
+                    .font(LokiFont.ui(14))
+                    .foregroundStyle(Color.lokiMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if !post.hidden {
+                Button { proposing = true } label: {
+                    Label("Propose an edit", systemImage: "pencil.line")
+                        .font(LokiFont.uiBold(15))
+                        .frame(maxWidth: .infinity, minHeight: 34)
+                }
+                .buttonStyle(.glass)
+            }
+            ForEach(thread.openEdits) { edit in
+                Button { openEdit = edit } label: { EditRow(edit: edit) }
+                    .buttonStyle(.plain)
+                Divider().overlay(Color.lokiLine)
+            }
+            if !thread.closedEdits.isEmpty {
+                DisclosureGroup("Closed · \(thread.closedEdits.count)") {
+                    ForEach(thread.closedEdits) { edit in
+                        Button { openEdit = edit } label: { EditRow(edit: edit) }
+                            .buttonStyle(.plain)
+                    }
+                }
+                .font(LokiFont.ui(14))
+                .tint(Color.lokiMuted)
+            }
+        }
+    }
+
+    private func discussionSection(_ post: Post) -> some View {
+        Fold(title: "Discussion", count: post.commentCount) {
+            if thread.discussion.isEmpty {
+                Text("No comments yet.")
+                    .font(LokiFont.ui(14))
+                    .foregroundStyle(Color.lokiMuted)
+            }
+            ForEach(thread.discussion) { c in
+                CommentRow(comment: c, onDelete: c.isMine ? { removeComment(c.id) } : nil)
+                Divider().overlay(Color.lokiLine)
+            }
+            if !post.hidden {
+                Composer(label: "Add to the discussion", prompt: "Questions, support, sources",
+                         buttonTitle: "Post comment") { text, ai in
+                    try await thread.addComment(text, ai: ai)
+                    await library.refresh()
+                }
+            }
+        }
+    }
+
+    private func historySection(_ post: Post) -> some View {
+        Fold(title: "Version history", count: thread.history.count + 1) {
+            HStack {
+                Text("Version \(post.version)").font(LokiFont.uiBold(14)).foregroundStyle(Color.lokiInk)
+                Text("current").font(LokiFont.ui(13)).foregroundStyle(Color.lokiMuted)
+            }
+            ForEach(thread.history) { entry in
+                Button { openVersion = entry } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Version \(entry.version)").font(LokiFont.uiBold(14)).foregroundStyle(Color.lokiInk)
+                            Text("Replaced \(entry.replacedAt.formatted(date: .abbreviated, time: .omitted)) by \(entry.replacedBy)")
+                                .font(LokiFont.ui(13)).foregroundStyle(Color.lokiMuted)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Color.lokiMuted)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func nextBody(after entry: HistoryEntry, post: Post) -> String {
+        thread.history.first { $0.version == entry.version + 1 }?.body ?? post.body
+    }
+
+    // MARK: Actions
+
+    private func pin(_ comment: UUID?) {
+        Task {
+            do {
+                try await thread.pin(comment)
+                await library.refresh()
+                threadError = nil
+            } catch {
+                threadError = Friendly.message(error)
+            }
+        }
+    }
+
+    private func removeComment(_ id: UUID) {
+        Task {
+            do {
+                try await thread.deleteComment(id)
+                await library.refresh()
+                threadError = nil
+            } catch {
+                threadError = Friendly.message(error)
+            }
         }
     }
 }

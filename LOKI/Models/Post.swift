@@ -32,6 +32,14 @@ struct Post: Identifiable, Hashable, Sendable, Decodable {
     var soundCount: Int
     var unsoundCount: Int
     var myVote: Bool?
+    var hidden: Bool
+    var pinnedCounterID: UUID?
+    var modNote: String
+    var commentCount: Int
+    var counterCount: Int
+    var openEditCount: Int
+    var acceptedEditCount: Int
+    var myFlagged: Bool
 
     enum CodingKeys: String, CodingKey {
         case id, kind, title, category, thesis, body, citations, anonymous, version
@@ -51,6 +59,14 @@ struct Post: Identifiable, Hashable, Sendable, Decodable {
         case soundCount = "sound_count"
         case unsoundCount = "unsound_count"
         case myVote = "my_vote"
+        case hidden
+        case pinnedCounterID = "pinned_counter_id"
+        case modNote = "mod_note"
+        case commentCount = "comment_count"
+        case counterCount = "counter_count"
+        case openEditCount = "open_edit_count"
+        case acceptedEditCount = "accepted_edit_count"
+        case myFlagged = "my_flagged"
     }
 
     init(from decoder: Decoder) throws {
@@ -80,6 +96,14 @@ struct Post: Identifiable, Hashable, Sendable, Decodable {
         soundCount = try c.decodeIfPresent(Int.self, forKey: .soundCount) ?? 0
         unsoundCount = try c.decodeIfPresent(Int.self, forKey: .unsoundCount) ?? 0
         myVote = try c.decodeIfPresent(Bool.self, forKey: .myVote)
+        hidden = c.value(.hidden, false)
+        pinnedCounterID = c.optional(.pinnedCounterID)
+        modNote = c.value(.modNote, "")
+        commentCount = c.value(.commentCount, 0)
+        counterCount = c.value(.counterCount, 0)
+        openEditCount = c.value(.openEditCount, 0)
+        acceptedEditCount = c.value(.acceptedEditCount, 0)
+        myFlagged = c.value(.myFlagged, false)
     }
 
     private static func date(_ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> Date {
@@ -96,10 +120,13 @@ struct Post: Identifiable, Hashable, Sendable, Decodable {
         totalVotes >= 5 && Double(soundCount) >= 0.7 * Double(totalVotes)
     }
 
-    /// Same idea as the prototype: sound votes, minus not-sound votes, plus revisions.
-    /// Accepted edits and discussion join the score in milestone 3.
+    /// Same formula as the prototype: accepted edits count most, then net sound votes,
+    /// discussion and revisions.
     var refineScore: Double {
-        Double(soundCount - unsoundCount) + Double(version - 1) * 0.5
+        Double(acceptedEditCount) * 3
+            + Double(soundCount - unsoundCount)
+            + Double(commentCount + counterCount) * 0.5
+            + Double(version - 1) * 0.5
     }
 
     var byline: String {

@@ -9,6 +9,9 @@ final class Library {
     var posts: [Post] = []
     var loaded = false
     var error: String?
+    /// Open edits others proposed to my posts.
+    var pendingEdits: [ProposedEdit] = []
+    var blocks: [BlockEntry] = []
 
     func post(_ id: UUID) -> Post? { posts.first { $0.id == id } }
     var mine: [Post] { posts.filter(\.isMine) }
@@ -21,6 +24,16 @@ final class Library {
                 .limit(500)
                 .execute().value
             error = nil
+            if mine.isEmpty {
+                pendingEdits = []
+            } else {
+                pendingEdits = (try? await supabase
+                    .from("post_edits").select()
+                    .eq("on_my_post", value: true)
+                    .eq("status", value: "open")
+                    .order("created_at", ascending: false)
+                    .execute().value) ?? []
+            }
         } catch {
             self.error = Friendly.message(error)
         }
@@ -82,5 +95,68 @@ final class Library {
             if let j = posts.firstIndex(where: { $0.id == id }) { posts[j] = before }
             self.error = Friendly.message(error)
         }
+    }
+
+    // MARK: Flags and blocking
+
+    private struct FlagParam: Encodable, Sendable { let p_kind: String; let p_id: UUID; let p_reason: String; let p_note: String }
+    private struct BlockParam: Encodable, Sendable { let p_kind: String; let p_id: UUID }
+    private struct UnblockParam: Encodable, Sendable { let p_block: UUID }
+
+    func flag(_ target: Target, reason: String, note: String) async throws {
+        try await supabase.rpc("flag_content", params: FlagParam(
+            p_kind: target.kind, p_id: target.id, p_reason: reason,
+            p_note: note.trimmingCharacters(in: .whitespacesAndNewlines))).execute()
+        await refresh()
+    }
+
+    /// Hides everything this person writes, for you only. They aren't told.
+    func block(authorOf target: Target) async throws {
+        try await supabase.rpc("block_author", params: BlockParam(p_kind: target.kind, p_id: target.id)).execute()
+        await refresh()
+        await loadBlocks()
+    }
+
+    func loadBlocks() async {
+        blocks = (try? await supabase.from("blocks").select("id,label,created_at")
+            .order("created_at", ascending: false).execute().value) ?? []
+    }
+
+    func unblock(_ id: UUID) async throws {
+        try await supabase.rpc("unblock", params: UnblockParam(p_block: id)).execute()
+        blocks.removeAll { $0.id == id }
+        await refresh()
+    }
+}
+
+/// The moderator's queue: anything with open flags, and hidden posts revised since.
+@MainActor
+@Observable
+final class ReviewQueue {
+    var items: [QueueItem] = []
+    var loaded = false
+    var error: String?
+
+    func load() async {
+        do {
+            items = try await supabase.from("review_queue").select()
+                .order("latest", ascending: false).execute().value
+            error = nil
+        } catch {
+            self.error = Friendly.message(error)
+        }
+        loaded = true
+    }
+
+    private struct ModerateParam: Encodable, Sendable {
+        let p_kind: String; let p_id: UUID; let p_action: String; let p_reason: String; let p_note: String
+    }
+
+    /// action: "keep", "hide" or "restore".
+    func decide(_ item: QueueItem, action: String, reason: String = "", note: String = "") async throws {
+        try await supabase.rpc("moderate", params: ModerateParam(
+            p_kind: item.kind, p_id: item.id, p_action: action, p_reason: reason,
+            p_note: note.trimmingCharacters(in: .whitespacesAndNewlines))).execute()
+        items.removeAll { $0.id == item.id }
     }
 }

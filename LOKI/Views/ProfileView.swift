@@ -3,6 +3,7 @@ import SwiftUI
 /// Edit profile, AI screening switch, sign out, and leaving LOKI.
 struct ProfileView: View {
     @Environment(AppModel.self) private var model
+    @Environment(Library.self) private var library
     @Environment(\.dismiss) private var dismiss
 
     @State private var draft: Profile?
@@ -21,6 +22,7 @@ struct ProfileView: View {
                     identity
                     profileCard
                     screeningCard
+                    blockedCard
                     accountCard
                     leavingCard
                     AIFootnote().padding(.top, 4)
@@ -85,6 +87,31 @@ struct ProfileView: View {
                 .foregroundStyle(Color.lokiMuted)
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    private var blockedCard: some View {
+        Card {
+            SectionLabel(text: "Blocked")
+            if library.blocks.isEmpty {
+                Text("You haven't blocked anyone. Blocking hides someone's posts, comments and edits from you, and they aren't told.")
+                    .font(LokiFont.ui(14))
+                    .foregroundStyle(Color.lokiMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                ForEach(library.blocks) { b in
+                    HStack {
+                        Text(b.label)
+                            .font(LokiFont.serif(16))
+                            .foregroundStyle(Color.lokiInk)
+                            .lineLimit(2)
+                        Spacer()
+                        Button("Unblock") { Task { try? await library.unblock(b.id) } }
+                            .font(LokiFont.uiBold(14))
+                    }
+                }
+            }
+        }
+        .task { await library.loadBlocks() }
     }
 
     private var accountCard: some View {

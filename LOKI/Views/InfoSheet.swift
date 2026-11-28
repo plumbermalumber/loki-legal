@@ -216,6 +216,8 @@ struct InfoSheet: View {
                 i("Your settings.", "Your AI screening choice and any scheduled deletion date. Only you can see these."),
                 i("What you post.", "If you post anonymously, readers never see who wrote it. Only moderators can."),
                 i("Your votes.", "Totals are public. How you voted is visible only to you."),
+                i("Comments and proposed edits.", "Public, with your pen name. On your own anonymous post, your replies show as \"The author.\""),
+                i("Flags and blocks.", "Private. Moderators see flags so they can review them. Nobody else sees who you flagged or blocked, and blocked people aren't told."),
                 i("Drafts.", "They stay on your iPhone until you publish.")
             ]),
             Part(heading: "What we don't", style: .notAllowed, items: [
@@ -270,7 +272,7 @@ struct InfoSheet: View {
                 i("Review.", "A moderator checks it against these guidelines only, not their own views."),
                 i("You hear why.", "If action is taken, you're told which guideline and what you can do about it."),
                 i("You can respond.", "Ask for a second look, and where possible a different moderator will review it.")
-            ], outro: "Screening and flags arrive in later milestones of this alpha."),
+            ], outro: "Screening arrives in a later milestone of this alpha."),
             Part(heading: "If a guideline is broken",
                  intro: "Most problems are honest mistakes, and most end at the first step.",
                  style: .numbered, items: [
@@ -303,8 +305,8 @@ struct InfoSheet: View {
             ]),
             Part(heading: "This build", items: [
                 i("Alpha 1.", "For testing only."),
-                i("Ready now:", "sign-in, profiles, the library, writing and voting."),
-                i("Coming next:", "proposed edits and discussion, then Theodore and Zelda, then accessibility settings and polish.")
+                i("Ready now:", "sign-in, profiles, the library, writing, voting, proposed edits with talk, discussion, counterarguments, flags, blocking and moderation."),
+                i("Coming next:", "Theodore and Zelda, then accessibility settings and polish.")
             ]),
             Part(heading: "Not legal advice", style: .paragraphs, items: [
                 p("Nothing in LOKI is legal advice. A \"sound\" vote means the community found an argument persuasive, not that a court will.")

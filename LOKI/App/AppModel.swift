@@ -20,6 +20,7 @@ final class AppModel {
     var email: String?
     var profile: Profile?
     var settings = ProfileSettings()
+    var isModerator = false
     /// Shown on the sign-in screen when an emailed link fails.
     var linkError: String?
 
@@ -88,6 +89,8 @@ final class AppModel {
                 .execute().value
             profile = profiles.first
             settings = rows.first ?? ProfileSettings()
+            let moderator: Bool? = try? await supabase.rpc("is_moderator").execute().value
+            isModerator = moderator ?? false
             phase = profile == nil ? .needsProfile : .ready
         } catch {
             phase = .failed(Friendly.message(error))
@@ -99,6 +102,7 @@ final class AppModel {
         email = nil
         profile = nil
         settings = ProfileSettings()
+        isModerator = false
         phase = .signedOut
     }
 
@@ -204,7 +208,13 @@ enum Friendly {
         if text.contains("check constraint") || text.contains("23514") {
             return "Something in the post is too short or too long. Check each field and try again."
         }
-        if text.contains("post not found") { return "That post is no longer available." }
+        if text.contains("post not found") || text.contains("not found") { return "That's no longer available." }
+        for known in ["You already flagged this.", "You can't flag your own writing.", "You can't block yourself.",
+                      "This edit is no longer open.", "Only the author can accept edits.", "Only the author can choose the pick.",
+                      "To change your own post, revise it.", "The edit doesn't change anything.",
+                      "You already have 3 open edits on this post.", "Moderators only."] where text.contains(known.lowercased()) {
+            return known
+        }
         return "Something went wrong. Please try again."
     }
 }

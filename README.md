@@ -52,6 +52,22 @@ Supabase dashboard, SQL Editor, New query. Paste all of `supabase/migrations/000
 - [ ] Delete a post
 - [ ] Voting on someone else's post (needs a second account; your own posts can't be voted on)
 
+## Milestone 3: edits, discussion, flags, blocking, review
+
+### Setup
+
+SQL Editor, New query: paste all of `supabase/migrations/0003_community.sql`, Run.
+The first account ever created becomes the moderator (the Review tab appears for it).
+
+### Milestone 3 test
+
+- [ ] From a second account: propose an edit, reply in its talk thread, post a counterargument and a comment
+- [ ] From your account: see "Edits waiting for you" in My work; view the changes; accept it; version goes up and history shows it
+- [ ] Mark a counterargument as your pick
+- [ ] Flag something from the second account; see it in Review; keep it up or hide it with a note
+- [ ] Block the second account from yours; their writing disappears; unblock in Profile
+- [ ] On an anonymous post, your replies show as "The author"
+
 ## Layout
 
 - `LOKI/` app source (Xcode picks up new files in this folder automatically)
