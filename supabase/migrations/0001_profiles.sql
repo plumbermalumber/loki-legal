@@ -41,8 +41,12 @@ drop policy if exists "update own settings" on public.profile_settings;
 create policy "update own settings" on public.profile_settings
   for update to authenticated using ((select auth.uid()) = id) with check ((select auth.uid()) = id);
 
+-- Explicit API access (works whether or not "Grant API access to new tables automatically" is on).
+revoke all on public.profiles, public.profile_settings from anon, authenticated;
+grant select on public.profiles to anon, authenticated;
+grant insert, update on public.profiles to authenticated;
+grant select on public.profile_settings to authenticated;
 -- Users may change only the screening switch directly. delete_at goes through the functions below.
-revoke update on public.profile_settings from authenticated, anon;
 grant update (ai_screening) on public.profile_settings to authenticated;
 
 -- Keep updated_at honest.
