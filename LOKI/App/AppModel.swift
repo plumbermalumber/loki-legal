@@ -34,7 +34,9 @@ final class AppModel {
 
         for await change in supabase.auth.authStateChanges {
             switch change.event {
-            case .initialSession, .signedIn, .userUpdated, .tokenRefreshed:
+            case .initialSession:
+                await restore(change.session)
+            case .signedIn, .userUpdated, .tokenRefreshed:
                 if let session = change.session {
                     if session.user.id != userID || phase != .ready {
                         await load(user: session.user)
@@ -46,6 +48,23 @@ final class AppModel {
                 clear()
             default:
                 break
+            }
+        }
+    }
+
+    /// At launch: use the saved sign-in, refreshing it first if it has expired.
+    private func restore(_ saved: Session?) async {
+        guard let saved else { clear(); return }
+        guard saved.isExpired else { await load(user: saved.user); return }
+        do {
+            let fresh = try await supabase.auth.session   // refreshes an expired session
+            await load(user: fresh.user)
+        } catch {
+            let message = Friendly.message(error)
+            if message == Friendly.offline {
+                phase = .failed(message)   // keep the saved sign-in; "Try again" once back online
+            } else {
+                clear()                    // the sign-in is no longer valid
             }
         }
     }
@@ -170,10 +189,12 @@ final class AppModel {
 
 /// Turns errors into short, plain sentences.
 enum Friendly {
+    static let offline = "You seem to be offline. Check your connection and try again."
+
     static func message(_ error: Error) -> String {
         let text = String(describing: error).lowercased()
         if text.contains("offline") || text.contains("network connection") || text.contains("timed out") {
-            return "You seem to be offline. Check your connection and try again."
+            return offline
         }
         if text.contains("expired") || text.contains("invalid") && text.contains("otp") || text.contains("token has expired") {
             return "That code didn't work. It may have expired. Ask for a new one."
