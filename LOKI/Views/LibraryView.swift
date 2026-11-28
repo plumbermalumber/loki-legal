@@ -225,6 +225,12 @@ struct PostCard: View {
                     .foregroundStyle(Color.lokiMuted)
                     .lineLimit(1)
                 Spacer(minLength: 8)
+                if let views = post.viewCount, post.isMine {
+                    Label("\(views)", systemImage: "eye")
+                        .font(LokiFont.ui(12, relativeTo: .caption))
+                        .foregroundStyle(Color.lokiMuted)
+                        .accessibilityLabel("\(views) views")
+                }
                 if post.totalVotes > 0 {
                     Text("\(post.soundCount) sound")
                         .font(LokiFont.ui(12, relativeTo: .caption))

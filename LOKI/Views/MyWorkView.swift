@@ -8,6 +8,7 @@ struct MyWorkView: View {
     @State private var draft = DraftStore.load()
 
     private var soundVotes: Int { library.mine.reduce(0) { $0 + $1.soundCount } }
+    private var views: Int { library.mine.reduce(0) { $0 + ($1.viewCount ?? 0) } }
 
     /// Posts with edits waiting for a decision come first.
     private var myPosts: [Post] {
@@ -60,7 +61,7 @@ struct MyWorkView: View {
             if !library.mine.isEmpty {
                 HStack(spacing: 0) {
                     stat("\(library.mine.count)", library.mine.count == 1 ? "Post" : "Posts")
-                    stat("\(library.mine.filter(\.communityVerified).count)", "Community verified")
+                    stat("\(views)", views == 1 ? "View" : "Views")
                     stat("\(soundVotes)", soundVotes == 1 ? "Sound vote" : "Sound votes")
                 }
                 .padding(.vertical, 4)

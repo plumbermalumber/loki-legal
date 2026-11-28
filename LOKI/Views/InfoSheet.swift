@@ -217,6 +217,7 @@ struct InfoSheet: View {
                 i("What you post.", "If you post anonymously, readers never see who wrote it. Only moderators can."),
                 i("Your votes.", "Totals are public. How you voted is visible only to you."),
                 i("Comments and proposed edits.", "Public, with your pen name. On your own anonymous post, your replies show as \"The author.\""),
+                i("Views.", "When you open someone's post, it counts once toward their total. Authors see only the number, never who."),
                 i("Flags and blocks.", "Private. Moderators see flags so they can review them. Nobody else sees who you flagged or blocked, and blocked people aren't told."),
                 i("Drafts.", "They stay on your iPhone until you publish.")
             ]),

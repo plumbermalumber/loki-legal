@@ -40,6 +40,9 @@ struct Post: Identifiable, Hashable, Sendable, Decodable {
     var openEditCount: Int
     var acceptedEditCount: Int
     var myFlagged: Bool
+    var inProgress: Bool
+    /// Only filled in for the author (and moderators).
+    var viewCount: Int?
 
     enum CodingKeys: String, CodingKey {
         case id, kind, title, category, thesis, body, citations, anonymous, version
@@ -67,6 +70,8 @@ struct Post: Identifiable, Hashable, Sendable, Decodable {
         case openEditCount = "open_edit_count"
         case acceptedEditCount = "accepted_edit_count"
         case myFlagged = "my_flagged"
+        case inProgress = "in_progress"
+        case viewCount = "view_count"
     }
 
     init(from decoder: Decoder) throws {
@@ -104,6 +109,8 @@ struct Post: Identifiable, Hashable, Sendable, Decodable {
         openEditCount = c.value(.openEditCount, 0)
         acceptedEditCount = c.value(.acceptedEditCount, 0)
         myFlagged = c.value(.myFlagged, false)
+        inProgress = c.value(.inProgress, false)
+        viewCount = c.optional(.viewCount)
     }
 
     private static func date(_ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> Date {
@@ -160,8 +167,37 @@ struct PostDraft: Codable, Equatable, Sendable {
     var anonymous = false
     var attests = false
     var singleSubject = false
+    var inProgress = false
 
     init() {}
+
+    enum CodingKeys: String, CodingKey {
+        case kind, aiAssisted, title, category, level, court, state, city, nation, lawType, lawName
+        case thesis, body, citationsText, anonymous, attests, singleSubject, inProgress
+    }
+
+    /// Reads drafts saved by earlier versions of the app, filling in anything new.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        kind = c.value(.kind, Post.Kind.argument)
+        aiAssisted = c.optional(.aiAssisted)
+        title = c.value(.title, "")
+        category = c.value(.category, "")
+        level = c.value(.level, "")
+        court = c.value(.court, "")
+        state = c.value(.state, "")
+        city = c.value(.city, "")
+        nation = c.value(.nation, "")
+        lawType = c.value(.lawType, "")
+        lawName = c.value(.lawName, "")
+        thesis = c.value(.thesis, "")
+        body = c.value(.body, "")
+        citationsText = c.value(.citationsText, "")
+        anonymous = c.value(.anonymous, false)
+        attests = c.value(.attests, false)
+        singleSubject = c.value(.singleSubject, false)
+        inProgress = c.value(.inProgress, false)
+    }
 
     /// Start from a published post, for revising it.
     init(from post: Post) {
@@ -191,6 +227,7 @@ struct PostDraft: Codable, Equatable, Sendable {
         anonymous = post.anonymous
         attests = post.authorAttests
         singleSubject = post.singleSubject
+        inProgress = post.inProgress
     }
 
     var isEmpty: Bool {
@@ -242,7 +279,7 @@ struct PostPayload: Encodable, Sendable {
     enum K: String, CodingKey {
         case kind, title, category, thesis, body, citations, anonymous
         case jurisdiction_level, jurisdiction_place, law_type, law_name
-        case ai_assisted, author_attests, single_subject
+        case ai_assisted, author_attests, single_subject, in_progress
     }
 
     func encode(to encoder: Encoder) throws {
@@ -262,6 +299,7 @@ struct PostPayload: Encodable, Sendable {
         try c.encode(draft.attests, forKey: .author_attests)
         try c.encode(draft.anonymous, forKey: .anonymous)
         try c.encode(draft.kind == .bill ? draft.singleSubject : false, forKey: .single_subject)
+        try c.encode(draft.inProgress, forKey: .in_progress)
     }
 }
 

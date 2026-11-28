@@ -54,7 +54,8 @@ struct Badge: View {
         "Hidden": "Readers flagged this. It's hidden until a moderator checks it against the guidelines.",
         "Author's pick": "The author marked this as the strongest case against their own argument.",
         "Author": "Written by the author of the post.",
-        "Edits accepted": "Changes other members proposed that the author accepted."
+        "Edits accepted": "Changes other members proposed that the author accepted.",
+        "Work in progress": "The author is still working on this and welcomes feedback. Expect it to change."
     ]
 }
 
@@ -65,6 +66,9 @@ struct BadgeRow: View {
 
     var body: some View {
         WrapLayout(spacing: 6) {
+            if post.inProgress {
+                Badge(label: "Work in progress", symbol: "◐", tint: .lokiWarn, interactive: interactive)
+            }
             if post.kind == .bill {
                 Badge(label: "Proposed legislation", symbol: "§", tint: .lokiAccent, interactive: interactive)
             }

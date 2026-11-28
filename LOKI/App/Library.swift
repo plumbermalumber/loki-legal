@@ -65,6 +65,21 @@ final class Library {
         await refresh()
     }
 
+    private struct ProgressUpdate: Encodable, Sendable { let in_progress: Bool }
+
+    /// Mark a post finished, or back to work in progress.
+    func setInProgress(_ id: UUID, _ value: Bool) async throws {
+        try await supabase.from("posts").update(ProgressUpdate(in_progress: value)).eq("id", value: id).execute()
+        if let i = posts.firstIndex(where: { $0.id == id }) { posts[i].inProgress = value }
+    }
+
+    private struct ViewParam: Encodable, Sendable { let p_post: UUID }
+
+    /// Counts this reader once for the author. Never says who.
+    func recordView(_ id: UUID) async {
+        _ = try? await supabase.rpc("record_view", params: ViewParam(p_post: id)).execute()
+    }
+
     func delete(_ id: UUID) async throws {
         try await supabase.from("posts").delete().eq("id", value: id).execute()
         posts.removeAll { $0.id == id }

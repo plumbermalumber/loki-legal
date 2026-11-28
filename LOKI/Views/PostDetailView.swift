@@ -5,6 +5,7 @@ struct PostDetailView: View {
     let id: UUID
     @Environment(Library.self) private var library
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.goHome) private var goHome
 
     @State private var revising = false
     @State private var confirmDelete = false
@@ -53,8 +54,15 @@ struct PostDetailView: View {
                     await library.refresh()
                     await thread.load()
                 }
-                .task { await thread.load() }
+                .task {
+                    if !post.isMine { await library.recordView(post.id) }
+                    await thread.load()
+                }
                 .toolbar {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button(action: goHome) { Image(systemName: "house") }
+                            .accessibilityLabel("Home")
+                    }
                     if !post.isMine {
                         ToolbarItem(placement: .topBarTrailing) {
                             ContentMenu(target: .post(post.id), isMine: false, alreadyFlagged: post.myFlagged,
@@ -123,6 +131,12 @@ struct PostDetailView: View {
             .font(LokiFont.ui(13, relativeTo: .footnote))
             .foregroundStyle(Color.lokiMuted)
             .textSelection(.enabled)
+            if post.isMine, let views = post.viewCount {
+                Label("\(views) \(views == 1 ? "reader has" : "readers have") opened this. Only you can see this.",
+                      systemImage: "eye")
+                    .font(LokiFont.ui(13, relativeTo: .footnote))
+                    .foregroundStyle(Color.lokiMuted)
+            }
         }
     }
 
@@ -185,6 +199,22 @@ struct PostDetailView: View {
     private func authorTools(_ post: Post) -> some View {
         Card {
             SectionLabel(text: "Your \(post.kind.label.lowercased())")
+            Toggle(isOn: Binding(
+                get: { post.inProgress },
+                set: { value in
+                    Task {
+                        do { try await library.setInProgress(post.id, value) }
+                        catch { self.error = Friendly.message(error) }
+                    }
+                }
+            )) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Work in progress").font(LokiFont.ui(15)).foregroundStyle(Color.lokiInk)
+                    Text(post.inProgress ? "Readers see you're still working on it." : "Shown as finished.")
+                        .font(LokiFont.ui(12, relativeTo: .caption))
+                        .foregroundStyle(Color.lokiMuted)
+                }
+            }
             HStack(spacing: 10) {
                 Button { revising = true } label: {
                     Label("Revise", systemImage: "pencil").font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 34)

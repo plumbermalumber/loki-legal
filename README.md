@@ -68,6 +68,19 @@ The first account ever created becomes the moderator (the Review tab appears for
 - [ ] Block the second account from yours; their writing disappears; unblock in Profile
 - [ ] On an anonymous post, your replies show as "The author"
 
+## Milestone 4, part 1: home, views, work in progress
+
+### Setup
+
+SQL Editor, New query: paste all of `supabase/migrations/0004_views_progress.sql`, Run.
+
+### Test
+
+- [ ] Home button (top left, and the LOKI masthead) returns to the Library from anywhere
+- [ ] Navigation pills are snug around the words
+- [ ] Post with "Still working on it" on; it shows a Work in progress badge; turn it off from the post page
+- [ ] Open your post from a second account; your post shows 1 view (only to you)
+
 ## Layout
 
 - `LOKI/` app source (Xcode picks up new files in this folder automatically)

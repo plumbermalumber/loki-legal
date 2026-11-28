@@ -60,6 +60,15 @@ struct WriteView: View {
                 }
             }
             postAs
+            Toggle(isOn: $draft.inProgress) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Still working on it").font(LokiFont.ui(14)).foregroundStyle(Color.lokiInk)
+                    Text("Adds a Work in progress badge, so readers know to give feedback while you finish. Turn it off when it's done.")
+                        .font(LokiFont.ui(12, relativeTo: .caption))
+                        .foregroundStyle(Color.lokiMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
             privilegeNote
             submitArea
         }

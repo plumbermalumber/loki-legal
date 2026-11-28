@@ -28,13 +28,15 @@ struct MainView: View {
     @State private var sheet: Sheet?
     @State private var path: [UUID] = []
     @State private var library = Library()
+    @State private var homeTaps = 0
     @Namespace private var pill
 
     var body: some View {
         NavigationStack(path: $path) {
+            ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: 22) {
-                    header
+                    header.id("top")
                     nav
                     content
                         .id(place)
@@ -47,6 +49,10 @@ struct MainView: View {
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
             .refreshable { await library.refresh() }
+            .onChange(of: homeTaps) {
+                withAnimation(reduceMotion ? nil : .smooth) { proxy.scrollTo("top", anchor: .top) }
+            }
+            }
             .background(Color.lokiBackground.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
             .keyboardDoneButton()
@@ -55,6 +61,7 @@ struct MainView: View {
             }
         }
         .environment(library)
+        .environment(\.goHome, goHome)
         .task { await library.refresh() }
         .sheet(item: $sheet) { s in
             switch s {
@@ -64,6 +71,13 @@ struct MainView: View {
             case .guidelines: InfoSheet(page: .guidelines)
             }
         }
+    }
+
+    /// Back to the Library, at the top, from anywhere.
+    private func goHome() {
+        path.removeAll()
+        show(.library)
+        homeTaps += 1
     }
 
     private func show(_ p: Place) {
@@ -76,8 +90,22 @@ struct MainView: View {
 
     private var header: some View {
         ZStack {
-            Masthead(compact: true)
+            Button(action: goHome) { Masthead(compact: true) }
+                .buttonStyle(.plain)
+                .accessibilityHint("Goes to the Library")
             HStack {
+                Button(action: goHome) {
+                    Image(systemName: "house")
+                        .font(.system(size: 17, weight: .medium))
+                        .foregroundStyle(Color.lokiInk)
+                        .frame(width: 40, height: 40)
+                        .background(Color.lokiSurface, in: Circle())
+                        .overlay(Circle().stroke(Color.lokiLine, lineWidth: 1))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Home")
                 Spacer()
                 Button { sheet = .profile } label: {
                     Seal(initial: model.profile?.initial ?? "?", size: 40)
@@ -93,11 +121,10 @@ struct MainView: View {
     // MARK: Navigation (Library on its own row, Write and My work beneath)
 
     private var nav: some View {
-        GlassEffectContainer(spacing: 10) {
-            VStack(spacing: 10) {
+        GlassEffectContainer(spacing: 6) {
+            VStack(spacing: 2) {
                 navButton(.library)
-                    .frame(maxWidth: 220)
-                HStack(spacing: 10) {
+                HStack(spacing: 4) {
                     navButton(.write)
                     navButton(.mine)
                     if model.isModerator { navButton(.review) }
@@ -113,11 +140,13 @@ struct MainView: View {
         return Button {
             show(p)
         } label: {
+            // A snug pill around the word; the tap area stays a comfortable 44 points tall.
             Text(p.title.uppercased())
                 .font(LokiFont.uiBold(14, relativeTo: .subheadline))
                 .tracking(1.6)
                 .foregroundStyle(selected ? Color.lokiInk : Color.lokiMuted)
-                .frame(maxWidth: .infinity, minHeight: 44)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 7)
                 .background {
                     if selected {
                         Capsule()
@@ -126,7 +155,8 @@ struct MainView: View {
                             .matchedGeometryEffect(id: "pill", in: pill)
                     }
                 }
-                .contentShape(Capsule())
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
