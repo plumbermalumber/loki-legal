@@ -303,7 +303,9 @@ struct ProposeEditView: View {
     let post: Post
     let thread: PostThread
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppModel.self) private var model
 
+    @State private var screenNote: Theodore.ScreenNote?
     @State private var text: String
     @State private var note = ""
     @State private var ai = false
@@ -341,8 +343,13 @@ struct ProposeEditView: View {
                             ChangesView(old: post.body, new: text)
                         }
                     }
+                    if let screenNote {
+                        ScreenNoteView(note: screenNote,
+                                       onEdit: { self.screenNote = nil },
+                                       onPostAnyway: { self.screenNote = nil; submit(skipCheck: true) })
+                    }
                     ErrorLine(text: error)
-                    PrimaryButton(title: "Propose edit", busy: busy, action: submit)
+                    PrimaryButton(title: "Propose edit", busy: busy) { submit() }
                 }
                 .padding(20)
             }
@@ -358,7 +365,7 @@ struct ProposeEditView: View {
         .tint(Color.lokiAccent)
     }
 
-    private func submit() {
+    private func submit(skipCheck: Bool = false) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed == post.body.trimmingCharacters(in: .whitespacesAndNewlines) {
             error = "Nothing's changed yet."
@@ -372,6 +379,11 @@ struct ProposeEditView: View {
         error = nil
         Task {
             defer { busy = false }
+            if !skipCheck && model.settings.aiScreening,
+               let found = await Theodore.screen(trimmed + "\n\n" + note) {
+                screenNote = found
+                return
+            }
             do {
                 try await thread.proposeEdit(body: trimmed, note: note, ai: ai)
                 dismiss()

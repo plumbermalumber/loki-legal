@@ -7,7 +7,10 @@ struct WriteView: View {
     let onDone: (UUID) -> Void
 
     @Environment(Library.self) private var library
+    @Environment(AppModel.self) private var model
     @State private var draft: PostDraft
+    @State private var screenNote: Theodore.ScreenNote?
+    @State private var postAnyway = false
     @State private var busy = false
     @State private var error: String?
     @State private var showGuidelines = false
@@ -20,12 +23,15 @@ struct WriteView: View {
     }
 
     private var bill: Bool { draft.kind == .bill }
-    private var aiLocked: Bool { editing?.aiAssisted == true }
+    private var aiLocked: Bool { editing?.aiAssisted == true || draft.theodoreUsed }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             if editing == nil { intro }
             aiChoice
+            if draft.aiAssisted == true {
+                TheodorePanel(draft: $draft)
+            }
             field(bill ? "Short title" : "Title",
                   text: $draft.title,
                   prompt: bill ? "e.g. The Geofence Warrant Ban Act" : "e.g. Geofence warrants are general warrants")
@@ -52,6 +58,10 @@ struct WriteView: View {
             VStack(alignment: .leading, spacing: 6) {
                 field("Citations (optional, one per line)", text: $draft.citationsText,
                       prompt: "e.g. Carpenter v. United States, 585 U.S. 296 (2018)", vertical: true, lines: 2...10)
+                if !draft.citations.isEmpty {
+                    ZeldaPanel(citations: draft.citations)
+                        .padding(.vertical, 4)
+                }
                 Toggle(isOn: $draft.attests) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("I checked every citation myself.").font(LokiFont.ui(14)).foregroundStyle(Color.lokiInk)
@@ -113,6 +123,7 @@ struct WriteView: View {
     }
 
     private var aiExplanation: String {
+        if draft.theodoreUsed { return "Theodore helped with this draft, so it's labeled AI-assisted." }
         if aiLocked { return "AI-assisted posts keep their label." }
         switch draft.aiAssisted {
         case .some(true):
@@ -254,6 +265,15 @@ struct WriteView: View {
             }
             .font(LokiFont.ui(13, relativeTo: .footnote))
             .foregroundStyle(Color.lokiMuted)
+            if let screenNote {
+                ScreenNoteView(note: screenNote,
+                               onEdit: { self.screenNote = nil },
+                               onPostAnyway: {
+                                   self.screenNote = nil
+                                   postAnyway = true
+                                   submit()
+                               })
+            }
             ErrorLine(text: error)
             PrimaryButton(title: editing == nil ? (bill ? "Publish bill" : "Publish argument") : "Save changes",
                           busy: busy, action: submit)
@@ -322,8 +342,16 @@ struct WriteView: View {
         }
         busy = true
         error = nil
+        let skipCheck = postAnyway
+        postAnyway = false
         Task {
             defer { busy = false }
+            // The on-device conduct check, unless turned off. Advisory only: the author decides.
+            if !skipCheck && model.settings.aiScreening,
+               let note = await Theodore.screen([draft.title, draft.thesis, draft.body].joined(separator: "\n\n")) {
+                screenNote = note
+                return
+            }
             do {
                 if let editing {
                     try await library.update(editing.id, with: draft)

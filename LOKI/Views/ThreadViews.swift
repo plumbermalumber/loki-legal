@@ -297,10 +297,12 @@ struct Composer: View {
     let buttonTitle: String
     let send: (String, Bool) async throws -> Void
 
+    @Environment(AppModel.self) private var model
     @State private var text = ""
     @State private var ai = false
     @State private var busy = false
     @State private var error: String?
+    @State private var screenNote: Theodore.ScreenNote?
 
     private var ready: Bool { text.trimmingCharacters(in: .whitespacesAndNewlines).count >= 2 }
 
@@ -317,6 +319,11 @@ struct Composer: View {
             Text("Public. No privileged or confidential client information.")
                 .font(LokiFont.ui(12, relativeTo: .caption))
                 .foregroundStyle(Color.lokiMuted)
+            if let screenNote {
+                ScreenNoteView(note: screenNote,
+                               onEdit: { self.screenNote = nil },
+                               onPostAnyway: { self.screenNote = nil; submit(skipCheck: true) })
+            }
             ErrorLine(text: error)
             PrimaryButton(title: buttonTitle, busy: busy) { submit() }
                 .disabled(!ready)
@@ -324,12 +331,16 @@ struct Composer: View {
         .padding(.top, 4)
     }
 
-    private func submit() {
+    private func submit(skipCheck: Bool = false) {
         guard ready, !busy else { return }
         busy = true
         error = nil
         Task {
             defer { busy = false }
+            if !skipCheck && model.settings.aiScreening, let note = await Theodore.screen(text) {
+                screenNote = note
+                return
+            }
             do {
                 try await send(text, ai)
                 text = ""

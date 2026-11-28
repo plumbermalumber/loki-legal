@@ -168,12 +168,14 @@ struct PostDraft: Codable, Equatable, Sendable {
     var attests = false
     var singleSubject = false
     var inProgress = false
+    /// Theodore helped with this draft, so it must stay AI-assisted.
+    var theodoreUsed = false
 
     init() {}
 
     enum CodingKeys: String, CodingKey {
         case kind, aiAssisted, title, category, level, court, state, city, nation, lawType, lawName
-        case thesis, body, citationsText, anonymous, attests, singleSubject, inProgress
+        case thesis, body, citationsText, anonymous, attests, singleSubject, inProgress, theodoreUsed
     }
 
     /// Reads drafts saved by earlier versions of the app, filling in anything new.
@@ -197,6 +199,7 @@ struct PostDraft: Codable, Equatable, Sendable {
         attests = c.value(.attests, false)
         singleSubject = c.value(.singleSubject, false)
         inProgress = c.value(.inProgress, false)
+        theodoreUsed = c.value(.theodoreUsed, false)
     }
 
     /// Start from a published post, for revising it.

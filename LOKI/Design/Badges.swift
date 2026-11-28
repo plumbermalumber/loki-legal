@@ -55,6 +55,7 @@ struct Badge: View {
         "Author's pick": "The author marked this as the strongest case against their own argument.",
         "Author": "Written by the author of the post.",
         "Edits accepted": "Changes other members proposed that the author accepted.",
+        "AI-written": "Written by AI to explain the argument in plain English. It may miss nuance.",
         "Work in progress": "The author is still working on this and welcomes feedback. Expect it to change."
     ]
 }

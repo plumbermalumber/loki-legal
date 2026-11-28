@@ -33,6 +33,7 @@ struct PostDetailView: View {
                         header(post)
                         thesis(post)
                         bodyText(post)
+                        ExplainSimply(post: post)
                         if !post.citations.isEmpty { citations(post) }
                         VoteBar(post: post)
                         Text("“Sound” means readers found it persuasive. It isn't legal advice, and it may not fit your facts.")
@@ -189,10 +190,8 @@ struct PostDetailView: View {
                         .textSelection(.enabled)
                 }
             }
-            Text("Zelda will check citations against public court records in a later update. Until then, verify them yourself.")
-                .font(LokiFont.ui(12, relativeTo: .caption))
-                .foregroundStyle(Color.lokiMuted)
-                .fixedSize(horizontal: false, vertical: true)
+            ZeldaPanel(citations: post.citations)
+                .padding(.top, 4)
         }
     }
 

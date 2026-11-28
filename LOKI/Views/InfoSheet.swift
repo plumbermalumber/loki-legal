@@ -226,11 +226,12 @@ struct InfoSheet: View {
                 p("No ad trackers or third-party analytics in the app.")
             ]),
             Part(heading: "AI in LOKI", items: [
-                i("Theodore,", "the writing helper, will run on your iPhone with Apple's on-device model. Your drafts stay on your phone."),
-                i("Zelda", "checks citations by looking them up in CourtListener's public court records. Only the citation text is sent."),
-                i("Screening", "runs on your iPhone, looks only at conduct, and keeps nothing. You can turn it off in your profile."),
+                i("Theodore,", "the writing helper, runs on your iPhone with Apple's on-device model. Your drafts and your chats with him never leave your phone, and nothing is kept."),
+                i("Explain it simply", "also runs on your iPhone. Its summaries are labeled AI-written and aren't saved."),
+                i("Zelda", "isn't AI. She looks citations up in CourtListener's public court records. Only the citation text is sent, through LOKI's server, so LOKI's key stays private."),
+                i("The conduct check", "runs on your iPhone before you post, looks only at the Not allowed list, and keeps nothing. It never blocks you; you decide. You can turn it off in your profile."),
                 i("Labels.", "Posts written with AI help say AI-assisted. Posts written without it can say so.")
-            ], outro: "Theodore, Zelda and screening arrive in later milestones of this alpha."),
+            ]),
             Part(heading: "Leaving", style: .paragraphs, items: [
                 p("Delete your account now, or schedule it for 30 days out, from your profile. Scheduled deletions run on our server even if you never open the app again. Deleting removes your profile, posts and votes.")
             ]),
@@ -267,13 +268,13 @@ struct InfoSheet: View {
                 i("Bad-faith flagging.", "Flagging an argument just because you disagree with it.")
             ]),
             Part(heading: "How review works", style: .numbered, items: [
-                i("Screening.", "The AI on your phone checks each new post and comment against the Not allowed list only, never opinions. Clear problems go back to the author with a friendly note; anything unsure goes to a person. You can turn this off in your profile."),
+                i("A check before posting.", "The AI on your phone checks each new post, comment and edit against the Not allowed list only, never opinions. If it spots a likely problem, you get a friendly note and decide whether to edit or post. You can turn this off in your profile."),
                 i("Flags.", "Anyone can flag a post, and must pick which guideline it breaks."),
                 i("Three flags.", "At 3 flags, the post is hidden until a moderator looks at it. With fewer, it stays up."),
                 i("Review.", "A moderator checks it against these guidelines only, not their own views."),
                 i("You hear why.", "If action is taken, you're told which guideline and what you can do about it."),
                 i("You can respond.", "Ask for a second look, and where possible a different moderator will review it.")
-            ], outro: "Screening arrives in a later milestone of this alpha."),
+            ]),
             Part(heading: "If a guideline is broken",
                  intro: "Most problems are honest mistakes, and most end at the first step.",
                  style: .numbered, items: [
@@ -306,8 +307,8 @@ struct InfoSheet: View {
             ]),
             Part(heading: "This build", items: [
                 i("Alpha 1.", "For testing only."),
-                i("Ready now:", "sign-in, profiles, the library, writing, voting, proposed edits with talk, discussion, counterarguments, flags, blocking and moderation."),
-                i("Coming next:", "Theodore and Zelda, then accessibility settings and polish.")
+                i("Ready now:", "sign-in, profiles, the library, writing, voting, proposed edits with talk, discussion, counterarguments, flags, blocking, moderation, Theodore, Zelda and the conduct check."),
+                i("Coming next:", "accessibility settings, export, and polish.")
             ]),
             Part(heading: "Not legal advice", style: .paragraphs, items: [
                 p("Nothing in LOKI is legal advice. A \"sound\" vote means the community found an argument persuasive, not that a court will.")

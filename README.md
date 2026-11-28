@@ -81,6 +81,23 @@ SQL Editor, New query: paste all of `supabase/migrations/0004_views_progress.sql
 - [ ] Post with "Still working on it" on; it shows a Work in progress badge; turn it off from the post page
 - [ ] Open your post from a second account; your post shows 1 view (only to you)
 
+## Milestone 4, part 2: Theodore, Zelda, the conduct check
+
+### Setup
+
+1. Database: run all of `supabase/setup_all.sql` in the SQL Editor (it contains every migration, in order, and is safe to re-run).
+2. Supabase, Edge Functions, Secrets: add `COURTLISTENER_TOKEN` with your CourtListener API token.
+3. Supabase, Edge Functions, Deploy a new function, Via Editor: name `zelda`, paste `supabase/functions/zelda/index.ts`, Deploy (keep Verify JWT on).
+4. iPhone: Settings, Apple Intelligence & Siri, on.
+
+### Test
+
+- [ ] Write: choose AI-assisted; Theodore drafts into the fields; Undo works; the AI choice locks to AI-assisted
+- [ ] Theodore answers questions in the chat (Stress-test, Strongest counterargument)
+- [ ] Citations: Zelda marks a real case Found with a link, a fake one Not found, a statute Not read as a case citation
+- [ ] Post page: Explain it simply shows an AI-written summary
+- [ ] Conduct check: an insulting comment gets a "Before this goes up" note; Edit it / Post anyway both work; turning it off in Profile skips it
+
 ## Layout
 
 - `LOKI/` app source (Xcode picks up new files in this folder automatically)

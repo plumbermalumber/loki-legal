@@ -82,7 +82,9 @@ struct ProfileView: View {
                     .font(LokiFont.serif(17))
                     .foregroundStyle(Color.lokiInk)
             }
-            Text("Runs on your iPhone. It looks only for conduct the guidelines don't allow, never for opinions, and nothing is kept. Turn it off and the community's flags do the job instead. Starts working in milestone 4; your choice is saved now.")
+            Text(Theodore.isReady
+                 ? "Runs on your iPhone before you post. It looks only for conduct the guidelines don't allow, never for opinions, and nothing is kept. If it spots something, you decide. Turn it off and the community's flags do the job instead."
+                 : "Needs Apple Intelligence on this iPhone. Until it's available, the community's flags do the job. \(Theodore.availability.message)")
                 .font(LokiFont.ui(13, relativeTo: .footnote))
                 .foregroundStyle(Color.lokiMuted)
                 .fixedSize(horizontal: false, vertical: true)
