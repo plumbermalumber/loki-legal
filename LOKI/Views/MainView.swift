@@ -48,6 +48,7 @@ struct MainView: View {
             .refreshable { await library.refresh() }
             .background(Color.lokiBackground.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
+            .keyboardDoneButton()
             .navigationDestination(for: UUID.self) { id in
                 PostDetailView(id: id)
             }

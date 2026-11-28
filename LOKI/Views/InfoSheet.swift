@@ -1,146 +1,64 @@
 import SwiftUI
 
-/// Plain-language pages. Each statement must match what this build actually does.
+/// Plain-language pages: Privacy & AI, Community guidelines, About.
+/// Every statement must match what the app actually does.
 struct InfoSheet: View {
     enum Page { case privacy, about, guidelines }
     let page: Page
     @Environment(\.dismiss) private var dismiss
 
-    private struct Block {
+    // MARK: Content model
+
+    enum Style { case promises, bullets, welcome, notAllowed, numbered, paragraphs }
+
+    struct Item {
+        let lead: String?
+        let text: String
+    }
+
+    struct Part {
         let heading: String
-        let lines: [String]
+        var intro: String? = nil
+        var style: Style = .bullets
+        var items: [Item] = []
+        var outro: String? = nil
     }
 
-    private var title: String {
+    struct Content {
+        let title: String
+        let subtitle: String
+        let lede: String?
+        let parts: [Part]
+    }
+
+    private static func i(_ lead: String, _ text: String) -> Item { Item(lead: lead, text: text) }
+    private static func p(_ text: String) -> Item { Item(lead: nil, text: text) }
+
+    private var content: Content {
         switch page {
-        case .privacy: "Privacy & AI"
-        case .about: "About LOKI"
-        case .guidelines: "Community guidelines"
+        case .privacy: Self.privacy
+        case .guidelines: Self.guidelines
+        case .about: Self.about
         }
     }
 
-    private var blocks: [Block] {
-        switch page {
-        case .privacy:
-            return [
-                Block(heading: "The short version", lines: [
-                    "We don't sell your data or share it for advertising. Ever.",
-                    "We collect only what LOKI needs to work.",
-                    "Anything AI touches is labeled."
-                ]),
-                Block(heading: "What we store", lines: [
-                    "Your email, to sign you in. Never shown to anyone.",
-                    "Your pen name, role, bio and interests, which anyone can see.",
-                    "Your AI screening choice and any scheduled deletion date, which only you can see.",
-                    "What you post. If you post anonymously, readers never see who wrote it; only moderators can.",
-                    "Your votes. Totals are public; how you voted is visible only to you.",
-                    "Drafts stay on your iPhone until you publish."
-                ]),
-                Block(heading: "What we don't", lines: [
-                    "No passwords, photos, phone number, contacts or location.",
-                    "No ad trackers or third-party analytics in the app."
-                ]),
-                Block(heading: "AI in LOKI", lines: [
-                    "Theodore, the writing helper, will run on your iPhone with Apple's on-device model. Your drafts stay on your phone.",
-                    "Zelda checks citations by looking them up in CourtListener's public court records. Only the citation text is sent.",
-                    "AI screening runs on your iPhone, looks only at conduct, keeps nothing, and you can turn it off in your profile.",
-                    "Posts written with AI help carry an AI-assisted label. Posts written without it can say so."
-                ]),
-                Block(heading: "Leaving", lines: [
-                    "Delete your account now, or schedule it for 30 days out, from your profile. Scheduled deletions run on our server even if you never open the app again."
-                ]),
-                Block(heading: "Where data lives", lines: [
-                    "On Supabase servers in the United States, protected by rules that let each person change only their own records."
-                ])
-            ]
-        case .guidelines:
-            return [
-                Block(heading: "The short version", lines: [
-                    "Argue hard about ideas. Treat people well. When someone gets it wrong, we'd rather help them make it right than push them out."
-                ]),
-                Block(heading: "What you're paying for", lines: [
-                    "Your purchase covers the app. Posting, voting, commenting and the rest of community life are a privilege, not part of the purchase. That privilege can be paused or removed if these guidelines are broken. We're forgiving, and we aim for the widest possible free speech in a respectful community."
-                ]),
-                Block(heading: "Our outlook", lines: [
-                    "LOKI tests ideas about the law in the open, including unpopular and uncomfortable ones. We moderate conduct, not opinions. Disagreement belongs in the Sound and Not sound votes, not in removals.",
-                    "We treat each other the way we hope the justice system will: fair, proportionate, explained consequences, aimed at repair rather than punishment."
-                ]),
-                Block(heading: "Welcome here", lines: [
-                    "Unpopular, provocative or minority positions, argued in good faith.",
-                    "Sharp criticism of an argument, a law, a court or a public institution.",
-                    "Pointing out mistakes, bad citations and weak reasoning, even bluntly.",
-                    "Changing your mind, and saying so."
-                ]),
-                Block(heading: "Not allowed", lines: [
-                    "Harassment. Attacking, insulting or repeatedly targeting a person instead of their argument.",
-                    "Threats. Threatening or encouraging violence against anyone.",
-                    "Personal information. Posting someone's private details, such as a home address, phone number or medical information.",
-                    "Confidential client information. Anything covered by attorney-client privilege or a duty of confidentiality.",
-                    "Impersonation. Pretending to be someone else, or claiming to be a lawyer when you aren't.",
-                    "Helping someone commit a crime. Arguing that a law should change is welcome. Instructions for breaking it are not.",
-                    "Spam. Advertising, self-promotion, or posts that aren't legal arguments.",
-                    "Bad-faith flagging. Flagging an argument just because you disagree with it."
-                ]),
-                Block(heading: "How review works", lines: [
-                    "The AI on your phone checks each new post and comment against the Not allowed list only, never opinions. Clear problems go back to the author with a friendly note; anything unsure goes to a person. Anyone can turn this off in their Profile and rely on community flags instead.",
-                    "Anyone can flag a post, and must pick which guideline it breaks.",
-                    "At 3 flags, the post is hidden until a moderator looks at it. With fewer flags, it stays up.",
-                    "A moderator reviews it against these guidelines only, not against their own views.",
-                    "You hear why. If action is taken, you're told which guideline and what you can do about it.",
-                    "You can respond. Ask for a second look, and where possible a different moderator will review it.",
-                    "Screening and flags arrive in later milestones of this alpha."
-                ]),
-                Block(heading: "If a guideline is broken", lines: [
-                    "Most problems are honest mistakes, and most end at the first step.",
-                    "A note. A private, friendly heads-up naming the guideline and how to fix it. The post may stay hidden until it's edited.",
-                    "A chance to repair. Edit the post and, where someone was hurt, acknowledge it. Once it's fixed, the post comes back and the matter is closed.",
-                    "A pause. For repeated problems, a short break from posting, usually a week. You can still read.",
-                    "Removal. Only for serious or continued harm. Even then, you can ask to come back after six months.",
-                    "Threats, doxxing and sustained harassment can go straight to a pause or removal, to protect the person targeted.",
-                    "Clean slate. Notes fade after six months in good standing."
-                ]),
-                Block(heading: "Moderators", lines: [
-                    "Moderators follow these same guidelines. When someone else is available, they don't review arguments they wrote or voted on, and they can be asked to explain any decision."
-                ])
-            ]
-        case .about:
-            return [
-                Block(heading: "What LOKI is", lines: [
-                    "A library of lawful legal arguments and single-subject bills that people write, test and refine together, toward a fairer, more restorative justice system.",
-                    "Disagree without dividing: we moderate conduct, never opinions."
-                ]),
-                Block(heading: "The name", lines: [
-                    "LOKI stands for Lawyering, Opinions, Knowledge, Insight. It's also the founder's dog. Theodore and Zelda, the helpers, are the cats."
-                ]),
-                Block(heading: "This build", lines: [
-                    "Alpha 1, for testing only. Milestones 1 and 2: sign-in, profiles, the library, writing and voting.",
-                    "Nothing in LOKI is legal advice. A vote of \"sound\" means the community found it persuasive, not that a court will."
-                ])
-            ]
-        }
-    }
+    // MARK: Layout
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    ForEach(blocks, id: \.heading) { block in
-                        VStack(alignment: .leading, spacing: 10) {
-                            SectionLabel(text: block.heading)
-                            ForEach(block.lines, id: \.self) { line in
-                                Text(line)
-                                    .font(LokiFont.serif(17))
-                                    .foregroundStyle(Color.lokiInk)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
+                VStack(alignment: .leading, spacing: 30) {
+                    header
+                    ForEach(content.parts.indices, id: \.self) { index in
+                        section(content.parts[index])
                     }
-                    AIFootnote().padding(.top, 8)
+                    AIFootnote().padding(.top, 4)
                 }
-                .padding(20)
+                .padding(.horizontal, 22)
+                .padding(.top, 8)
+                .padding(.bottom, 32)
             }
             .background(Color.lokiBackground.ignoresSafeArea())
-            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
@@ -148,4 +66,248 @@ struct InfoSheet: View {
         }
         .tint(Color.lokiAccent)
     }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(content.title)
+                .font(LokiFont.display(36, relativeTo: .largeTitle))
+                .foregroundStyle(Color.lokiInk)
+                .accessibilityAddTraits(.isHeader)
+            Text(content.subtitle)
+                .font(LokiFont.serifItalic(17))
+                .foregroundStyle(Color.lokiMuted)
+                .fixedSize(horizontal: false, vertical: true)
+            Rectangle().fill(Color.lokiBrass).frame(width: 56, height: 2).padding(.top, 4)
+            if let lede = content.lede {
+                Text(lede)
+                    .font(LokiFont.serif(21, relativeTo: .title3))
+                    .foregroundStyle(Color.lokiInk)
+                    .lineSpacing(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 10)
+            }
+        }
+    }
+
+    private func section(_ part: Part) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(part.heading)
+                .font(LokiFont.serifBold(22, relativeTo: .title2))
+                .foregroundStyle(Color.lokiInk)
+                .accessibilityAddTraits(.isHeader)
+            if let intro = part.intro {
+                paragraph(intro)
+            }
+            if !part.items.isEmpty {
+                items(part)
+            }
+            if let outro = part.outro {
+                Text(outro)
+                    .font(LokiFont.ui(14))
+                    .foregroundStyle(Color.lokiMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func items(_ part: Part) -> some View {
+        switch part.style {
+        case .paragraphs:
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(part.items.indices, id: \.self) { n in itemText(part.items[n]) }
+            }
+        case .promises:
+            VStack(alignment: .leading, spacing: 16) {
+                ForEach(part.items.indices, id: \.self) { n in
+                    HStack(alignment: .top, spacing: 12) {
+                        Image(systemName: "checkmark.seal.fill")
+                            .font(.title3)
+                            .foregroundStyle(Color.lokiAccent)
+                            .accessibilityHidden(true)
+                        Text(part.items[n].text)
+                            .font(LokiFont.serifBold(18))
+                            .foregroundStyle(Color.lokiInk)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.lokiSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.lokiAccent.opacity(0.35), lineWidth: 1))
+        default:
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(part.items.indices, id: \.self) { n in
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        marker(part.style, number: n + 1)
+                        itemText(part.items[n])
+                    }
+                    .padding(.vertical, 12)
+                    if n < part.items.count - 1 {
+                        Divider().overlay(Color.lokiLine)
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.lokiSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.lokiLine, lineWidth: 1))
+        }
+    }
+
+    @ViewBuilder
+    private func marker(_ style: Style, number: Int) -> some View {
+        switch style {
+        case .welcome:
+            Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.lokiOK).accessibilityHidden(true)
+        case .notAllowed:
+            Image(systemName: "xmark.circle").foregroundStyle(Color.lokiWarn).accessibilityHidden(true)
+        case .numbered:
+            Text("\(number)")
+                .font(LokiFont.display(19, relativeTo: .headline))
+                .foregroundStyle(Color.lokiBrass)
+                .frame(minWidth: 18)
+                .accessibilityLabel("Step \(number)")
+        default:
+            Text("•").font(LokiFont.serifBold(18)).foregroundStyle(Color.lokiBrass).accessibilityHidden(true)
+        }
+    }
+
+    private func itemText(_ item: Item) -> some View {
+        Group {
+            if let lead = item.lead {
+                Text("\(Text(lead).font(LokiFont.serifBold(17))) \(item.text)")
+            } else {
+                Text(item.text)
+            }
+        }
+        .font(LokiFont.serif(17))
+        .foregroundStyle(Color.lokiInk)
+        .lineSpacing(2)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func paragraph(_ text: String) -> some View {
+        Text(text)
+            .font(LokiFont.serif(17))
+            .foregroundStyle(Color.lokiInk)
+            .lineSpacing(3)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    // MARK: Privacy & AI
+
+    private static let privacy = Content(
+        title: "Privacy & AI",
+        subtitle: "What we keep, what we don't, and where AI is involved.",
+        lede: nil,
+        parts: [
+            Part(heading: "Our promises", style: .promises, items: [
+                p("We don't sell your data or share it for advertising. Ever."),
+                p("We collect only what LOKI needs to work."),
+                p("Anything AI touches is labeled.")
+            ]),
+            Part(heading: "What we store", items: [
+                i("Your email.", "Used only to sign you in. Never shown to anyone."),
+                i("Your profile.", "Pen name, role, bio and interests. Anyone can see these."),
+                i("Your settings.", "Your AI screening choice and any scheduled deletion date. Only you can see these."),
+                i("What you post.", "If you post anonymously, readers never see who wrote it. Only moderators can."),
+                i("Your votes.", "Totals are public. How you voted is visible only to you."),
+                i("Drafts.", "They stay on your iPhone until you publish.")
+            ]),
+            Part(heading: "What we don't", style: .notAllowed, items: [
+                p("No passwords, photos, phone number, contacts or location."),
+                p("No ad trackers or third-party analytics in the app.")
+            ]),
+            Part(heading: "AI in LOKI", items: [
+                i("Theodore,", "the writing helper, will run on your iPhone with Apple's on-device model. Your drafts stay on your phone."),
+                i("Zelda", "checks citations by looking them up in CourtListener's public court records. Only the citation text is sent."),
+                i("Screening", "runs on your iPhone, looks only at conduct, and keeps nothing. You can turn it off in your profile."),
+                i("Labels.", "Posts written with AI help say AI-assisted. Posts written without it can say so.")
+            ], outro: "Theodore, Zelda and screening arrive in later milestones of this alpha."),
+            Part(heading: "Leaving", style: .paragraphs, items: [
+                p("Delete your account now, or schedule it for 30 days out, from your profile. Scheduled deletions run on our server even if you never open the app again. Deleting removes your profile, posts and votes.")
+            ]),
+            Part(heading: "Where data lives", style: .paragraphs, items: [
+                p("On Supabase servers in the United States, protected by rules that let each person change only their own records.")
+            ])
+        ])
+
+    // MARK: Guidelines
+
+    private static let guidelines = Content(
+        title: "Community guidelines",
+        subtitle: "How we disagree without dividing.",
+        lede: "Argue hard about ideas. Treat people well. When someone gets it wrong, we'd rather help them make it right than push them out.",
+        parts: [
+            Part(heading: "Our outlook", style: .paragraphs, items: [
+                p("LOKI tests ideas about the law in the open, including unpopular and uncomfortable ones. We moderate conduct, not opinions. Disagreement belongs in the Sound and Not sound votes, not in removals."),
+                p("We treat each other the way we hope the justice system will: fair, proportionate, explained consequences, aimed at repair rather than punishment.")
+            ]),
+            Part(heading: "Welcome here", style: .welcome, items: [
+                p("Unpopular, provocative or minority positions, argued in good faith."),
+                p("Sharp criticism of an argument, a law, a court or a public institution."),
+                p("Pointing out mistakes, bad citations and weak reasoning, even bluntly."),
+                p("Changing your mind, and saying so.")
+            ]),
+            Part(heading: "Not allowed", style: .notAllowed, items: [
+                i("Harassment.", "Attacking, insulting or repeatedly targeting a person instead of their argument."),
+                i("Threats.", "Threatening or encouraging violence against anyone."),
+                i("Personal information.", "Posting someone's private details, such as a home address, phone number or medical information."),
+                i("Confidential client information.", "Anything covered by attorney-client privilege or a duty of confidentiality."),
+                i("Impersonation.", "Pretending to be someone else, or claiming to be a lawyer when you aren't."),
+                i("Helping someone commit a crime.", "Arguing that a law should change is welcome. Instructions for breaking it are not."),
+                i("Spam.", "Advertising, self-promotion, or posts that aren't legal arguments."),
+                i("Bad-faith flagging.", "Flagging an argument just because you disagree with it.")
+            ]),
+            Part(heading: "How review works", style: .numbered, items: [
+                i("Screening.", "The AI on your phone checks each new post and comment against the Not allowed list only, never opinions. Clear problems go back to the author with a friendly note; anything unsure goes to a person. You can turn this off in your profile."),
+                i("Flags.", "Anyone can flag a post, and must pick which guideline it breaks."),
+                i("Three flags.", "At 3 flags, the post is hidden until a moderator looks at it. With fewer, it stays up."),
+                i("Review.", "A moderator checks it against these guidelines only, not their own views."),
+                i("You hear why.", "If action is taken, you're told which guideline and what you can do about it."),
+                i("You can respond.", "Ask for a second look, and where possible a different moderator will review it.")
+            ], outro: "Screening and flags arrive in later milestones of this alpha."),
+            Part(heading: "If a guideline is broken",
+                 intro: "Most problems are honest mistakes, and most end at the first step.",
+                 style: .numbered, items: [
+                    i("A note.", "A private, friendly heads-up naming the guideline and how to fix it. The post may stay hidden until it's edited."),
+                    i("A chance to repair.", "Edit the post and, where someone was hurt, acknowledge it. Once it's fixed, the post comes back and the matter is closed."),
+                    i("A pause.", "For repeated problems, a short break from posting, usually a week. You can still read."),
+                    i("Removal.", "Only for serious or continued harm. Even then, you can ask to come back after six months.")
+                 ],
+                 outro: "Threats, doxxing and sustained harassment can go straight to a pause or removal, to protect the person targeted. Notes fade after six months in good standing."),
+            Part(heading: "What you're paying for", style: .paragraphs, items: [
+                p("Your purchase covers the app. Posting, voting, commenting and the rest of community life are a privilege, not part of the purchase. That privilege can be paused or removed if these guidelines are broken. We're forgiving, and we aim for the widest possible free speech in a respectful community.")
+            ]),
+            Part(heading: "Moderators", style: .paragraphs, items: [
+                p("Moderators follow these same guidelines. When someone else is available, they don't review arguments they wrote or voted on, and they can be asked to explain any decision.")
+            ])
+        ])
+
+    // MARK: About
+
+    private static let about = Content(
+        title: "About LOKI",
+        subtitle: "Lawyering, Opinions, Knowledge, Insight.",
+        lede: "A library of lawful legal arguments and single-subject bills that people write, test and refine together, toward a fairer, more restorative justice system.",
+        parts: [
+            Part(heading: "Our principle", style: .paragraphs, items: [
+                p("Disagree without dividing. We moderate conduct, never opinions, and every vote is about whether an argument is sound, not whether you like it.")
+            ]),
+            Part(heading: "The name", style: .paragraphs, items: [
+                p("LOKI is named for the founder's dog. Theodore, who will help you write, and Zelda, who will check your citations, are the cats.")
+            ]),
+            Part(heading: "This build", items: [
+                i("Alpha 1.", "For testing only."),
+                i("Ready now:", "sign-in, profiles, the library, writing and voting."),
+                i("Coming next:", "proposed edits and discussion, then Theodore and Zelda, then accessibility settings and polish.")
+            ]),
+            Part(heading: "Not legal advice", style: .paragraphs, items: [
+                p("Nothing in LOKI is legal advice. A \"sound\" vote means the community found an argument persuasive, not that a court will.")
+            ])
+        ])
 }

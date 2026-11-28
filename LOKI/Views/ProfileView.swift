@@ -29,6 +29,7 @@ struct ProfileView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Color.lokiBackground.ignoresSafeArea())
+            .keyboardDoneButton()
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }

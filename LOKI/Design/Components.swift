@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// "LOKI" in Caslon, letter-spaced, with the tagline beneath.
 struct Masthead: View {
@@ -143,4 +144,25 @@ struct AIFootnote: View {
             .frame(maxWidth: .infinity)
             .multilineTextAlignment(.center)
     }
+}
+
+// MARK: Keyboard
+
+extension View {
+    /// Adds a "Done" button above the keyboard that puts it away.
+    /// Apply once per screen, inside a NavigationStack.
+    func keyboardDoneButton() -> some View {
+        toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { hideKeyboard() }
+                    .font(LokiFont.uiBold(16, relativeTo: .body))
+            }
+        }
+    }
+}
+
+@MainActor
+func hideKeyboard() {
+    UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
 }

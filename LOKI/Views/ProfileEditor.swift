@@ -139,6 +139,7 @@ struct ProfileSetupView: View {
     @State private var error: String?
 
     var body: some View {
+        NavigationStack {
         ScrollView {
             VStack(spacing: 24) {
                 Masthead(compact: true).padding(.top, 24)
@@ -158,6 +159,10 @@ struct ProfileSetupView: View {
             .padding(.bottom, 32)
         }
         .scrollDismissesKeyboard(.interactively)
+        .background(Color.lokiBackground.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+        .keyboardDoneButton()
+        }
     }
 
     private func save() {

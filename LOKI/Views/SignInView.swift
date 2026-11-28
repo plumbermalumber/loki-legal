@@ -19,6 +19,7 @@ struct SignInView: View {
     }
 
     var body: some View {
+        NavigationStack {
         ScrollView {
             VStack(spacing: 28) {
                 Masthead()
@@ -41,6 +42,10 @@ struct SignInView: View {
             .padding(.bottom, 32)
         }
         .scrollDismissesKeyboard(.interactively)
+        .background(Color.lokiBackground.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+        .keyboardDoneButton()
+        }
         .task(id: resendIn) {
             guard resendIn > 0 else { return }
             try? await Task.sleep(for: .seconds(1))

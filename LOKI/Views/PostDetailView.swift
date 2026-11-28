@@ -37,6 +37,7 @@ struct PostDetailView: View {
                         }
                         .background(Color.lokiBackground.ignoresSafeArea())
                         .scrollDismissesKeyboard(.interactively)
+                        .keyboardDoneButton()
                         .navigationTitle(post.kind == .bill ? "Revise bill" : "Revise argument")
                         .navigationBarTitleDisplayMode(.inline)
                         .toolbar {
