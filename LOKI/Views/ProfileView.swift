@@ -1,0 +1,191 @@
+import SwiftUI
+
+/// Edit profile, AI screening switch, sign out, and leaving LOKI.
+struct ProfileView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var draft: Profile?
+    @State private var saving = false
+    @State private var saved = false
+    @State private var error: String?
+    @State private var confirmDeleteNow = false
+    @State private var confirmSchedule = false
+    @State private var leaving = false
+    @State private var leaveError: String?
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 18) {
+                    identity
+                    profileCard
+                    screeningCard
+                    accountCard
+                    leavingCard
+                    AIFootnote().padding(.top, 4)
+                }
+                .padding(20)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .background(Color.lokiBackground.ignoresSafeArea())
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        .onAppear { if draft == nil { draft = model.profile } }
+        .tint(Color.lokiAccent)
+    }
+
+    // MARK: Sections
+
+    private var identity: some View {
+        VStack(spacing: 8) {
+            Seal(initial: model.profile?.initial ?? "?", size: 72)
+            Text(model.profile?.penName ?? "")
+                .font(LokiFont.serifBold(22, relativeTo: .title2))
+                .foregroundStyle(Color.lokiInk)
+            Text(model.profile?.role ?? "")
+                .font(LokiFont.ui(14))
+                .foregroundStyle(Color.lokiMuted)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var profileCard: some View {
+        if let binding = Binding($draft) {
+            Card {
+                SectionLabel(text: "Profile")
+                ProfileEditor(draft: binding)
+                ErrorLine(text: error)
+                PrimaryButton(title: saved ? "Saved" : "Save changes", busy: saving, action: save)
+                    .disabled(draft == model.profile)
+            }
+        }
+    }
+
+    private var screeningCard: some View {
+        Card {
+            SectionLabel(text: "AI screening")
+            Toggle(isOn: Binding(
+                get: { model.settings.aiScreening },
+                set: { on in Task { try? await model.setAIScreening(on) } }
+            )) {
+                Text("Check my posts before they go up")
+                    .font(LokiFont.serif(17))
+                    .foregroundStyle(Color.lokiInk)
+            }
+            Text("Runs on your iPhone. It looks only for conduct the guidelines don't allow, never for opinions, and nothing is kept. Turn it off and the community's flags do the job instead. Starts working in milestone 4; your choice is saved now.")
+                .font(LokiFont.ui(13, relativeTo: .footnote))
+                .foregroundStyle(Color.lokiMuted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var accountCard: some View {
+        Card {
+            SectionLabel(text: "Account")
+            LabeledContent {
+                Text(model.email ?? "")
+                    .font(LokiFont.serif(16))
+                    .foregroundStyle(Color.lokiInk)
+                    .textSelection(.enabled)
+            } label: {
+                Text("Email").font(LokiFont.uiBold(14)).foregroundStyle(Color.lokiInk)
+            }
+            Text("Used only to sign you in. Never shown to anyone, never sold.")
+                .font(LokiFont.ui(13, relativeTo: .footnote))
+                .foregroundStyle(Color.lokiMuted)
+            Button {
+                Task { await model.signOut() }
+            } label: {
+                Text("Sign out").font(LokiFont.uiBold(16)).frame(maxWidth: .infinity, minHeight: 34)
+            }
+            .buttonStyle(.glass)
+        }
+    }
+
+    private var leavingCard: some View {
+        Card {
+            SectionLabel(text: "Leaving LOKI")
+            if let when = model.settings.deleteAt {
+                Text("Your account will be deleted on \(when.formatted(date: .long, time: .omitted)). Change your mind any time before then.")
+                    .font(LokiFont.serif(16))
+                    .foregroundStyle(Color.lokiInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button {
+                    run { try await model.cancelDeletion() }
+                } label: {
+                    Text("Keep my account").font(LokiFont.uiBold(16)).frame(maxWidth: .infinity, minHeight: 34)
+                }
+                .buttonStyle(.glassProminent)
+                .tint(Color.lokiAccent)
+                .disabled(leaving)
+            } else {
+                Text("Deleting removes your profile, posts, votes and comments. It can't be undone.")
+                    .font(LokiFont.serif(16))
+                    .foregroundStyle(Color.lokiInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Export your work arrives with posts in a later milestone.")
+                    .font(LokiFont.ui(13, relativeTo: .footnote))
+                    .foregroundStyle(Color.lokiMuted)
+                HStack(spacing: 10) {
+                    Button { confirmSchedule = true } label: {
+                        Text("Delete in 30 days").font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 34)
+                    }
+                    .buttonStyle(.glass)
+                    Button(role: .destructive) { confirmDeleteNow = true } label: {
+                        Text("Delete now").font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 34)
+                    }
+                    .buttonStyle(.glass)
+                }
+                .disabled(leaving)
+            }
+            ErrorLine(text: leaveError)
+        }
+        .confirmationDialog("Delete your account now?", isPresented: $confirmDeleteNow, titleVisibility: .visible) {
+            Button("Delete everything now", role: .destructive) { run { try await model.deleteNow() } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Your profile and everything you've posted are removed right away. This can't be undone.")
+        }
+        .confirmationDialog("Delete your account in 30 days?", isPresented: $confirmSchedule, titleVisibility: .visible) {
+            Button("Schedule deletion", role: .destructive) { run { try await model.scheduleDeletion() } }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("You can keep using LOKI and cancel any time before the date.")
+        }
+    }
+
+    // MARK: Actions
+
+    private func save() {
+        guard let d = draft else { return }
+        if let problem = ProfileEditor.problem(with: d) { error = problem; return }
+        saving = true; error = nil
+        Task {
+            defer { saving = false }
+            do {
+                try await model.save(d)
+                draft = model.profile
+                saved = true
+                try? await Task.sleep(for: .seconds(1.5))
+                saved = false
+            } catch {
+                self.error = Friendly.message(error)
+            }
+        }
+    }
+
+    private func run(_ work: @escaping () async throws -> Void) {
+        leaving = true; leaveError = nil
+        Task {
+            defer { leaving = false }
+            do { try await work() } catch { leaveError = Friendly.message(error) }
+        }
+    }
+}

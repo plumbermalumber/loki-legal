@@ -1,0 +1,50 @@
+# LOKI
+
+Lawyering, Opinions, Knowledge, Insight. An iPhone app for community-refined legal arguments and single-subject bills.
+
+Alpha Build 1 (private, single tester). The spec lives outside this repo.
+
+## Milestone 1: shell, sign-in, profiles, account deletion
+
+### One-time setup
+
+1. **Supabase project.** At supabase.com, create a project in a US region (free tier).
+2. **Database.** Dashboard, SQL Editor, New query. Paste all of `supabase/migrations/0001_profiles.sql`, then Run.
+   - If it says the `pg_cron` extension is unavailable: Database, Extensions, turn on `pg_cron`, then run the file again.
+3. **Email codes.** Authentication, Emails (templates). In both **Magic Link** and **Confirm signup**, put the code in the body, for example:
+   `Your LOKI code is {{ .Token }}`
+   Without this step, Supabase emails a link instead of a code.
+4. **Connect the app.** Project Settings, API. Copy the **Project URL** and the **publishable** key (older projects call it `anon`) into `LOKI/App/Config.swift`.
+   Never copy the `secret` or `service_role` key anywhere in this repo.
+5. **Xcode.** Open `LOKI.xcodeproj`. Select the LOKI target, Signing & Capabilities, and pick your Personal Team.
+   If Xcode says the bundle identifier is taken, change it to something unique (for example add `.v1`).
+6. **iPhone.** Plug it in, choose it as the run destination, press Run. The first time:
+   - iPhone: Settings, Privacy & Security, Developer Mode, on (the phone restarts).
+   - iPhone: Settings, General, VPN & Device Management, trust your developer certificate.
+
+Free Apple accounts sign apps for 7 days. When LOKI stops opening, press Run in Xcode again.
+
+### Milestone 1 test
+
+- [ ] Sign in with an emailed code
+- [ ] Set a pen name, role, bio and interests
+- [ ] Edit the profile and see it saved after closing and reopening the app
+- [ ] Turn AI screening off and on
+- [ ] Sign out, sign back in
+- [ ] Schedule deletion in 30 days, see the date, keep the account
+- [ ] Delete now (use a second email address if you want to keep your main account)
+
+## Layout
+
+- `LOKI/` app source (Xcode picks up new files in this folder automatically)
+  - `App/` configuration, backend connection, app state
+  - `Design/` colors, fonts, shared components
+  - `Models/`, `Views/`
+  - `Resources/Fonts/` open-license fonts (SIL OFL, licenses included)
+- `supabase/migrations/` database schema and security rules, run in order
+
+## Rules
+
+- No secrets in this repo. Server keys live in Supabase's secret storage.
+- No analytics, ad or tracking SDKs.
+- Every AI-touched item is labeled.

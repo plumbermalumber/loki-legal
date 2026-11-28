@@ -1,0 +1,172 @@
+import Foundation
+import Observation
+import Supabase
+
+/// The app's signed-in state, profile, and account actions.
+@MainActor
+@Observable
+final class AppModel {
+    enum Phase: Equatable {
+        case loading
+        case setupNeeded      // Config.swift still has placeholder values
+        case signedOut
+        case needsProfile     // signed in, no pen name yet
+        case ready
+        case failed(String)   // signed in but the profile could not load
+    }
+
+    var phase: Phase = .loading
+    var userID: UUID?
+    var email: String?
+    var profile: Profile?
+    var settings = ProfileSettings()
+
+    private var started = false
+
+    // MARK: Session
+
+    func start() async {
+        guard !started else { return }
+        started = true
+        guard Config.isConfigured else { phase = .setupNeeded; return }
+
+        for await change in supabase.auth.authStateChanges {
+            switch change.event {
+            case .initialSession, .signedIn, .userUpdated, .tokenRefreshed:
+                if let session = change.session {
+                    if session.user.id != userID || phase != .ready {
+                        await load(user: session.user)
+                    }
+                } else {
+                    clear()
+                }
+            case .signedOut:
+                clear()
+            default:
+                break
+            }
+        }
+    }
+
+    func retry() async {
+        guard let session = try? await supabase.auth.session else { clear(); return }
+        await load(user: session.user)
+    }
+
+    private func load(user: User) async {
+        userID = user.id
+        email = user.email
+        do {
+            let profiles: [Profile] = try await supabase
+                .from("profiles").select()
+                .eq("id", value: user.id)
+                .execute().value
+            let rows: [ProfileSettings] = try await supabase
+                .from("profile_settings").select("ai_screening, delete_at")
+                .eq("id", value: user.id)
+                .execute().value
+            profile = profiles.first
+            settings = rows.first ?? ProfileSettings()
+            phase = profile == nil ? .needsProfile : .ready
+        } catch {
+            phase = .failed(Friendly.message(error))
+        }
+    }
+
+    private func clear() {
+        userID = nil
+        email = nil
+        profile = nil
+        settings = ProfileSettings()
+        phase = .signedOut
+    }
+
+    // MARK: Sign-in with an emailed code
+
+    func sendCode(to email: String) async throws {
+        try await supabase.auth.signInWithOTP(email: email, shouldCreateUser: true)
+    }
+
+    func verify(email: String, code: String) async throws {
+        try await supabase.auth.verifyOTP(email: email, token: code, type: .email)
+        // authStateChanges delivers .signedIn and loads the profile.
+    }
+
+    func signOut() async {
+        try? await supabase.auth.signOut()
+        clear()
+    }
+
+    // MARK: Profile
+
+    func save(_ updated: Profile) async throws {
+        var p = updated
+        p.penName = p.penName.trimmingCharacters(in: .whitespacesAndNewlines)
+        p.bio = p.bio.trimmingCharacters(in: .whitespacesAndNewlines)
+        try await supabase.from("profiles").upsert(p).execute()
+        profile = p
+        phase = .ready
+    }
+
+    func setAIScreening(_ on: Bool) async throws {
+        guard let id = userID else { return }
+        let before = settings.aiScreening
+        settings.aiScreening = on   // show the change right away
+        do {
+            try await supabase.from("profile_settings")
+                .update(["ai_screening": on])
+                .eq("id", value: id)
+                .execute()
+        } catch {
+            settings.aiScreening = before
+            throw error
+        }
+    }
+
+    // MARK: Leaving
+
+    /// Removes the account and everything it owns right away.
+    func deleteNow() async throws {
+        try await supabase.rpc("delete_my_account").execute()
+        try? await supabase.auth.signOut(scope: .local)
+        clear()
+    }
+
+    /// The server deletes the account in 30 days, even if the app is never opened again.
+    func scheduleDeletion() async throws {
+        try await supabase.rpc("schedule_my_deletion").execute()
+        await reloadSettings()
+    }
+
+    func cancelDeletion() async throws {
+        try await supabase.rpc("cancel_my_deletion").execute()
+        settings.deleteAt = nil
+    }
+
+    private func reloadSettings() async {
+        guard let id = userID else { return }
+        if let rows: [ProfileSettings] = try? await supabase
+            .from("profile_settings").select("ai_screening, delete_at")
+            .eq("id", value: id)
+            .execute().value, let s = rows.first {
+            settings = s
+        }
+    }
+}
+
+/// Turns errors into short, plain sentences.
+enum Friendly {
+    static func message(_ error: Error) -> String {
+        let text = String(describing: error).lowercased()
+        if text.contains("offline") || text.contains("network connection") || text.contains("timed out") {
+            return "You seem to be offline. Check your connection and try again."
+        }
+        if text.contains("expired") || text.contains("invalid") && text.contains("otp") || text.contains("token has expired") {
+            return "That code didn't work. It may have expired. Ask for a new one."
+        }
+        if text.contains("rate") && text.contains("limit") || text.contains("429") {
+            return "Too many codes were sent for now. Wait a bit, then try again."
+        }
+        return "Something went wrong. Please try again."
+    }
+}

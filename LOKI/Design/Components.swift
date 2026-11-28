@@ -1,0 +1,146 @@
+import SwiftUI
+
+/// "LOKI" in Caslon, letter-spaced, with the tagline beneath.
+struct Masthead: View {
+    var compact = false
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Text("LOKI")
+                .font(LokiFont.display(compact ? 34 : 52))
+                .tracking(compact ? 6 : 10)
+                .foregroundStyle(Color.lokiInk)
+            if !compact {
+                Text("Lawyering, Opinions, Knowledge, Insight")
+                    .font(LokiFont.serifItalic(15, relativeTo: .subheadline))
+                    .foregroundStyle(Color.lokiMuted)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Small capital section label, like the prototype's "THE BEST CASE AGAINST".
+struct SectionLabel: View {
+    let text: String
+    var body: some View {
+        Text(text.uppercased())
+            .font(LokiFont.uiBold(12, relativeTo: .caption))
+            .tracking(1.4)
+            .foregroundStyle(Color.lokiMuted)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A parchment card with a hairline border.
+struct Card<Content: View>: View {
+    @ViewBuilder var content: Content
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) { content }
+            .padding(18)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.lokiSurface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.lokiLine, lineWidth: 1))
+    }
+}
+
+/// Text field styled for LOKI. 17-point text, so iOS never zooms.
+struct LokiField: View {
+    let label: String
+    @Binding var text: String
+    var prompt: String = ""
+    var axis: Axis = .horizontal
+    var focus: FocusState<Bool>.Binding? = nil
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(label)
+                .font(LokiFont.uiBold(14))
+                .foregroundStyle(Color.lokiInk)
+            if let focus {
+                field.focused(focus)
+            } else {
+                field
+            }
+        }
+    }
+
+    private var field: some View {
+        TextField(label, text: $text, prompt: Text(prompt).foregroundStyle(Color.lokiMuted), axis: axis)
+            .font(LokiFont.serif(17))
+            .foregroundStyle(Color.lokiInk)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 11)
+            .frame(minHeight: 44)
+            .background(Color.lokiBackground.opacity(0.6), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.lokiLine, lineWidth: 1))
+    }
+}
+
+/// Short error line in brass, not alarm red: we correct, we don't scold.
+struct ErrorLine: View {
+    let text: String?
+    var body: some View {
+        if let text {
+            Label(text, systemImage: "exclamationmark.circle")
+                .font(LokiFont.ui(14))
+                .foregroundStyle(Color.lokiWarn)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityLabel("Problem: \(text)")
+        }
+    }
+}
+
+/// The round monogram seal used instead of profile photos.
+struct Seal: View {
+    let initial: String
+    var size: CGFloat = 36
+
+    var body: some View {
+        ZStack {
+            Circle().fill(Color.lokiSurface)
+            Circle().stroke(Color.lokiBrass, lineWidth: 1.5)
+            Circle().stroke(Color.lokiBrass.opacity(0.5), lineWidth: 0.75).padding(3)
+            Text(initial.isEmpty ? "?" : initial)
+                .font(LokiFont.display(size * 0.48))
+                .foregroundStyle(Color.lokiInk)
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Primary action: filled Federal blue glass.
+struct PrimaryButton: View {
+    let title: String
+    var busy = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                Text(title).opacity(busy ? 0 : 1)
+                if busy { ProgressView().tint(Color.lokiAccentInk) }
+            }
+            .font(LokiFont.uiBold(17, relativeTo: .body))
+            .frame(maxWidth: .infinity, minHeight: 34)
+        }
+        .buttonStyle(.glassProminent)
+        .tint(Color.lokiAccent)
+        .disabled(busy)
+        .accessibilityLabel(busy ? "\(title), working" : title)
+    }
+}
+
+/// Footer note on pages written with AI help.
+struct AIFootnote: View {
+    var body: some View {
+        Text("✦ Written with help from Claude, an AI, and reviewed by a human.")
+            .font(LokiFont.ui(12, relativeTo: .caption))
+            .foregroundStyle(Color.lokiMuted)
+            .frame(maxWidth: .infinity)
+            .multilineTextAlignment(.center)
+    }
+}
