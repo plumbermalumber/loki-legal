@@ -20,6 +20,8 @@ final class AppModel {
     var email: String?
     var profile: Profile?
     var settings = ProfileSettings()
+    /// Shown on the sign-in screen when an emailed link fails.
+    var linkError: String?
 
     private var started = false
 
@@ -81,15 +83,27 @@ final class AppModel {
         phase = .signedOut
     }
 
-    // MARK: Sign-in with an emailed code
+    // MARK: Sign-in with an emailed link
 
-    func sendCode(to email: String) async throws {
-        try await supabase.auth.signInWithOTP(email: email, shouldCreateUser: true)
+    /// Where the emailed link sends people: back into LOKI on this iPhone.
+    /// Must also be listed in Supabase under Authentication > URL Configuration > Redirect URLs.
+    static let authCallback = URL(string: "loki-legal://auth-callback")!
+
+    func sendLink(to email: String) async throws {
+        linkError = nil
+        try await supabase.auth.signInWithOTP(email: email, redirectTo: Self.authCallback, shouldCreateUser: true)
     }
 
-    func verify(email: String, code: String) async throws {
-        try await supabase.auth.verifyOTP(email: email, token: code, type: .email)
-        // authStateChanges delivers .signedIn and loads the profile.
+    /// Called when the link in the email opens the app.
+    func handleOpenURL(_ url: URL) async {
+        guard Config.isConfigured, url.scheme == Self.authCallback.scheme else { return }
+        do {
+            _ = try await supabase.auth.session(from: url)
+            linkError = nil
+            // authStateChanges delivers .signedIn and loads the profile.
+        } catch {
+            linkError = "That link didn't work. It may have expired, been used already, or been opened on another device. Send a new one from this iPhone."
+        }
     }
 
     func signOut() async {

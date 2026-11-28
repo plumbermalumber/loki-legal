@@ -1,13 +1,13 @@
 import SwiftUI
 
-/// Passwordless sign-in: enter an email, then the code we send to it.
+/// Passwordless sign-in: enter an email, then tap the link we send to it on this iPhone.
 struct SignInView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openURL) private var openURL
 
-    private enum Step { case email, code }
+    private enum Step { case email, sent }
     @State private var step: Step = .email
     @State private var email = ""
-    @State private var code = ""
     @State private var busy = false
     @State private var error: String?
     @State private var resendIn = 0
@@ -25,8 +25,8 @@ struct SignInView: View {
                     .padding(.top, 48)
 
                 Card {
-                    if step == .email { emailStep } else { codeStep }
-                    ErrorLine(text: error)
+                    if step == .email { emailStep } else { sentStep }
+                    ErrorLine(text: error ?? model.linkError)
                 }
 
                 VStack(spacing: 6) {
@@ -60,32 +60,33 @@ struct SignInView: View {
                 .autocorrectionDisabled()
                 .submitLabel(.send)
                 .onSubmit(send)
-            PrimaryButton(title: "Email me a code", busy: busy, action: send)
+            PrimaryButton(title: "Email me a sign-in link", busy: busy, action: send)
                 .disabled(!emailLooksValid)
         }
     }
 
-    private var codeStep: some View {
+    private var sentStep: some View {
         VStack(alignment: .leading, spacing: 14) {
             SectionLabel(text: "Check your email")
-            Text("We sent a code to \(email). It works once and expires in an hour.")
+            Text("We sent a sign-in link to \(email).")
+                .font(LokiFont.serif(17))
+                .foregroundStyle(Color.lokiInk)
+            Text("Open it in Mail on this iPhone and tap the link. LOKI will open and sign you in. The link works once and expires in an hour.")
                 .font(LokiFont.serif(16))
                 .foregroundStyle(Color.lokiInk)
-            LokiField(label: "Code", text: $code, prompt: "6-digit code", focus: $focused)
-                .textContentType(.oneTimeCode)
-                .keyboardType(.numberPad)
-                .onChange(of: code) { _, new in
-                    let digits = String(new.filter(\.isNumber).prefix(8))
-                    if digits != new { code = digits }
-                }
-            PrimaryButton(title: "Sign in", busy: busy, action: verify)
-                .disabled(code.count < 6)
+                .fixedSize(horizontal: false, vertical: true)
+            PrimaryButton(title: "Open Mail") {
+                if let mail = URL(string: "message://") { openURL(mail) }
+            }
+            Text("Not there? Check junk mail. It comes from Supabase Auth.")
+                .font(LokiFont.ui(13, relativeTo: .footnote))
+                .foregroundStyle(Color.lokiMuted)
             HStack {
                 Button("Use a different email") {
-                    step = .email; code = ""; error = nil; focused = true
+                    step = .email; error = nil; model.linkError = nil; focused = true
                 }
                 Spacer()
-                Button(resendIn > 0 ? "New code in \(resendIn)s" : "Send a new code", action: send)
+                Button(resendIn > 0 ? "New link in \(resendIn)s" : "Send a new link", action: send)
                     .disabled(resendIn > 0 || busy)
             }
             .font(LokiFont.ui(14))
@@ -101,27 +102,12 @@ struct SignInView: View {
         Task {
             defer { busy = false }
             do {
-                try await model.sendCode(to: email)
-                step = .code
-                code = ""
+                try await model.sendLink(to: email)
+                step = .sent
                 resendIn = 60
-                focused = true
+                focused = false
             } catch {
                 self.error = Friendly.message(error)
-            }
-        }
-    }
-
-    private func verify() {
-        guard code.count >= 6, !busy else { return }
-        busy = true; error = nil
-        Task {
-            defer { busy = false }
-            do {
-                try await model.verify(email: email, code: code)
-            } catch {
-                self.error = Friendly.message(error)
-                code = ""
             }
         }
     }

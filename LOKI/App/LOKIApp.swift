@@ -17,6 +17,7 @@ struct LOKIApp: App {
             RootView()
                 .environment(model)
                 .task { await model.start() }
+                .onOpenURL { url in Task { await model.handleOpenURL(url) } }
         }
     }
 }
