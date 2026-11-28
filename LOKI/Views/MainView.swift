@@ -18,36 +18,56 @@ struct MainView: View {
     }
 
     enum Sheet: String, Identifiable {
-        case profile, privacy, about
+        case profile, privacy, about, guidelines
         var id: String { rawValue }
     }
 
     @State private var place: Place = .library
     @State private var forward = true
     @State private var sheet: Sheet?
+    @State private var path: [UUID] = []
+    @State private var library = Library()
     @Namespace private var pill
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 22) {
-                header
-                nav
-                content
-                    .id(place)
-                    .transition(reduceMotion ? .opacity : .push(from: forward ? .trailing : .leading))
-                footer
+        NavigationStack(path: $path) {
+            ScrollView {
+                VStack(spacing: 22) {
+                    header
+                    nav
+                    content
+                        .id(place)
+                        .transition(reduceMotion ? .opacity : .push(from: forward ? .trailing : .leading))
+                    footer
+                }
+                .padding(.horizontal, 20)
+                .padding(.bottom, 28)
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 28)
+            .scrollIndicators(.hidden)
+            .scrollDismissesKeyboard(.interactively)
+            .refreshable { await library.refresh() }
+            .background(Color.lokiBackground.ignoresSafeArea())
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(for: UUID.self) { id in
+                PostDetailView(id: id)
+            }
         }
-        .scrollIndicators(.hidden)
+        .environment(library)
+        .task { await library.refresh() }
         .sheet(item: $sheet) { s in
             switch s {
             case .profile: ProfileView()
             case .privacy: InfoSheet(page: .privacy)
             case .about: InfoSheet(page: .about)
+            case .guidelines: InfoSheet(page: .guidelines)
             }
         }
+    }
+
+    private func show(_ p: Place) {
+        guard p != place else { return }
+        forward = p.rawValue > place.rawValue
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.38)) { place = p }
     }
 
     // MARK: Header
@@ -88,9 +108,7 @@ struct MainView: View {
     private func navButton(_ p: Place) -> some View {
         let selected = place == p
         return Button {
-            guard p != place else { return }
-            forward = p.rawValue > place.rawValue
-            withAnimation(reduceMotion ? nil : .smooth(duration: 0.38)) { place = p }
+            show(p)
         } label: {
             Text(p.title.uppercased())
                 .font(LokiFont.uiBold(14, relativeTo: .subheadline))
@@ -111,26 +129,20 @@ struct MainView: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    // MARK: Content (filled in by later milestones)
+    // MARK: Content
 
     @ViewBuilder
     private var content: some View {
         switch place {
         case .library:
-            Placeholder(
-                label: "The library",
-                text: "Arguments and bills will live here. Search, filter, sort and vote arrive in milestone 2.",
-                symbol: "books.vertical")
+            LibraryView()
         case .write:
-            Placeholder(
-                label: "Write",
-                text: "Draft an argument or a single-subject bill, with Theodore or entirely on your own. Arrives in milestone 2; Theodore joins in milestone 4.",
-                symbol: "pencil.and.scribble")
+            WriteView { id in
+                show(.library)
+                path.append(id)
+            }
         case .mine:
-            Placeholder(
-                label: "My work",
-                text: "Your posts and the edits others propose to them will gather here.",
-                symbol: "tray.full")
+            MyWorkView { show(.write) }
         }
     }
 
@@ -142,6 +154,7 @@ struct MainView: View {
             HStack(spacing: 22) {
                 Button("About") { sheet = .about }
                 Button("Privacy & AI") { sheet = .privacy }
+                Button("Guidelines") { sheet = .guidelines }
             }
             .font(LokiFont.ui(14))
             .frame(minHeight: 44)
@@ -150,26 +163,5 @@ struct MainView: View {
                 .foregroundStyle(Color.lokiMuted)
         }
         .padding(.top, 12)
-    }
-}
-
-private struct Placeholder: View {
-    let label: String
-    let text: String
-    let symbol: String
-
-    var body: some View {
-        Card {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Image(systemName: symbol)
-                    .foregroundStyle(Color.lokiBrass)
-                    .accessibilityHidden(true)
-                SectionLabel(text: label)
-            }
-            Text(text)
-                .font(LokiFont.serif(17))
-                .foregroundStyle(Color.lokiInk)
-                .fixedSize(horizontal: false, vertical: true)
-        }
     }
 }

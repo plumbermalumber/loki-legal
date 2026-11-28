@@ -33,6 +33,25 @@ Free Apple accounts sign apps for 7 days. When LOKI stops opening, press Run in 
 - [ ] Schedule deletion in 30 days, see the date, keep the account
 - [ ] Delete now (use a second email address if you want to keep your main account)
 
+## Milestone 2: library, writing, voting
+
+### Setup
+
+Supabase dashboard, SQL Editor, New query. Paste all of `supabase/migrations/0002_posts_votes.sql`, then Run (confirm the destructive-operations warning).
+
+### Milestone 2 test
+
+- [ ] Write an argument, labeled AI-assisted or Written without AI, and publish it
+- [ ] Write a bill; publishing is blocked until "single subject" is checked
+- [ ] Leave Write mid-draft, come back, and find the draft saved
+- [ ] Find your post in the Library; search, filter by category and type, and sort
+- [ ] Open a post, tap badges for their definitions
+- [ ] Revise your post; its version goes up
+- [ ] Post anonymously; it shows "Anonymous (you)" to you
+- [ ] See your posts and draft in My work
+- [ ] Delete a post
+- [ ] Voting on someone else's post (needs a second account; your own posts can't be voted on)
+
 ## Layout
 
 - `LOKI/` app source (Xcode picks up new files in this folder automatically)

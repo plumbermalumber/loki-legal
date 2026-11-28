@@ -1,0 +1,256 @@
+import Foundation
+
+/// An argument or bill as readers see it (from the database's "library" view).
+struct Post: Identifiable, Hashable, Sendable, Decodable {
+    enum Kind: String, Codable, Sendable, CaseIterable {
+        case argument, bill
+        var label: String { self == .bill ? "Bill" : "Argument" }
+    }
+
+    let id: UUID
+    var kind: Kind
+    var title: String
+    var category: String
+    var jurisdictionLevel: String
+    var jurisdictionPlace: String
+    var lawType: String
+    var lawName: String
+    var thesis: String
+    var body: String
+    var citations: [String]
+    var aiAssisted: Bool
+    var authorAttests: Bool
+    var anonymous: Bool
+    var singleSubject: Bool
+    var version: Int
+    var createdAt: Date
+    var updatedAt: Date
+    var authorID: UUID?
+    var authorName: String?
+    var authorRole: String?
+    var isMine: Bool
+    var soundCount: Int
+    var unsoundCount: Int
+    var myVote: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case id, kind, title, category, thesis, body, citations, anonymous, version
+        case jurisdictionLevel = "jurisdiction_level"
+        case jurisdictionPlace = "jurisdiction_place"
+        case lawType = "law_type"
+        case lawName = "law_name"
+        case aiAssisted = "ai_assisted"
+        case authorAttests = "author_attests"
+        case singleSubject = "single_subject"
+        case createdAt = "created_at"
+        case updatedAt = "updated_at"
+        case authorID = "author_id"
+        case authorName = "author_name"
+        case authorRole = "author_role"
+        case isMine = "is_mine"
+        case soundCount = "sound_count"
+        case unsoundCount = "unsound_count"
+        case myVote = "my_vote"
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        kind = (try? c.decode(Kind.self, forKey: .kind)) ?? .argument
+        title = try c.decode(String.self, forKey: .title)
+        category = try c.decodeIfPresent(String.self, forKey: .category) ?? ""
+        jurisdictionLevel = try c.decodeIfPresent(String.self, forKey: .jurisdictionLevel) ?? ""
+        jurisdictionPlace = try c.decodeIfPresent(String.self, forKey: .jurisdictionPlace) ?? ""
+        lawType = try c.decodeIfPresent(String.self, forKey: .lawType) ?? ""
+        lawName = try c.decodeIfPresent(String.self, forKey: .lawName) ?? ""
+        thesis = try c.decodeIfPresent(String.self, forKey: .thesis) ?? ""
+        body = try c.decodeIfPresent(String.self, forKey: .body) ?? ""
+        citations = try c.decodeIfPresent([String].self, forKey: .citations) ?? []
+        aiAssisted = try c.decodeIfPresent(Bool.self, forKey: .aiAssisted) ?? false
+        authorAttests = try c.decodeIfPresent(Bool.self, forKey: .authorAttests) ?? false
+        anonymous = try c.decodeIfPresent(Bool.self, forKey: .anonymous) ?? false
+        singleSubject = try c.decodeIfPresent(Bool.self, forKey: .singleSubject) ?? false
+        version = try c.decodeIfPresent(Int.self, forKey: .version) ?? 1
+        createdAt = Self.date(c, .createdAt)
+        updatedAt = Self.date(c, .updatedAt)
+        authorID = try c.decodeIfPresent(UUID.self, forKey: .authorID)
+        authorName = try c.decodeIfPresent(String.self, forKey: .authorName)
+        authorRole = try c.decodeIfPresent(String.self, forKey: .authorRole)
+        isMine = try c.decodeIfPresent(Bool.self, forKey: .isMine) ?? false
+        soundCount = try c.decodeIfPresent(Int.self, forKey: .soundCount) ?? 0
+        unsoundCount = try c.decodeIfPresent(Int.self, forKey: .unsoundCount) ?? 0
+        myVote = try c.decodeIfPresent(Bool.self, forKey: .myVote)
+    }
+
+    private static func date(_ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> Date {
+        if let s = try? c.decodeIfPresent(String.self, forKey: key), let d = Timestamp.parse(s) { return d }
+        return (try? c.decodeIfPresent(Date.self, forKey: key)) ?? Date()
+    }
+
+    // MARK: Derived
+
+    var totalVotes: Int { soundCount + unsoundCount }
+
+    /// At least 5 readers voted and 70% or more found it sound.
+    var communityVerified: Bool {
+        totalVotes >= 5 && Double(soundCount) >= 0.7 * Double(totalVotes)
+    }
+
+    /// Same idea as the prototype: sound votes, minus not-sound votes, plus revisions.
+    /// Accepted edits and discussion join the score in milestone 3.
+    var refineScore: Double {
+        Double(soundCount - unsoundCount) + Double(version - 1) * 0.5
+    }
+
+    var byline: String {
+        if anonymous { return isMine ? "Anonymous (you)" : "Anonymous" }
+        return authorName ?? "A member"
+    }
+
+    var whereLine: String {
+        [jurisdictionLevel, jurisdictionPlace].filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    var group: String { Legal.group(of: category) }
+}
+
+/// What the author is writing. Saved on the iPhone while in progress.
+struct PostDraft: Codable, Equatable, Sendable {
+    var kind: Post.Kind = .argument
+    var aiAssisted: Bool? = nil          // must be answered before posting
+    var title = ""
+    var category = ""
+    var level = ""
+    var court = ""
+    var state = ""
+    var city = ""
+    var nation = ""
+    var lawType = ""
+    var lawName = ""
+    var thesis = ""
+    var body = ""
+    var citationsText = ""
+    var anonymous = false
+    var attests = false
+    var singleSubject = false
+
+    init() {}
+
+    /// Start from a published post, for revising it.
+    init(from post: Post) {
+        kind = post.kind
+        aiAssisted = post.aiAssisted
+        title = post.title
+        category = post.category
+        level = post.jurisdictionLevel
+        switch post.jurisdictionLevel {
+        case "Federal": court = post.jurisdictionPlace
+        case "State": state = post.jurisdictionPlace
+        case "Local":
+            if let comma = post.jurisdictionPlace.range(of: ", ", options: .backwards) {
+                city = String(post.jurisdictionPlace[..<comma.lowerBound])
+                state = String(post.jurisdictionPlace[comma.upperBound...])
+            } else {
+                city = post.jurisdictionPlace
+            }
+        case "Tribal": nation = post.jurisdictionPlace
+        default: break
+        }
+        lawType = post.lawType
+        lawName = post.lawName
+        thesis = post.thesis
+        body = post.body
+        citationsText = post.citations.joined(separator: "\n")
+        anonymous = post.anonymous
+        attests = post.authorAttests
+        singleSubject = post.singleSubject
+    }
+
+    var isEmpty: Bool {
+        [title, thesis, body, lawName, citationsText].allSatisfy { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    }
+
+    var place: String {
+        switch level {
+        case "Federal": return court
+        case "State": return state
+        case "Local": return [city.trimmingCharacters(in: .whitespaces), state].filter { !$0.isEmpty }.joined(separator: ", ")
+        case "Tribal": return nation.trimmingCharacters(in: .whitespaces)
+        default: return ""
+        }
+    }
+
+    var citations: [String] {
+        citationsText.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+    }
+
+    private func trimmed(_ s: String) -> String { s.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    /// The first thing that would stop this from posting, in plain words.
+    var problem: String? {
+        let bill = kind == .bill
+        if aiAssisted == nil { return "Choose AI-assisted or Written without AI." }
+        if !(5...140).contains(trimmed(title).count) { return bill ? "Give the bill a short title (5 to 140 characters)." : "Add a title (5 to 140 characters)." }
+        if category.isEmpty { return "Choose a category." }
+        if level.isEmpty { return "Choose where the law comes from." }
+        if level == "State" && state.isEmpty { return "Choose a state." }
+        if level == "Local" && trimmed(city).isEmpty { return "Name the city or county." }
+        if !bill && trimmed(lawName).count < 3 { return "Name the law or rule you're challenging." }
+        if !(10...1000).contains(trimmed(thesis).count) { return bill ? "State the bill's one subject in a sentence." : "Add a thesis (10 to 1,000 characters)." }
+        if trimmed(body).count < 20 { return bill ? "Add the bill text." : "Write the argument (at least 20 characters)." }
+        if trimmed(body).count > 60000 { return "That's too long. Keep it under 60,000 characters." }
+        if bill && !singleSubject { return "Confirm the bill addresses a single subject." }
+        if citations.count > 100 { return "Keep it to 100 citations." }
+        return nil
+    }
+}
+
+/// The columns sent to the database when posting or revising.
+struct PostPayload: Encodable, Sendable {
+    let draft: PostDraft
+    let includeKind: Bool   // kind is set once, when posting
+
+    enum K: String, CodingKey {
+        case kind, title, category, thesis, body, citations, anonymous
+        case jurisdiction_level, jurisdiction_place, law_type, law_name
+        case ai_assisted, author_attests, single_subject
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: K.self)
+        let t = { (s: String) in s.trimmingCharacters(in: .whitespacesAndNewlines) }
+        if includeKind { try c.encode(draft.kind.rawValue, forKey: .kind) }
+        try c.encode(t(draft.title), forKey: .title)
+        try c.encode(draft.category, forKey: .category)
+        try c.encode(draft.level, forKey: .jurisdiction_level)
+        try c.encode(draft.place, forKey: .jurisdiction_place)
+        try c.encode(draft.lawType, forKey: .law_type)
+        try c.encode(t(draft.lawName), forKey: .law_name)
+        try c.encode(t(draft.thesis), forKey: .thesis)
+        try c.encode(t(draft.body), forKey: .body)
+        try c.encode(draft.citations, forKey: .citations)
+        try c.encode(draft.aiAssisted ?? true, forKey: .ai_assisted)
+        try c.encode(draft.attests, forKey: .author_attests)
+        try c.encode(draft.anonymous, forKey: .anonymous)
+        try c.encode(draft.kind == .bill ? draft.singleSubject : false, forKey: .single_subject)
+    }
+}
+
+/// The draft in progress, kept only on this iPhone.
+enum DraftStore {
+    private static let key = "loki.draft.v1"
+
+    static func load() -> PostDraft {
+        guard let data = UserDefaults.standard.data(forKey: key),
+              let draft = try? JSONDecoder().decode(PostDraft.self, from: data) else { return PostDraft() }
+        return draft
+    }
+
+    static func save(_ draft: PostDraft) {
+        if let data = try? JSONEncoder().encode(draft) { UserDefaults.standard.set(data, forKey: key) }
+    }
+
+    static func clear() { UserDefaults.standard.removeObject(forKey: key) }
+}

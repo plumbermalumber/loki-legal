@@ -196,12 +196,15 @@ enum Friendly {
         if text.contains("offline") || text.contains("network connection") || text.contains("timed out") {
             return offline
         }
-        if text.contains("expired") || text.contains("invalid") && text.contains("otp") || text.contains("token has expired") {
-            return "That code didn't work. It may have expired. Ask for a new one."
-        }
         if text.contains("rate") && text.contains("limit") || text.contains("429") {
-            return "Too many codes were sent for now. Wait a bit, then try again."
+            return "Too many sign-in emails were sent for now. Wait a bit, then try again."
         }
+        if text.contains("vote on your own") { return "You can't vote on your own post." }
+        if text.contains("keeps its label") { return "An AI-assisted post keeps its label." }
+        if text.contains("check constraint") || text.contains("23514") {
+            return "Something in the post is too short or too long. Check each field and try again."
+        }
+        if text.contains("post not found") { return "That post is no longer available." }
         return "Something went wrong. Please try again."
     }
 }
