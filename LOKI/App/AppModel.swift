@@ -84,7 +84,7 @@ final class AppModel {
                 .eq("id", value: user.id)
                 .execute().value
             let rows: [ProfileSettings] = try await supabase
-                .from("profile_settings").select("ai_screening, delete_at")
+                .from("profile_settings").select("ai_screening, delete_at, notify_edits, notify_comments, notify_messages, notify_daily")
                 .eq("id", value: user.id)
                 .execute().value
             profile = profiles.first
@@ -119,7 +119,7 @@ final class AppModel {
 
     /// Called when the link in the email opens the app.
     func handleOpenURL(_ url: URL) async {
-        guard Config.isConfigured, url.scheme == Self.authCallback.scheme else { return }
+        guard Config.isConfigured, url.scheme == Self.authCallback.scheme, url.host != "post" else { return }
         do {
             _ = try await supabase.auth.session(from: url)
             linkError = nil
@@ -130,6 +130,8 @@ final class AppModel {
     }
 
     func signOut() async {
+        await Push.unregister()
+        Push.scheduleDaily(false)
         try? await supabase.auth.signOut()
         clear()
     }
@@ -160,10 +162,27 @@ final class AppModel {
         }
     }
 
+    // MARK: Notifications
+
+    enum NotifyKind: String { case edits = "notify_edits", comments = "notify_comments", messages = "notify_messages", daily = "notify_daily" }
+
+    func setNotify(_ kind: NotifyKind, _ on: Bool) async {
+        guard let id = userID else { return }
+        switch kind {
+        case .edits: settings.notifyEdits = on
+        case .comments: settings.notifyComments = on
+        case .messages: settings.notifyMessages = on
+        case .daily: settings.notifyDaily = on; Push.scheduleDaily(on)
+        }
+        _ = try? await supabase.from("profile_settings").update([kind.rawValue: on]).eq("id", value: id).execute()
+    }
+
     // MARK: Leaving
 
     /// Removes the account and everything it owns right away.
     func deleteNow() async throws {
+        await Push.unregister()
+        Push.scheduleDaily(false)
         try await supabase.rpc("delete_my_account").execute()
         try? await supabase.auth.signOut(scope: .local)
         clear()
@@ -183,7 +202,7 @@ final class AppModel {
     private func reloadSettings() async {
         guard let id = userID else { return }
         if let rows: [ProfileSettings] = try? await supabase
-            .from("profile_settings").select("ai_screening, delete_at")
+            .from("profile_settings").select("ai_screening, delete_at, notify_edits, notify_comments, notify_messages, notify_daily")
             .eq("id", value: id)
             .execute().value, let s = rows.first {
             settings = s

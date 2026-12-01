@@ -6,6 +6,10 @@ struct PostDetailView: View {
     @Environment(Library.self) private var library
     @Environment(\.dismiss) private var dismiss
     @Environment(\.goHome) private var goHome
+    @Environment(Inbox.self) private var inbox
+    @State private var messaging = false
+    @State private var showingAuthor: UUID?
+    @State private var confirmUnpublish = false
 
     @State private var revising = false
     @State private var confirmDelete = false
@@ -26,6 +30,18 @@ struct PostDetailView: View {
             if let post = library.post(id) {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 20) {
+                        if post.unpublished {
+                            HStack(alignment: .top, spacing: 10) {
+                                Image(systemName: "eye.slash").foregroundStyle(Color.lokiMuted).accessibilityHidden(true)
+                                Text("Unpublished. Only you can see this. Its votes, comments and edits are saved and come back when you republish.")
+                                    .font(LokiFont.ui(13, relativeTo: .footnote))
+                                    .foregroundStyle(Color.lokiInk)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            .padding(12)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(Color.lokiMuted.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        }
                         if post.hidden {
                             HiddenNotice(noun: post.kind.label.lowercased(),
                                          note: post.modNote.isEmpty ? "" : "\(post.modNote) Revise it to fix the problem, and a moderator will take another look.")
@@ -40,7 +56,17 @@ struct PostDetailView: View {
                             .font(LokiFont.ui(12, relativeTo: .caption))
                             .foregroundStyle(Color.lokiMuted)
                             .fixedSize(horizontal: false, vertical: true)
-                        if post.isMine { authorTools(post) }
+                        if post.isMine {
+                            authorTools(post)
+                        } else if !post.hidden && !post.unpublished {
+                            Button { messaging = true } label: {
+                                Label("Message the author", systemImage: "envelope")
+                                    .font(LokiFont.uiBold(15))
+                                    .frame(maxWidth: .infinity, minHeight: 34)
+                            }
+                            .buttonStyle(.glass)
+                        }
+                        CourtUseSection(post: post, thread: thread)
                         counterSection(post)
                         editsSection(post)
                         discussionSection(post)
@@ -64,12 +90,35 @@ struct PostDetailView: View {
                         Button(action: goHome) { Image(systemName: "house") }
                             .accessibilityLabel("Home")
                     }
+                    if !post.unpublished && !post.hidden {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            ShareLink(item: Self.shareText(post), subject: Text(post.title)) {
+                                Image(systemName: "square.and.arrow.up")
+                            }
+                            .accessibilityLabel("Share")
+                        }
+                    }
                     if !post.isMine {
                         ToolbarItem(placement: .topBarTrailing) {
                             ContentMenu(target: .post(post.id), isMine: false, alreadyFlagged: post.myFlagged,
                                         onBlocked: { dismiss() })
                         }
                     }
+                }
+                .sheet(isPresented: $messaging) {
+                    RequestChatSheet(toName: post.anonymous ? "the author" : (post.authorName ?? "the author"),
+                                     send: { note in try await inbox.requestChat(post: post.id, user: nil, note: note) },
+                                     onStarted: { id in
+                                         Router.shared.openThread = id
+                                         Router.shared.openInbox = true
+                                     })
+                }
+                .sheet(item: $showingAuthor) { author in
+                    AuthorView(authorID: author) { id in
+                        if id != post.id { Router.shared.openPost = id }
+                    }
+                    .environment(library)
+                    .environment(inbox)
                 }
                 .sheet(isPresented: $proposing) {
                     ProposeEditView(post: post, thread: thread).environment(library)
@@ -123,7 +172,15 @@ struct PostDetailView: View {
                 .accessibilityAddTraits(.isHeader)
             BadgeRow(post: post)
             VStack(alignment: .leading, spacing: 3) {
-                Text(bylineText(post))
+                if let author = post.authorID, !post.anonymous {
+                    Button { showingAuthor = author } label: {
+                        Text(bylineText(post)).underline(false)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Shows the author's profile")
+                } else {
+                    Text(bylineText(post))
+                }
                 if !post.whereLine.isEmpty { Text(post.whereLine) }
                 if !post.lawName.isEmpty {
                     Text((post.kind == .bill ? "Amends or repeals: " : "Challenges: ") + post.lawName)
@@ -198,6 +255,33 @@ struct PostDetailView: View {
     private func authorTools(_ post: Post) -> some View {
         Card {
             SectionLabel(text: "Your \(post.kind.label.lowercased())")
+            Button {
+                if post.unpublished {
+                    Task {
+                        do { try await library.setPublished(post.id, true) }
+                        catch { self.error = Friendly.message(error) }
+                    }
+                } else {
+                    confirmUnpublish = true
+                }
+            } label: {
+                Label(post.unpublished ? "Republish" : "Unpublish (back to drafts)",
+                      systemImage: post.unpublished ? "eye" : "eye.slash")
+                    .font(LokiFont.uiBold(15))
+                    .frame(maxWidth: .infinity, minHeight: 34)
+            }
+            .buttonStyle(.glass)
+            .confirmationDialog("Unpublish this \(post.kind.label.lowercased())?", isPresented: $confirmUnpublish, titleVisibility: .visible) {
+                Button("Unpublish") {
+                    Task {
+                        do { try await library.setPublished(post.id, false) }
+                        catch { self.error = Friendly.message(error) }
+                    }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("It leaves the library and only you can see it while you work. Its votes, comments and edits are kept and come back when you republish. To stay live while you work, use Work in progress instead.")
+            }
             Toggle(isOn: Binding(
                 get: { post.inProgress },
                 set: { value in
@@ -264,10 +348,11 @@ extension PostDetailView {
                            isPick: isPick,
                            pickLabel: post.isMine ? (isPick ? "Remove as my pick" : "Mark as the strongest case against me") : nil,
                            onPick: post.isMine ? { pin(isPick ? nil : c.id) } : nil,
-                           onDelete: c.isMine ? { removeComment(c.id) } : nil)
+                           onDelete: c.isMine ? { removeComment(c.id) } : nil,
+                           onToggleSeen: post.isMine && !c.isMine ? { seen in markSeen(c.id, seen) } : nil)
                 Divider().overlay(Color.lokiLine)
             }
-            if !post.hidden {
+            if !post.hidden && !post.unpublished {
                 Composer(label: "Make the case against", prompt: "The strongest argument the other way",
                          buttonTitle: "Post counterargument") { text, ai in
                     try await thread.addComment(text, kind: "counter", ai: ai)
@@ -318,10 +403,11 @@ extension PostDetailView {
                     .foregroundStyle(Color.lokiMuted)
             }
             ForEach(thread.discussion) { c in
-                CommentRow(comment: c, onDelete: c.isMine ? { removeComment(c.id) } : nil)
+                CommentRow(comment: c, onDelete: c.isMine ? { removeComment(c.id) } : nil,
+                           onToggleSeen: post.isMine && !c.isMine ? { seen in markSeen(c.id, seen) } : nil)
                 Divider().overlay(Color.lokiLine)
             }
-            if !post.hidden {
+            if !post.hidden && !post.unpublished {
                 Composer(label: "Add to the discussion", prompt: "Questions, support, sources",
                          buttonTitle: "Post comment") { text, ai in
                     try await thread.addComment(text, ai: ai)
@@ -371,6 +457,16 @@ extension PostDetailView {
                 threadError = Friendly.message(error)
             }
         }
+    }
+
+    private func markSeen(_ id: UUID, _ seen: Bool) {
+        Task {
+            do { try await thread.markSeen(id, seen: seen) } catch { threadError = Friendly.message(error) }
+        }
+    }
+
+    static func shareText(_ post: Post) -> String {
+        "“\(post.title)” on LOKI\n\n\(post.thesis)\n\nOpen in LOKI: loki-legal://post/\(post.id.uuidString.lowercased())"
     }
 
     private func removeComment(_ id: UUID) {

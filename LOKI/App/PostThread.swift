@@ -11,6 +11,7 @@ final class PostThread {
     var comments: [Comment] = []
     var edits: [ProposedEdit] = []
     var history: [HistoryEntry] = []
+    var courtUses: [CourtUse] = []
     var loaded = false
     var error: String?
 
@@ -30,7 +31,9 @@ final class PostThread {
                 .eq("post_id", value: postID).order("created_at", ascending: false).execute().value
             async let h: [HistoryEntry] = supabase.from("post_history").select("post_id,version,title,thesis,body,replaced_at,edit_id,replaced_by_edit_author")
                 .eq("post_id", value: postID).order("version", ascending: false).execute().value
-            (comments, edits, history) = try await (c, e, h)
+            async let u: [CourtUse] = supabase.from("post_court_uses").select()
+                .eq("post_id", value: postID).order("created_at", ascending: false).execute().value
+            (comments, edits, history, courtUses) = try await (c, e, h, u)
             error = nil
         } catch {
             self.error = Friendly.message(error)
@@ -58,6 +61,34 @@ final class PostThread {
         try await supabase.rpc("add_comment", params: AddComment(
             p_post: postID, p_edit: edit, p_kind: kind,
             p_body: body.trimmingCharacters(in: .whitespacesAndNewlines), p_ai: ai)).execute()
+        Push.flush()
+        await load()
+    }
+
+    private struct SeenParam: Encodable, Sendable { let p_comment: UUID; let p_seen: Bool }
+
+    /// The post's author marks a comment as seen, so its writer knows.
+    func markSeen(_ comment: UUID, seen: Bool) async throws {
+        try await supabase.rpc("mark_comment_seen", params: SeenParam(p_comment: comment, p_seen: seen)).execute()
+        if let i = comments.firstIndex(where: { $0.id == comment }) { comments[i].seenByAuthor = seen }
+        Push.flush()
+    }
+
+    private struct CourtParam: Encodable, Sendable {
+        let p_post: UUID; let p_court: String; let p_decided: String; let p_result: String; let p_url: String; let p_public: Bool
+    }
+    private struct CourtIDParam: Encodable, Sendable { let p_id: UUID }
+
+    func reportCourtUse(court: String, decided: String, result: String, url: String) async throws {
+        try await supabase.rpc("add_court_use", params: CourtParam(
+            p_post: postID, p_court: court, p_decided: decided, p_result: result,
+            p_url: url.trimmingCharacters(in: .whitespacesAndNewlines), p_public: true)).execute()
+        Push.flush()
+        await load()
+    }
+
+    func deleteCourtUse(_ id: UUID) async throws {
+        try await supabase.rpc("delete_court_use", params: CourtIDParam(p_id: id)).execute()
         await load()
     }
 
@@ -90,16 +121,19 @@ final class PostThread {
     func proposeEdit(body: String, note: String, ai: Bool) async throws {
         try await supabase.rpc("propose_edit", params: ProposeParam(
             p_post: postID, p_body: body, p_note: note.trimmingCharacters(in: .whitespacesAndNewlines), p_ai: ai)).execute()
+        Push.flush()
         await load()
     }
 
     func accept(_ edit: UUID) async throws {
         try await supabase.rpc("accept_edit", params: EditParam(p_edit: edit)).execute()
+        Push.flush()
         await load()
     }
 
     func decline(_ edit: UUID) async throws {
         try await supabase.rpc("decline_edit", params: EditParam(p_edit: edit)).execute()
+        Push.flush()
         await load()
     }
 

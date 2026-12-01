@@ -12,6 +12,7 @@ let supabase = SupabaseClient(
 
 @main
 struct LOKIApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var model = AppModel()
 
     init() {
@@ -23,7 +24,12 @@ struct LOKIApp: App {
             RootView()
                 .environment(model)
                 .task { await model.start() }
-                .onOpenURL { url in Task { await model.handleOpenURL(url) } }
+                .onOpenURL { url in
+                    // Shared post links open the post; anything else is a sign-in link.
+                    if !Router.shared.handle(url) {
+                        Task { await model.handleOpenURL(url) }
+                    }
+                }
         }
     }
 }

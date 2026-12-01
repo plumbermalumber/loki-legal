@@ -51,8 +51,10 @@ enum LokiFont {
     static func serifBold(_ size: CGFloat = 17, relativeTo style: Font.TextStyle = .body) -> Font {
         .custom("LibreCaslonText-SemiBold", size: size, relativeTo: style)
     }
+    /// Formerly italic. The italic font file rendered badly on iPhone, so this uses the
+    /// upright face; callers set it apart with color or a rule instead.
     static func serifItalic(_ size: CGFloat = 17, relativeTo style: Font.TextStyle = .body) -> Font {
-        .custom("LibreCaslonText-Italic", size: size, relativeTo: style)
+        .custom("LibreCaslonText-Regular", size: size, relativeTo: style)
     }
     /// Labels, buttons and small print.
     static func ui(_ size: CGFloat = 15, relativeTo style: Font.TextStyle = .subheadline) -> Font {

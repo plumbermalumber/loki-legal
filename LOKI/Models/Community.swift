@@ -38,9 +38,11 @@ struct Comment: Identifiable, Hashable, Sendable, Decodable {
     var authorRole: String?
     var isMine: Bool
     var myFlagged: Bool
+    var seenByAuthor: Bool
 
     enum CodingKeys: String, CodingKey {
         case id, kind, body, hidden
+        case seenByAuthor = "seen_by_author"
         case postID = "post_id", editID = "edit_id", aiAssisted = "ai_assisted", createdAt = "created_at"
         case modNote = "mod_note", byPostAuthor = "by_post_author", authorName = "author_name"
         case authorRole = "author_role", isMine = "is_mine", myFlagged = "my_flagged"
@@ -62,6 +64,7 @@ struct Comment: Identifiable, Hashable, Sendable, Decodable {
         authorRole = c.optional(.authorRole)
         isMine = c.value(.isMine, false)
         myFlagged = c.value(.myFlagged, false)
+        seenByAuthor = c.value(.seenByAuthor, false)
     }
 
     var isCounter: Bool { kind == "counter" }
@@ -228,6 +231,8 @@ struct QueueItem: Identifiable, Hashable, Sendable, Decodable {
         switch kind {
         case "comment": "Comment"
         case "edit": "Proposed edit"
+        case "court_use": "Used in court report"
+        case "chat": "Reported private chat"
         default: "Post"
         }
     }
@@ -263,11 +268,11 @@ enum FlagReason {
 
 /// Something that can be flagged or whose author can be blocked.
 enum Target: Hashable, Identifiable, Sendable {
-    case post(UUID), comment(UUID), edit(UUID)
+    case post(UUID), comment(UUID), edit(UUID), courtUse(UUID)
 
     var id: UUID {
         switch self {
-        case .post(let id), .comment(let id), .edit(let id): id
+        case .post(let id), .comment(let id), .edit(let id), .courtUse(let id): id
         }
     }
 
@@ -276,6 +281,7 @@ enum Target: Hashable, Identifiable, Sendable {
         case .post: "post"
         case .comment: "comment"
         case .edit: "edit"
+        case .courtUse: "court_use"
         }
     }
 
@@ -284,6 +290,196 @@ enum Target: Hashable, Identifiable, Sendable {
         case .post: "post"
         case .comment: "comment"
         case .edit: "proposed edit"
+        case .courtUse: "court report"
         }
+    }
+}
+
+// MARK: Used in court
+
+struct CourtUse: Identifiable, Hashable, Sendable, Decodable {
+    let id: UUID
+    var postID: UUID
+    var court: String
+    var decided: String
+    var result: String        // won, lost, partly_won
+    var docketURL: String
+    var createdAt: Date
+    var hidden: Bool
+    var reporterName: String
+    var isMine: Bool
+    var myFlagged: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case id, court, decided, result, hidden
+        case postID = "post_id", docketURL = "docket_url", createdAt = "created_at"
+        case reporterName = "reporter_name", isMine = "is_mine", myFlagged = "my_flagged"
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        postID = try c.decode(UUID.self, forKey: .postID)
+        court = c.value(.court, "")
+        decided = c.value(.decided, "")
+        result = c.value(.result, "won")
+        docketURL = c.value(.docketURL, "")
+        createdAt = c.date(.createdAt)
+        hidden = c.value(.hidden, false)
+        reporterName = c.value(.reporterName, "A member")
+        isMine = c.value(.isMine, false)
+        myFlagged = c.value(.myFlagged, false)
+    }
+
+    var resultLabel: String {
+        switch result {
+        case "lost": "Lost"
+        case "partly_won": "Partly won"
+        default: "Won"
+        }
+    }
+}
+
+// MARK: Notifications and messages
+
+struct AppNotification: Identifiable, Hashable, Sendable, Decodable {
+    let id: UUID
+    var kind: String
+    var title: String
+    var body: String
+    var postID: UUID?
+    var threadID: UUID?
+    var createdAt: Date
+    var readAt: Date?
+
+    enum CodingKeys: String, CodingKey {
+        case id, kind, title, body
+        case postID = "post_id", threadID = "thread_id", createdAt = "created_at", readAt = "read_at"
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        kind = c.value(.kind, "")
+        title = c.value(.title, "")
+        body = c.value(.body, "")
+        postID = c.optional(.postID)
+        threadID = c.optional(.threadID)
+        createdAt = c.date(.createdAt)
+        readAt = c.dateIfPresent(.readAt)
+    }
+
+    var isUnread: Bool { readAt == nil }
+
+    var symbol: String {
+        switch kind {
+        case "edit", "edit_decided": "pencil.line"
+        case "comment": "bubble.left"
+        case "seen": "checkmark.circle"
+        case "court": "building.columns"
+        case "chat": "envelope"
+        case "moderation": "shield"
+        default: "bell"
+        }
+    }
+}
+
+struct ChatThread: Identifiable, Hashable, Sendable, Decodable {
+    let id: UUID
+    var status: String        // requested, accepted, declined, ended
+    var createdAt: Date
+    var iStarted: Bool
+    var otherName: String
+    var aboutAnonymousPost: String?
+    var lastMessage: String?
+    var lastAt: Date?
+    var lastIsMine: Bool
+    var unread: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case id, status, unread
+        case createdAt = "created_at", iStarted = "i_started", otherName = "other_name"
+        case aboutAnonymousPost = "about_anonymous_post", lastMessage = "last_message"
+        case lastAt = "last_at", lastIsMine = "last_is_mine"
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        status = c.value(.status, "requested")
+        createdAt = c.date(.createdAt)
+        iStarted = c.value(.iStarted, false)
+        otherName = c.value(.otherName, "A member")
+        aboutAnonymousPost = c.optional(.aboutAnonymousPost)
+        lastMessage = c.optional(.lastMessage)
+        lastAt = c.dateIfPresent(.lastAt)
+        lastIsMine = c.value(.lastIsMine, false)
+        unread = c.value(.unread, false)
+    }
+
+    var needsMyAnswer: Bool { status == "requested" && !iStarted }
+    var isOpen: Bool { status == "accepted" }
+}
+
+struct ChatMessage: Identifiable, Hashable, Sendable, Decodable {
+    let id: UUID
+    var threadID: UUID
+    var body: String
+    var createdAt: Date
+    var isMine: Bool
+
+    enum CodingKeys: String, CodingKey {
+        case id, body
+        case threadID = "thread_id", createdAt = "created_at", isMine = "is_mine"
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        threadID = try c.decode(UUID.self, forKey: .threadID)
+        body = c.value(.body, "")
+        createdAt = c.date(.createdAt)
+        isMine = c.value(.isMine, false)
+    }
+}
+
+struct Idea: Identifiable, Hashable, Sendable, Decodable {
+    let id: UUID
+    var body: String
+    var source: String
+    var createdAt: Date
+
+    enum CodingKeys: String, CodingKey { case id, body, source, createdAt = "created_at" }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        body = c.value(.body, "")
+        source = c.value(.source, "phone")
+        createdAt = c.date(.createdAt)
+    }
+}
+
+struct FeedbackItem: Identifiable, Hashable, Sendable, Decodable {
+    let id: UUID
+    var kind: String
+    var body: String
+    var appVersion: String
+    var createdAt: Date
+    var fromName: String
+
+    enum CodingKeys: String, CodingKey {
+        case id, kind, body
+        case appVersion = "app_version", createdAt = "created_at", fromName = "from_name"
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        kind = c.value(.kind, "other")
+        body = c.value(.body, "")
+        appVersion = c.value(.appVersion, "")
+        createdAt = c.date(.createdAt)
+        fromName = c.value(.fromName, "A member")
     }
 }

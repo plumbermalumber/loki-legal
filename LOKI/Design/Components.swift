@@ -180,3 +180,8 @@ extension EnvironmentValues {
         set { self[GoHomeKey.self] = newValue }
     }
 }
+
+// Lets a UUID drive `.sheet(item:)`.
+extension UUID: @retroactive Identifiable {
+    public var id: UUID { self }
+}

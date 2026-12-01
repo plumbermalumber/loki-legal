@@ -218,6 +218,10 @@ struct InfoSheet: View {
                 i("Your votes.", "Totals are public. How you voted is visible only to you."),
                 i("Comments and proposed edits.", "Public, with your pen name. On your own anonymous post, your replies show as \"The author.\""),
                 i("Views.", "When you open someone's post, it counts once toward their total. Authors see only the number, never who."),
+                i("Private messages.", "Only you and the other person can read them. Moderators see a chat only if one of you reports it, and then only its recent messages. Push notifications never show the message text."),
+                i("Ideas.", "Private notes, including ones you speak into your Apple Watch. Only the text is kept, never audio. Only you can see them."),
+                i("Notifications.", "To send them, we store a code from Apple that identifies this iPhone for push messages. It's removed when you sign out or delete your account."),
+                i("Feedback.", "What you send through Contact, with the app version, so we can fix problems."),
                 i("Flags and blocks.", "Private. Moderators see flags so they can review them. Nobody else sees who you flagged or blocked, and blocked people aren't told."),
                 i("Drafts.", "They stay on your iPhone until you publish.")
             ]),
@@ -267,6 +271,12 @@ struct InfoSheet: View {
                 i("Spam.", "Advertising, self-promotion, or posts that aren't legal arguments."),
                 i("Bad-faith flagging.", "Flagging an argument just because you disagree with it.")
             ]),
+            Part(heading: "Private messages", items: [
+                i("Ask first.", "A chat starts with a request the other person can accept or decline. Five requests a day, and if someone declines, wait 30 days before asking again."),
+                i("Same rules.", "Everything in Not allowed applies in private too."),
+                i("Report it.", "Reporting shares the chat's recent messages with moderators and ends the chat. Blocking stops all messages."),
+                i("No client confidences.", "Private isn't privileged. Don't share anything covered by attorney-client privilege.")
+            ]),
             Part(heading: "How review works", style: .numbered, items: [
                 i("A check before posting.", "The AI on your phone checks each new post, comment and edit against the Not allowed list only, never opinions. If it spots a likely problem, you get a friendly note and decide whether to edit or post. You can turn this off in your profile."),
                 i("Flags.", "Anyone can flag a post, and must pick which guideline it breaks."),
@@ -307,7 +317,7 @@ struct InfoSheet: View {
             ]),
             Part(heading: "This build", items: [
                 i("Alpha 1.", "For testing only."),
-                i("Ready now:", "sign-in, profiles, the library, writing, voting, proposed edits with talk, discussion, counterarguments, flags, blocking, moderation, Theodore, Zelda and the conduct check."),
+                i("Ready now:", "sign-in, profiles, the library, writing, voting and verification tiers, proposed edits with talk, discussion, counterarguments, Used in court, private messages, notifications, Argument of the day, Ideas from your Apple Watch, flags, blocking, moderation, Theodore, Zelda and the conduct check."),
                 i("Coming next:", "accessibility settings, export, and polish.")
             ]),
             Part(heading: "Not legal advice", style: .paragraphs, items: [

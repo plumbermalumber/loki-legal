@@ -98,6 +98,29 @@ SQL Editor, New query: paste all of `supabase/migrations/0004_views_progress.sql
 - [ ] Post page: Explain it simply shows an AI-written summary
 - [ ] Conduct check: an insulting comment gets a "Before this goes up" note; Edit it / Post anyway both work; turning it off in Profile skips it
 
+## Milestone 4, part 3: engagement, notifications, Apple Watch
+
+### Setup
+
+1. Database: run all of `supabase/setup_all.sql` again (safe to re-run).
+2. Deploy `supabase/functions/push/index.ts` as an Edge Function named `push`.
+3. Apple Developer, Keys: create an APNs key; add Supabase secrets `APNS_KEY` (the .p8 text), `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_TOPIC` (`com.plumbermalumber.loki`).
+4. Xcode: set the paid Team on both targets (LOKI and LOKIWatch).
+
+### Test
+
+- [ ] Tiers: badge tips explain Verified (10), Bronze (25), Silver (50), Gold (100), Platinum (250)
+- [ ] Unpublish a post; it leaves the Library for others; republish brings back votes and comments
+- [ ] Post author ticks "Mark as seen"; the commenter sees "Seen by the author" and gets a notification
+- [ ] Second account comments or proposes an edit; the author gets a push and an Inbox entry
+- [ ] Message the author; the request appears in Messages; accept; chat; report ends it and reaches Review
+- [ ] Tap an author's name for their profile page
+- [ ] Contact: send a problem report; it appears in Review, Feedback
+- [ ] Share a post; the link opens LOKI on another iPhone with LOKI installed
+- [ ] Argument of the day card in the Library, and the 9am reminder
+- [ ] Used in court: report with a public https link; badge appears
+- [ ] Apple Watch: New idea, dictate; it appears in My work, Ideas; Start a draft
+
 ## Layout
 
 - `LOKI/` app source (Xcode picks up new files in this folder automatically)

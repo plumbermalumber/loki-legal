@@ -246,6 +246,8 @@ struct CommentRow: View {
     var pickLabel: String? = nil
     var onPick: (() -> Void)? = nil
     var onDelete: (() -> Void)? = nil
+    /// Set for the post's author: tick to let the writer know you saw it.
+    var onToggleSeen: ((Bool) -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -284,6 +286,22 @@ struct CommentRow: View {
             if let pickLabel, let onPick {
                 Button(pickLabel, action: onPick)
                     .font(LokiFont.ui(13, relativeTo: .footnote))
+            }
+            if let onToggleSeen {
+                Button {
+                    onToggleSeen(!comment.seenByAuthor)
+                } label: {
+                    Label(comment.seenByAuthor ? "Seen" : "Mark as seen",
+                          systemImage: comment.seenByAuthor ? "checkmark.square.fill" : "square")
+                        .font(LokiFont.ui(13, relativeTo: .footnote))
+                        .foregroundStyle(comment.seenByAuthor ? Color.lokiOK : Color.lokiMuted)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Lets the writer know you saw it")
+            } else if comment.seenByAuthor {
+                Label("Seen by the author", systemImage: "checkmark")
+                    .font(LokiFont.ui(12, relativeTo: .caption))
+                    .foregroundStyle(Color.lokiOK)
             }
         }
         .padding(.vertical, 6)

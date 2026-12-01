@@ -32,6 +32,32 @@ struct ReviewView: View {
                               onRestore: { decide(item, "restore") })
                 }
             }
+            if !queue.feedback.isEmpty {
+                Card {
+                    SectionLabel(text: "Feedback · \(queue.feedback.count)")
+                    ForEach(queue.feedback) { f in
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(f.kind == "problem" ? "Problem" : f.kind == "feature" ? "Feature idea" : "Message")
+                                .font(LokiFont.uiBold(13, relativeTo: .footnote))
+                                .foregroundStyle(f.kind == "problem" ? Color.lokiWarn : Color.lokiAccent)
+                            Text(f.body)
+                                .font(LokiFont.serif(16))
+                                .foregroundStyle(Color.lokiInk)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .textSelection(.enabled)
+                            HStack {
+                                Text("\(f.fromName) · \(f.createdAt.formatted(date: .abbreviated, time: .shortened)) · v\(f.appVersion)")
+                                    .font(LokiFont.ui(12, relativeTo: .caption))
+                                    .foregroundStyle(Color.lokiMuted)
+                                Spacer()
+                                Button("Done") { Task { await queue.markHandled(f.id) } }
+                                    .font(LokiFont.uiBold(13))
+                            }
+                        }
+                        Divider().overlay(Color.lokiLine)
+                    }
+                }
+            }
         }
         .task { await queue.load() }
         .sheet(item: $hiding) { item in
@@ -103,8 +129,14 @@ private struct QueueCard: View {
                     .foregroundStyle(Color.lokiOK)
             }
 
-            Button("Open the post", action: onOpen)
-                .font(LokiFont.ui(14))
+            if item.kind == "chat" {
+                Text("Only the reported messages are shown. Hide ends the chat; Keep up closes the report.")
+                    .font(LokiFont.ui(12, relativeTo: .caption))
+                    .foregroundStyle(Color.lokiMuted)
+            } else {
+                Button("Open the post", action: onOpen)
+                    .font(LokiFont.ui(14))
+            }
 
             HStack(spacing: 10) {
                 if item.hidden {

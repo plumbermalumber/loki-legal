@@ -43,6 +43,8 @@ struct Post: Identifiable, Hashable, Sendable, Decodable {
     var inProgress: Bool
     /// Only filled in for the author (and moderators).
     var viewCount: Int?
+    var unpublished: Bool
+    var courtUseCount: Int
 
     enum CodingKeys: String, CodingKey {
         case id, kind, title, category, thesis, body, citations, anonymous, version
@@ -72,6 +74,8 @@ struct Post: Identifiable, Hashable, Sendable, Decodable {
         case myFlagged = "my_flagged"
         case inProgress = "in_progress"
         case viewCount = "view_count"
+        case unpublished
+        case courtUseCount = "court_use_count"
     }
 
     init(from decoder: Decoder) throws {
@@ -111,6 +115,8 @@ struct Post: Identifiable, Hashable, Sendable, Decodable {
         myFlagged = c.value(.myFlagged, false)
         inProgress = c.value(.inProgress, false)
         viewCount = c.optional(.viewCount)
+        unpublished = c.value(.unpublished, false)
+        courtUseCount = c.value(.courtUseCount, 0)
     }
 
     private static func date(_ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> Date {
@@ -122,10 +128,27 @@ struct Post: Identifiable, Hashable, Sendable, Decodable {
 
     var totalVotes: Int { soundCount + unsoundCount }
 
-    /// At least 5 readers voted and 70% or more found it sound.
-    var communityVerified: Bool {
-        totalVotes >= 5 && Double(soundCount) >= 0.7 * Double(totalVotes)
+    /// Verification tiers: at least 70% of votes must be Sound at every tier.
+    enum Tier: Int, Comparable {
+        case verified = 10, bronze = 25, silver = 50, gold = 100, platinum = 250
+        static func < (a: Tier, b: Tier) -> Bool { a.rawValue < b.rawValue }
+        var label: String {
+            switch self {
+            case .verified: "Community verified"
+            case .bronze: "Bronze verified"
+            case .silver: "Silver verified"
+            case .gold: "Gold verified"
+            case .platinum: "Platinum verified"
+            }
+        }
     }
+
+    var tier: Tier? {
+        guard totalVotes > 0, Double(soundCount) >= 0.7 * Double(totalVotes) else { return nil }
+        return [Tier.platinum, .gold, .silver, .bronze, .verified].first { totalVotes >= $0.rawValue }
+    }
+
+    var communityVerified: Bool { tier != nil }
 
     /// Same formula as the prototype: accepted edits count most, then net sound votes,
     /// discussion and revisions.

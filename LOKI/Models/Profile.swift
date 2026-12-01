@@ -33,10 +33,18 @@ struct Profile: Codable, Equatable, Sendable {
 struct ProfileSettings: Decodable, Equatable, Sendable {
     var aiScreening: Bool
     var deleteAt: Date?
+    var notifyEdits = true
+    var notifyComments = true
+    var notifyMessages = true
+    var notifyDaily = true
 
     enum CodingKeys: String, CodingKey {
         case aiScreening = "ai_screening"
         case deleteAt = "delete_at"
+        case notifyEdits = "notify_edits"
+        case notifyComments = "notify_comments"
+        case notifyMessages = "notify_messages"
+        case notifyDaily = "notify_daily"
     }
 
     init(aiScreening: Bool = true, deleteAt: Date? = nil) {
@@ -46,6 +54,10 @@ struct ProfileSettings: Decodable, Equatable, Sendable {
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        notifyEdits = c.value(.notifyEdits, true)
+        notifyComments = c.value(.notifyComments, true)
+        notifyMessages = c.value(.notifyMessages, true)
+        notifyDaily = c.value(.notifyDaily, true)
         aiScreening = try c.decodeIfPresent(Bool.self, forKey: .aiScreening) ?? true
         // Parse the timestamp ourselves so the format the server sends never breaks decoding.
         if let raw = try? c.decodeIfPresent(String.self, forKey: .deleteAt) {

@@ -1,4 +1,6 @@
 import SwiftUI
+import UIKit
+import Combine
 
 /// The signed-in shell: masthead, the three places, and the footer.
 struct MainView: View {
@@ -19,7 +21,7 @@ struct MainView: View {
     }
 
     enum Sheet: String, Identifiable {
-        case profile, privacy, about, guidelines
+        case profile, privacy, about, guidelines, inbox, contact
         var id: String { rawValue }
     }
 
@@ -28,6 +30,8 @@ struct MainView: View {
     @State private var sheet: Sheet?
     @State private var path: [UUID] = []
     @State private var library = Library()
+    @State private var inbox = Inbox()
+    @State private var router = Router.shared
     @State private var homeTaps = 0
     @Namespace private var pill
 
@@ -61,15 +65,58 @@ struct MainView: View {
             }
         }
         .environment(library)
+        .environment(inbox)
         .environment(\.goHome, goHome)
-        .task { await library.refresh() }
-        .sheet(item: $sheet) { s in
+        .task {
+            await library.refresh()
+            await inbox.load()
+            await Push.requestPermission()
+            Push.scheduleDaily(model.settings.notifyDaily)
+            handleRouter()
+        }
+        .onChange(of: router.openPost) { handleRouter() }
+        .onChange(of: router.openInbox) { handleRouter() }
+        .onChange(of: router.showArgumentOfTheDay) { handleRouter() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+            Task {
+                await library.refresh()
+                await inbox.load()
+            }
+        }
+        .sheet(item: $sheet, onDismiss: { Task { await inbox.load() } }) { s in
             switch s {
             case .profile: ProfileView().environment(library)
             case .privacy: InfoSheet(page: .privacy)
             case .about: InfoSheet(page: .about)
             case .guidelines: InfoSheet(page: .guidelines)
+            case .contact: ContactView().environment(library)
+            case .inbox:
+                InboxView { id in
+                    path.removeAll()
+                    path.append(id)
+                }
+                .environment(inbox)
             }
+        }
+    }
+
+    /// Follows a tapped notification or a shared link.
+    private func handleRouter() {
+        if let id = router.openPost {
+            router.openPost = nil
+            sheet = nil
+            path.removeAll()
+            path.append(id)
+        }
+        if router.openInbox {
+            router.openInbox = false
+            sheet = .inbox
+        }
+        if router.showArgumentOfTheDay {
+            router.showArgumentOfTheDay = false
+            sheet = nil
+            goHome()
+            if let id = library.argumentOfTheDay { path.append(id) }
         }
     }
 
@@ -107,6 +154,29 @@ struct MainView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Home")
                 Spacer()
+                Button { sheet = .inbox } label: {
+                    Image(systemName: inbox.badge > 0 ? "bell.badge" : "bell")
+                        .font(.system(size: 17, weight: .medium))
+                        .foregroundStyle(inbox.badge > 0 ? Color.lokiAccent : Color.lokiInk)
+                        .frame(width: 40, height: 40)
+                        .background(Color.lokiSurface, in: Circle())
+                        .overlay(Circle().stroke(Color.lokiLine, lineWidth: 1))
+                        .overlay(alignment: .topTrailing) {
+                            if inbox.badge > 0 {
+                                Text("\(min(inbox.badge, 99))")
+                                    .font(LokiFont.uiBold(11, relativeTo: .caption2))
+                                    .foregroundStyle(Color.lokiAccentInk)
+                                    .padding(.horizontal, 5)
+                                    .frame(minWidth: 18, minHeight: 18)
+                                    .background(Color.lokiAccent, in: Capsule())
+                                    .offset(x: 4, y: -4)
+                            }
+                        }
+                        .frame(width: 44, height: 44)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(inbox.badge > 0 ? "Inbox, \(inbox.badge) new" : "Inbox")
                 Button { sheet = .profile } label: {
                     Seal(initial: model.profile?.initial ?? "?", size: 40)
                         .frame(width: 44, height: 44)
@@ -175,7 +245,18 @@ struct MainView: View {
                 path.append(id)
             }
         case .mine:
-            MyWorkView { show(.write) }
+            MyWorkView(onKeepWriting: { show(.write) },
+                       onStartDraft: { idea in
+                           var draft = DraftStore.load()
+                           if draft.isEmpty {
+                               draft = PostDraft()
+                               draft.body = idea
+                           } else {
+                               draft.body += (draft.body.isEmpty ? "" : "\n\n") + idea
+                           }
+                           DraftStore.save(draft)
+                           show(.write)
+                       })
         case .review:
             ReviewView { id in path.append(id) }
         }
@@ -190,6 +271,7 @@ struct MainView: View {
                 Button("About") { sheet = .about }
                 Button("Privacy & AI") { sheet = .privacy }
                 Button("Guidelines") { sheet = .guidelines }
+                Button("Contact") { sheet = .contact }
             }
             .font(LokiFont.ui(14))
             .frame(minHeight: 44)

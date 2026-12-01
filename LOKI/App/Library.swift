@@ -12,6 +12,8 @@ final class Library {
     /// Open edits others proposed to my posts.
     var pendingEdits: [ProposedEdit] = []
     var blocks: [BlockEntry] = []
+    /// Today's argument of the day, the same for everyone.
+    var argumentOfTheDay: UUID?
 
     func post(_ id: UUID) -> Post? { posts.first { $0.id == id } }
     var mine: [Post] { posts.filter(\.isMine) }
@@ -24,6 +26,8 @@ final class Library {
                 .limit(500)
                 .execute().value
             error = nil
+            let aotd: UUID? = try? await supabase.rpc("argument_of_the_day").execute().value
+            argumentOfTheDay = aotd
             if mine.isEmpty {
                 pendingEdits = []
             } else {
@@ -71,6 +75,24 @@ final class Library {
     func setInProgress(_ id: UUID, _ value: Bool) async throws {
         try await supabase.from("posts").update(ProgressUpdate(in_progress: value)).eq("id", value: id).execute()
         if let i = posts.firstIndex(where: { $0.id == id }) { posts[i].inProgress = value }
+    }
+
+    private struct PublishUpdate: Encodable, Sendable { let unpublished: Bool }
+
+    /// Take a post off the library (only you can see it) or put it back. Votes,
+    /// comments and edits are kept and return with it.
+    func setPublished(_ id: UUID, _ live: Bool) async throws {
+        try await supabase.from("posts").update(PublishUpdate(unpublished: !live)).eq("id", value: id).execute()
+        if let i = posts.firstIndex(where: { $0.id == id }) { posts[i].unpublished = !live }
+    }
+
+    private struct FeedbackParam: Encodable, Sendable { let p_kind: String; let p_body: String; let p_version: String }
+
+    func sendFeedback(kind: String, body: String) async throws {
+        let info = Bundle.main.infoDictionary
+        let version = "\(info?["CFBundleShortVersionString"] as? String ?? "?") (\(info?["CFBundleVersion"] as? String ?? "?"))"
+        try await supabase.rpc("send_feedback", params: FeedbackParam(
+            p_kind: kind, p_body: body.trimmingCharacters(in: .whitespacesAndNewlines), p_version: version)).execute()
     }
 
     private struct ViewParam: Encodable, Sendable { let p_post: UUID }
@@ -149,6 +171,7 @@ final class Library {
 @Observable
 final class ReviewQueue {
     var items: [QueueItem] = []
+    var feedback: [FeedbackItem] = []
     var loaded = false
     var error: String?
 
@@ -156,6 +179,8 @@ final class ReviewQueue {
         do {
             items = try await supabase.from("review_queue").select()
                 .order("latest", ascending: false).execute().value
+            feedback = (try? await supabase.from("feedback_inbox").select()
+                .order("created_at", ascending: false).execute().value) ?? []
             error = nil
         } catch {
             self.error = Friendly.message(error)
@@ -173,5 +198,13 @@ final class ReviewQueue {
             p_kind: item.kind, p_id: item.id, p_action: action, p_reason: reason,
             p_note: note.trimmingCharacters(in: .whitespacesAndNewlines))).execute()
         items.removeAll { $0.id == item.id }
+        Push.flush()
+    }
+
+    private struct FeedbackID: Encodable, Sendable { let p_id: UUID }
+
+    func markHandled(_ id: UUID) async {
+        _ = try? await supabase.rpc("mark_feedback_handled", params: FeedbackID(p_id: id)).execute()
+        feedback.removeAll { $0.id == id }
     }
 }

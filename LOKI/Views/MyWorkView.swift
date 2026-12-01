@@ -4,6 +4,7 @@ import SwiftUI
 struct MyWorkView: View {
     @Environment(Library.self) private var library
     let onKeepWriting: () -> Void
+    let onStartDraft: (String) -> Void
 
     @State private var draft = DraftStore.load()
 
@@ -31,6 +32,8 @@ struct MyWorkView: View {
                     PrimaryButton(title: "Keep writing", action: onKeepWriting)
                 }
             }
+
+            IdeasSection(onStartDraft: onStartDraft)
 
             if !library.pendingEdits.isEmpty {
                 Card {

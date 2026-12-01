@@ -22,6 +22,7 @@ struct ProfileView: View {
                     identity
                     profileCard
                     screeningCard
+                    notificationsCard
                     blockedCard
                     accountCard
                     leavingCard
@@ -67,6 +68,30 @@ struct ProfileView: View {
                 ErrorLine(text: error)
                 PrimaryButton(title: saved ? "Saved" : "Save changes", busy: saving, action: save)
                     .disabled(draft == model.profile)
+            }
+        }
+    }
+
+    private var notificationsCard: some View {
+        Card {
+            SectionLabel(text: "Notifications")
+            notifyToggle("Proposed edits", "When someone proposes an edit, or yours is accepted or declined", .edits, model.settings.notifyEdits)
+            notifyToggle("Comments", "Comments, counterarguments, \"seen by the author\", and court reports on your posts", .comments, model.settings.notifyComments)
+            notifyToggle("Messages", "Chat requests and new messages (the message itself never shows on your lock screen)", .messages, model.settings.notifyMessages)
+            notifyToggle("Argument of the day", "A reminder each morning at 9", .daily, model.settings.notifyDaily)
+            Text("Notifications also appear in your Inbox (the bell). You can turn them all off in iPhone Settings, Notifications, LOKI.")
+                .font(LokiFont.ui(12, relativeTo: .caption))
+                .foregroundStyle(Color.lokiMuted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func notifyToggle(_ title: String, _ detail: String, _ kind: AppModel.NotifyKind, _ value: Bool) -> some View {
+        Toggle(isOn: Binding(get: { value }, set: { on in Task { await model.setNotify(kind, on) } })) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(LokiFont.ui(15)).foregroundStyle(Color.lokiInk)
+                Text(detail).font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

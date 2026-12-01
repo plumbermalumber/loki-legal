@@ -42,11 +42,21 @@ struct Badge: View {
         .contentShape(Capsule())
     }
 
+    static func tierTip(_ first: String) -> String {
+        first + " Tiers: Verified at 10 votes, Bronze at 25, Silver at 50, Gold at 100, Platinum at 250, always with at least 70% Sound. An opinion, not a legal guarantee."
+    }
+
     /// Same definitions as the prototype.
     static let tips: [String: String] = [
         "Written without AI": "The author says no AI helped write this. It's their own statement; LOKI can't verify it.",
         "AI-assisted": "Written with help from AI, such as Theodore, ChatGPT or Claude. Welcome here, and judged like everything else.",
-        "Community verified": "At least 5 readers voted and 70% or more found it sound. An opinion, not a legal guarantee.",
+        "Community verified": Badge.tierTip("At least 10 readers voted, and 70% or more found it sound."),
+        "Bronze verified": Badge.tierTip("At least 25 readers voted, and 70% or more found it sound."),
+        "Silver verified": Badge.tierTip("At least 50 readers voted, and 70% or more found it sound."),
+        "Gold verified": Badge.tierTip("At least 100 readers voted, and 70% or more found it sound."),
+        "Platinum verified": Badge.tierTip("At least 250 readers voted, and 70% or more found it sound."),
+        "Used in court": "Members report this was argued in a real case, with a link to the public record. Results are self-reported; check the record.",
+        "Unpublished": "Only you can see this. Its votes, comments and edits are saved for when you republish.",
         "Author attests": "The author says they reviewed the argument and checked every citation themselves.",
         "Proposed legislation": "A bill written by a member. LOKI only allows bills that address a single subject.",
         "Most refined": "Arguments the community has edited, debated and rated sound the most.",
@@ -78,8 +88,14 @@ struct BadgeRow: View {
             } else {
                 Badge(label: "Written without AI", symbol: "✍", tint: .lokiMuted, interactive: interactive)
             }
-            if post.communityVerified {
-                Badge(label: "Community verified", symbol: "✓", tint: .lokiOK, interactive: interactive)
+            if let tier = post.tier {
+                Badge(label: tier.label, symbol: Self.symbol(tier), tint: Self.tint(tier), interactive: interactive)
+            }
+            if post.courtUseCount > 0 {
+                Badge(label: "Used in court", symbol: "⚖", tint: .lokiAccent, interactive: interactive)
+            }
+            if post.unpublished {
+                Badge(label: "Unpublished", symbol: "◌", tint: .lokiMuted, interactive: interactive)
             }
             if post.authorAttests {
                 Badge(label: "Author attests", tint: .lokiMuted, interactive: interactive)
@@ -90,6 +106,23 @@ struct BadgeRow: View {
             if post.hidden {
                 Badge(label: "Hidden", symbol: "◌", tint: .lokiWarn, interactive: interactive)
             }
+        }
+    }
+
+    static func symbol(_ tier: Post.Tier) -> String {
+        switch tier {
+        case .verified: "✓"
+        default: "●"
+        }
+    }
+
+    static func tint(_ tier: Post.Tier) -> Color {
+        switch tier {
+        case .verified: .lokiOK
+        case .bronze: Color(light: 0x8C5A2B, dark: 0xD39A64)
+        case .silver: Color(light: 0x6E737A, dark: 0xBFC5CC)
+        case .gold: .lokiBrass
+        case .platinum: Color(light: 0x4F6D7A, dark: 0xA8C6D2)
         }
     }
 }

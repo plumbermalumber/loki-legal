@@ -61,6 +61,10 @@ struct LibraryView: View {
                 sortMenu
             }
 
+            if !filtering, let id = library.argumentOfTheDay, let today = library.post(id) {
+                ArgumentOfTheDayCard(post: today)
+            }
+
             if !filtering && !refined.isEmpty {
                 RefinedShelf(posts: refined)
             }
