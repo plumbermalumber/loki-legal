@@ -371,14 +371,14 @@ struct ArgumentOfTheDayCard: View {
 // MARK: Ideas (private)
 
 struct IdeasSection: View {
-    let onStartDraft: (String) -> Void
+    let onStartDraft: (Idea) -> Void
     @State private var store = IdeaStore.shared
     @State private var newIdea = ""
 
     var body: some View {
         Card {
             SectionLabel(text: "Ideas · \(store.ideas.count)")
-            Text("Private notes for future arguments. Only you can see them. Speak one into your Apple Watch, or type it here.")
+            Text("Private notes and drafts. Only you can see them. Speak one into your Apple Watch, type it here, or save one from Claude, ChatGPT or Gemini with your connector.")
                 .font(LokiFont.ui(13, relativeTo: .footnote))
                 .foregroundStyle(Color.lokiMuted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -400,18 +400,28 @@ struct IdeasSection: View {
             if let error = store.error { ErrorLine(text: error) }
             ForEach(store.ideas) { idea in
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(idea.body)
+                    if idea.isDraft {
+                        HStack(spacing: 6) {
+                            Badge(label: idea.kind == "bill" ? "Draft bill" : "Draft argument", tint: .lokiAccent, interactive: false)
+                            if idea.aiAssisted { Badge(label: "AI-assisted", symbol: "✦", tint: .lokiBrass, interactive: false) }
+                        }
+                        if !idea.title.isEmpty {
+                            Text(idea.title).font(LokiFont.serifBold(17)).foregroundStyle(Color.lokiInk)
+                        }
+                    }
+                    Text(idea.isDraft && !idea.thesis.isEmpty ? idea.thesis : idea.body)
+                        .lineLimit(idea.isDraft ? 4 : nil)
                         .font(LokiFont.serif(16))
                         .foregroundStyle(Color.lokiInk)
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
                     HStack(spacing: 14) {
-                        Label(idea.createdAt.formatted(date: .abbreviated, time: .shortened),
-                              systemImage: idea.source == "watch" ? "applewatch" : "iphone")
+                        Label("\(idea.sourceLabel) · \(idea.createdAt.formatted(date: .abbreviated, time: .shortened))",
+                              systemImage: idea.sourceSymbol)
                             .font(LokiFont.ui(12, relativeTo: .caption))
                             .foregroundStyle(Color.lokiMuted)
                         Spacer()
-                        Button("Start a draft") { onStartDraft(idea.body) }
+                        Button(idea.isDraft ? "Review and edit" : "Start a draft") { onStartDraft(idea) }
                             .font(LokiFont.uiBold(13))
                         Button(role: .destructive) { Task { await store.delete(idea.id) } } label: {
                             Image(systemName: "trash")

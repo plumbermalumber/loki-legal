@@ -11,6 +11,7 @@ struct WriteView: View {
     @State private var draft: PostDraft
     @State private var screenNote: Theodore.ScreenNote?
     @State private var postAnyway = false
+    @AppStorage(PrivateMode.key) private var privateMode = false
     @State private var busy = false
     @State private var error: String?
     @State private var showGuidelines = false
@@ -27,6 +28,12 @@ struct WriteView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
+            if privateMode {
+                Label("Private mode: this draft stays on your iPhone until you publish. Theodore runs here too.", systemImage: "lock.iphone")
+                    .font(LokiFont.ui(13, relativeTo: .footnote))
+                    .foregroundStyle(Color.lokiAccent)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if editing == nil { intro }
             aiChoice
             if draft.aiAssisted == true {

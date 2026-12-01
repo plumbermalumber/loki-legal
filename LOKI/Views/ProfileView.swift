@@ -22,6 +22,8 @@ struct ProfileView: View {
                     identity
                     profileCard
                     screeningCard
+                    PrivateModeCard()
+                    ConnectorsCard()
                     notificationsCard
                     blockedCard
                     accountCard

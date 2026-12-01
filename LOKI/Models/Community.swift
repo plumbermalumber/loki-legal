@@ -446,10 +446,17 @@ struct ChatMessage: Identifiable, Hashable, Sendable, Decodable {
 struct Idea: Identifiable, Hashable, Sendable, Decodable {
     let id: UUID
     var body: String
-    var source: String
+    var source: String       // phone, watch, claude, chatgpt, gemini, connector
     var createdAt: Date
+    var title: String
+    var thesis: String
+    var kind: String         // note, argument, bill
+    var aiAssisted: Bool
 
-    enum CodingKeys: String, CodingKey { case id, body, source, createdAt = "created_at" }
+    enum CodingKeys: String, CodingKey {
+        case id, body, source, title, thesis, kind
+        case createdAt = "created_at", aiAssisted = "ai_assisted"
+    }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -457,6 +464,69 @@ struct Idea: Identifiable, Hashable, Sendable, Decodable {
         body = c.value(.body, "")
         source = c.value(.source, "phone")
         createdAt = c.date(.createdAt)
+        title = c.value(.title, "")
+        thesis = c.value(.thesis, "")
+        kind = c.value(.kind, "note")
+        aiAssisted = c.value(.aiAssisted, false)
+    }
+
+    var isDraft: Bool { kind == "argument" || kind == "bill" }
+
+    var sourceLabel: String {
+        switch source {
+        case "watch": "Apple Watch"
+        case "claude": "Claude"
+        case "chatgpt": "ChatGPT"
+        case "gemini": "Gemini"
+        case "connector": "an AI app"
+        default: "iPhone"
+        }
+    }
+
+    var sourceSymbol: String {
+        switch source {
+        case "watch": "applewatch"
+        case "phone": "iphone"
+        default: "sparkles"
+        }
+    }
+
+    /// Turns the idea into a draft for the Write screen.
+    func asDraft() -> PostDraft {
+        var d = PostDraft()
+        d.kind = kind == "bill" ? .bill : .argument
+        d.title = String(title.prefix(140))
+        d.thesis = thesis
+        d.body = body
+        if aiAssisted {
+            d.aiAssisted = true
+            d.theodoreUsed = true   // came from an AI, so it stays labeled AI-assisted
+        }
+        return d
+    }
+}
+
+struct ConnectorKey: Identifiable, Hashable, Sendable, Decodable {
+    let id: UUID
+    var label: String
+    var createdAt: Date
+    var lastUsedAt: Date?
+    var useCount: Int
+    var revokedAt: Date?
+
+    enum CodingKeys: String, CodingKey {
+        case id, label
+        case createdAt = "created_at", lastUsedAt = "last_used_at", useCount = "use_count", revokedAt = "revoked_at"
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        label = c.value(.label, "Connector")
+        createdAt = c.date(.createdAt)
+        lastUsedAt = c.dateIfPresent(.lastUsedAt)
+        useCount = c.value(.useCount, 0)
+        revokedAt = c.dateIfPresent(.revokedAt)
     }
 }
 

@@ -72,6 +72,21 @@ enum Theodore {
         return "Theodore couldn't finish that. Try again."
     }
 
+    // MARK: Questions from the Apple Watch
+
+    struct NotReady: Error {}
+
+    /// A short answer that fits a watch screen. Runs on this iPhone.
+    static func watchAnswer(_ question: String, history: String) async throws -> String {
+        guard isReady else { throw NotReady() }
+        let session = LanguageModelSession(instructions: writingInstructions + """
+
+        Your answers are read on an Apple Watch: under 70 words, plain sentences, no lists or headings.
+        """)
+        let prompt = (history.isEmpty ? "" : "Conversation so far:\n\(String(history.suffix(2500)))\n\n") + "Question: \(question)"
+        return try await session.respond(to: prompt).content
+    }
+
     // MARK: Explain it simply
 
     static func explainSimply(title: String, thesis: String, body: String) async throws -> String {

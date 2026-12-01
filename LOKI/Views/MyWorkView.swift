@@ -4,7 +4,7 @@ import SwiftUI
 struct MyWorkView: View {
     @Environment(Library.self) private var library
     let onKeepWriting: () -> Void
-    let onStartDraft: (String) -> Void
+    let onStartDraft: (Idea) -> Void
 
     @State private var draft = DraftStore.load()
 

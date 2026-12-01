@@ -33,6 +33,7 @@ struct MainView: View {
     @State private var inbox = Inbox()
     @State private var router = Router.shared
     @State private var homeTaps = 0
+    @State private var pendingDraft: Idea?
     @Namespace private var pill
 
     var body: some View {
@@ -74,6 +75,17 @@ struct MainView: View {
             await Push.requestPermission()
             Push.scheduleDaily(model.settings.notifyDaily)
             handleRouter()
+        }
+        .confirmationDialog("Replace your draft in progress?", isPresented: Binding(
+            get: { pendingDraft != nil }, set: { if !$0 { pendingDraft = nil } }), titleVisibility: .visible) {
+            Button("Replace it", role: .destructive) {
+                if let idea = pendingDraft { DraftStore.save(idea.asDraft()) }
+                pendingDraft = nil
+                show(.write)
+            }
+            Button("Keep my draft", role: .cancel) { pendingDraft = nil }
+        } message: {
+            Text("You're already writing something. Replacing it can't be undone.")
         }
         .onChange(of: router.openPost) { handleRouter() }
         .onChange(of: router.openInbox) { handleRouter() }
@@ -248,15 +260,21 @@ struct MainView: View {
         case .mine:
             MyWorkView(onKeepWriting: { show(.write) },
                        onStartDraft: { idea in
-                           var draft = DraftStore.load()
-                           if draft.isEmpty {
-                               draft = PostDraft()
-                               draft.body = idea
+                           let current = DraftStore.load()
+                           if idea.isDraft {
+                               // A full draft from an AI app: ask before replacing work in progress.
+                               if current.isEmpty {
+                                   DraftStore.save(idea.asDraft())
+                                   show(.write)
+                               } else {
+                                   pendingDraft = idea
+                               }
                            } else {
-                               draft.body += (draft.body.isEmpty ? "" : "\n\n") + idea
+                               var draft = current
+                               draft.body += (draft.body.isEmpty ? "" : "\n\n") + idea.body
+                               DraftStore.save(draft)
+                               show(.write)
                            }
-                           DraftStore.save(draft)
-                           show(.write)
                        })
         case .review:
             ReviewView { id in path.append(id) }

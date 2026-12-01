@@ -121,6 +121,22 @@ SQL Editor, New query: paste all of `supabase/migrations/0004_views_progress.sql
 - [ ] Used in court: report with a public https link; badge appears
 - [ ] Apple Watch: New idea, dictate; it appears in My work, Ideas; Start a draft
 
+## Connectors, Private mode, Theodore on Apple Watch
+
+### Setup
+
+1. Database: run all of `supabase/setup_all.sql` again.
+2. Deploy `supabase/functions/mcp/index.ts` as an Edge Function named `mcp`, with **Verify JWT turned off** (the connector link is the key).
+3. In LOKI: Profile, Connect an AI app, Create a connector link; follow the steps shown for Claude, ChatGPT or Gemini.
+
+### Test
+
+- [ ] In Claude: "Search LOKI for geofence", "Read that post", "Save a draft bill to LOKI that bans geofence warrants"
+- [ ] The draft appears in My work, Ideas, from Claude, labeled AI-assisted; Review and edit opens it in Write, locked to AI-assisted
+- [ ] Revoke the link; Claude can no longer reach LOKI
+- [ ] Private mode on: Write shows the reminder; Zelda is off
+- [ ] Watch: Ask Theodore; answer appears; Save to Ideas
+
 ## Layout
 
 - `LOKI/` app source (Xcode picks up new files in this folder automatically)

@@ -1,0 +1,195 @@
+import SwiftUI
+import UIKit
+import Supabase
+
+/// Private mode: keep everything on this iPhone while writing.
+enum PrivateMode {
+    static let key = "loki.privateMode"
+    static var isOn: Bool { UserDefaults.standard.bool(forKey: key) }
+}
+
+/// Profile card: connector links for Claude, ChatGPT and Gemini.
+struct ConnectorsCard: View {
+    @State private var keys: [ConnectorKey] = []
+    @State private var creating = false
+    @State private var error: String?
+
+    private var active: [ConnectorKey] { keys.filter { $0.revokedAt == nil } }
+
+    var body: some View {
+        Card {
+            SectionLabel(text: "Connect an AI app")
+            Text("Use LOKI inside Claude, ChatGPT or Gemini, on your own plan. The AI can search the library, read your posts and ideas, and save ideas and drafts back to you. It can never post, vote, comment or message for you.")
+                .font(LokiFont.ui(13, relativeTo: .footnote))
+                .foregroundStyle(Color.lokiMuted)
+                .fixedSize(horizontal: false, vertical: true)
+            ForEach(active) { key in
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(key.label).font(LokiFont.uiBold(15)).foregroundStyle(Color.lokiInk)
+                        Text(key.lastUsedAt.map { "Last used \($0.formatted(.relative(presentation: .named)))" } ?? "Not used yet")
+                            .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
+                    }
+                    Spacer()
+                    Button("Revoke", role: .destructive) { revoke(key.id) }
+                        .font(LokiFont.uiBold(14))
+                }
+            }
+            ErrorLine(text: error)
+            Button { creating = true } label: {
+                Label("Create a connector link", systemImage: "link.badge.plus")
+                    .font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 32)
+            }
+            .buttonStyle(.glass)
+        }
+        .task { await load() }
+        .sheet(isPresented: $creating, onDismiss: { Task { await load() } }) { CreateConnectorSheet() }
+    }
+
+    private func load() async {
+        keys = (try? await supabase.from("connector_keys").select("id,label,created_at,last_used_at,use_count,revoked_at")
+            .order("created_at", ascending: false).execute().value) ?? []
+    }
+
+    private struct RevokeParam: Encodable, Sendable { let p_id: UUID }
+
+    private func revoke(_ id: UUID) {
+        Task {
+            do {
+                try await supabase.rpc("revoke_connector_key", params: RevokeParam(p_id: id)).execute()
+                await load()
+            } catch {
+                self.error = Friendly.message(error)
+            }
+        }
+    }
+}
+
+struct CreateConnectorSheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    enum App: String, CaseIterable, Identifiable {
+        case claude = "Claude", chatgpt = "ChatGPT", gemini = "Gemini", other = "Other"
+        var id: String { rawValue }
+
+        var steps: [String] {
+            switch self {
+            case .claude:
+                return ["In Claude (claude.ai or the Claude app), open Settings, then Connectors.",
+                        "Choose Add custom connector.",
+                        "Name it LOKI and paste your link as the URL. Then Add.",
+                        "In a chat, turn LOKI on from the tools menu and ask, for example, “Search LOKI for geofence arguments.”"]
+            case .chatgpt:
+                return ["In ChatGPT on the web, open Settings, then Apps & Connectors, then Advanced, and turn on Developer mode.",
+                        "Back in Apps & Connectors, choose Create.",
+                        "Name it LOKI, paste your link as the URL, and choose No authentication. Then Create.",
+                        "Availability depends on your ChatGPT plan."]
+            case .gemini:
+                return ["Where your Gemini plan supports custom connectors (MCP servers), add a new one.",
+                        "Name it LOKI and paste your link as the server URL, with no sign-in.",
+                        "Availability varies by plan and region."]
+            case .other:
+                return ["Any app that supports remote MCP servers (streamable HTTP) can use this link.",
+                        "Paste it as the server URL. No other sign-in is needed."]
+            }
+        }
+    }
+
+    @State private var app: App = .claude
+    @State private var link: String?
+    @State private var busy = false
+    @State private var error: String?
+    @State private var copied = false
+
+    private struct CreateParam: Encodable, Sendable { let p_label: String }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    Picker("App", selection: $app) {
+                        ForEach(App.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .disabled(link != nil)
+
+                    if let link {
+                        Card {
+                            SectionLabel(text: "Your private link")
+                            Text(link)
+                                .font(.system(.footnote, design: .monospaced))
+                                .foregroundStyle(Color.lokiInk)
+                                .textSelection(.enabled)
+                                .fixedSize(horizontal: false, vertical: true)
+                            PrimaryButton(title: copied ? "Copied" : "Copy link") {
+                                UIPasteboard.general.string = link
+                                copied = true
+                            }
+                            Text("Treat it like a password: anyone with it can read your ideas and save to them. It's shown only once. If you lose it, revoke it and make a new one.")
+                                .font(LokiFont.ui(12, relativeTo: .caption))
+                                .foregroundStyle(Color.lokiWarn)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        VStack(alignment: .leading, spacing: 10) {
+                            SectionLabel(text: "Add it to \(app.rawValue)")
+                            ForEach(Array(app.steps.enumerated()), id: \.offset) { i, step in
+                                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                                    Text("\(i + 1)").font(LokiFont.display(17)).foregroundStyle(Color.lokiBrass)
+                                    Text(step).font(LokiFont.serif(16)).foregroundStyle(Color.lokiInk)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                        }
+                    } else {
+                        Text("You'll get a private link to paste into \(app.rawValue). Drafts and ideas it saves show up in My work, under Ideas, labeled with where they came from.")
+                            .font(LokiFont.serif(16))
+                            .foregroundStyle(Color.lokiInk)
+                            .fixedSize(horizontal: false, vertical: true)
+                        ErrorLine(text: error)
+                        PrimaryButton(title: "Create link for \(app.rawValue)", busy: busy, action: create)
+                    }
+                }
+                .padding(20)
+            }
+            .background(Color.lokiBackground.ignoresSafeArea())
+            .navigationTitle("Connect an AI app")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+        }
+        .tint(Color.lokiAccent)
+    }
+
+    private func create() {
+        busy = true
+        error = nil
+        Task {
+            defer { busy = false }
+            do {
+                let secret: String = try await supabase.rpc("create_connector_key", params: CreateParam(p_label: app.rawValue)).execute().value
+                link = Config.supabaseURL.appendingPathComponent("functions/v1/mcp").absoluteString + "?key=" + secret
+            } catch {
+                self.error = Friendly.message(error)
+            }
+        }
+    }
+}
+
+/// Profile card: Private mode.
+struct PrivateModeCard: View {
+    @AppStorage(PrivateMode.key) private var on = false
+
+    var body: some View {
+        Card {
+            SectionLabel(text: "Private mode")
+            Toggle(isOn: $on) {
+                Text("Keep everything on this iPhone while I write")
+                    .font(LokiFont.serif(17))
+                    .foregroundStyle(Color.lokiInk)
+            }
+            Text("Theodore, Explain it simply and the conduct check already run only on your iPhone. Private mode also turns off Zelda, who sends citation text to CourtListener, and shows a reminder while you write. Drafts never leave your phone until you publish.")
+                .font(LokiFont.ui(13, relativeTo: .footnote))
+                .foregroundStyle(Color.lokiMuted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}

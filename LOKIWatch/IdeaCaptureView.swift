@@ -27,6 +27,13 @@ struct IdeaCaptureView: View {
                         .accessibilityLabel("New idea")
                         .accessibilityHint("Dictate an idea for an argument")
 
+                        NavigationLink {
+                            TheodoreWatchView()
+                        } label: {
+                            Label("Ask Theodore", systemImage: "sparkles")
+                                .frame(maxWidth: .infinity)
+                        }
+
                         Text(session.status ?? "Ideas go to My work on your iPhone.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)

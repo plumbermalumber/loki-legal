@@ -238,6 +238,7 @@ struct ExplainSimply: View {
 
 struct ZeldaPanel: View {
     let citations: [String]
+    @AppStorage(PrivateMode.key) private var privateMode = false
     @State private var results: [ZeldaResult] = []
     @State private var checked: [String] = []
     @State private var busy = false
@@ -249,6 +250,12 @@ struct ZeldaPanel: View {
                 Text("Zelda").font(LokiFont.serifBold(16)).foregroundStyle(Color.lokiInk)
                 Text("looks up public court records").font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
             }
+            if privateMode {
+                Text("Off in Private mode, because checking sends the citation text to CourtListener. Turn Private mode off in your profile to use Zelda.")
+                    .font(LokiFont.ui(13, relativeTo: .footnote))
+                    .foregroundStyle(Color.lokiMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
             if !results.isEmpty && checked == citations {
                 ForEach(results) { r in row(r) }
             }
@@ -269,6 +276,7 @@ struct ZeldaPanel: View {
                 .font(LokiFont.ui(12, relativeTo: .caption))
                 .foregroundStyle(Color.lokiMuted)
                 .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 

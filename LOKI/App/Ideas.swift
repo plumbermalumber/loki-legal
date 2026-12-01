@@ -18,7 +18,7 @@ final class IdeaStore {
     func load() async {
         await uploadPending()
         do {
-            ideas = try await supabase.from("ideas").select("id,body,source,created_at")
+            ideas = try await supabase.from("ideas").select("id,body,source,created_at,title,thesis,kind,ai_assisted")
                 .order("created_at", ascending: false).execute().value
             error = nil
         } catch {
@@ -89,6 +89,20 @@ final class PhoneSession: NSObject, WCSessionDelegate {
         // Keep it first, so it's never lost even if the app is closed before uploading.
         IdeaStore.keepPending(id: id, body: text, source: "watch", at: at)
         Task { @MainActor in await IdeaStore.shared.load() }
+    }
+
+    /// "Ask Theodore" from the watch: answer on this iPhone and send the reply back.
+    func session(_ session: WCSession, didReceiveMessage message: [String: Any], replyHandler: @escaping ([String: Any]) -> Void) {
+        guard let question = message["ask"] as? String else { replyHandler([:]); return }
+        let history = message["history"] as? String ?? ""
+        Task { @MainActor in
+            do {
+                let answer = try await Theodore.watchAnswer(question, history: history)
+                replyHandler(["answer": answer])
+            } catch {
+                replyHandler(["error": Theodore.isReady ? Theodore.friendly(error) : Theodore.availability.message])
+            }
+        }
     }
 
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {}
