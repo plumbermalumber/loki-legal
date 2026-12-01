@@ -223,6 +223,7 @@ struct InfoSheet: View {
                 i("Ideas.", "Private notes, including ones you speak into your Apple Watch. Only the text is kept, never audio. Only you can see them."),
                 i("Notifications.", "To send them, we store a code from Apple that identifies this iPhone for push messages. It's removed when you sign out or delete your account."),
                 i("Feedback.", "What you send through Contact, with the app version, so we can fix problems."),
+                i("Connector links.", "If you connect Claude, ChatGPT or Gemini, we keep only a fingerprint of each link, plus when it was last used. Revoke a link anytime in your profile."),
                 i("Flags and blocks.", "Private. Moderators see flags so they can review them. Nobody else sees who you flagged or blocked, and blocked people aren't told."),
                 i("Drafts.", "They stay on your iPhone until you publish.")
             ]),
@@ -235,7 +236,10 @@ struct InfoSheet: View {
                 i("Explain it simply", "also runs on your iPhone. Its summaries are labeled AI-written and aren't saved."),
                 i("Zelda", "isn't AI. She looks citations up in CourtListener's public court records. Only the citation text is sent, through LOKI's server, so LOKI's key stays private."),
                 i("The conduct check", "runs on your iPhone before you post, looks only at the Not allowed list, and keeps nothing. It never blocks you; you decide. You can turn it off in your profile."),
-                i("Labels.", "Posts written with AI help say AI-assisted. Posts written without it can say so.")
+                i("Labels.", "Posts written with AI help say AI-assisted. Posts written without it can say so."),
+                i("Claude, ChatGPT and Gemini,", "only if you connect them. They can read the library and your own posts and ideas, and save ideas and drafts to you, under their own privacy terms. They can never post, vote, comment or message for you."),
+                i("Private mode", "keeps writing entirely on your iPhone: Theodore and the checks run here, and Zelda turns off because she sends citations to CourtListener."),
+                i("Theodore on Apple Watch", "answers on your iPhone. Conversations stay on your devices unless you save one to Ideas.")
             ]),
             Part(heading: "Leaving", style: .paragraphs, items: [
                 p("Delete your account now, or schedule it for 30 days out, from your profile. Scheduled deletions run on our server even if you never open the app again. Deleting removes your profile, posts and votes.")
