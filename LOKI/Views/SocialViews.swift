@@ -152,8 +152,7 @@ struct ContactView: View {
                             ForEach(Kind.allCases, id: \.self) { Text($0.label).tag($0) }
                         }
                         .pickerStyle(.segmented)
-                        LokiField(label: kind.label, text: $text, prompt: prompt, axis: .vertical)
-                            .lineLimit(4...12)
+                        LokiField(label: kind.label, text: $text, prompt: prompt, axis: .vertical, lines: 4...12)
                         Text("We include the app version so we can find problems. Nothing else about your phone is sent.")
                             .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
                         ErrorLine(text: error)
@@ -384,8 +383,7 @@ struct IdeasSection: View {
                 .foregroundStyle(Color.lokiMuted)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(alignment: .bottom, spacing: 8) {
-                LokiField(label: "New idea", text: $newIdea, prompt: "Jot it down", axis: .vertical)
-                    .lineLimit(1...4)
+                LokiField(label: "New idea", text: $newIdea, prompt: "Jot it down", axis: .vertical, lines: 1...4)
                 Button {
                     let text = newIdea
                     newIdea = ""

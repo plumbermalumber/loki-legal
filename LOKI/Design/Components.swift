@@ -54,12 +54,16 @@ struct LokiField: View {
     var prompt: String = ""
     var axis: Axis = .horizontal
     var focus: FocusState<Bool>.Binding? = nil
+    /// How many lines a multi-line box shows. Applied to the box only, never the label.
+    var lines: ClosedRange<Int>? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label)
                 .font(LokiFont.uiBold(14))
                 .foregroundStyle(Color.lokiInk)
+                .lineLimit(3)
+                .fixedSize(horizontal: false, vertical: true)
             if let focus {
                 field.focused(focus)
             } else {
@@ -70,6 +74,7 @@ struct LokiField: View {
 
     private var field: some View {
         TextField(label, text: $text, prompt: Text(prompt).foregroundStyle(Color.lokiMuted), axis: axis)
+            .lineLimit(lines ?? 1...1)
             .font(LokiFont.serif(17))
             .foregroundStyle(Color.lokiInk)
             .padding(.horizontal, 12)
@@ -184,4 +189,46 @@ extension EnvironmentValues {
 // Lets a UUID drive `.sheet(item:)`.
 extension UUID: @retroactive Identifiable {
     public var id: UUID { self }
+}
+
+// MARK: Back to top
+
+/// A floating glass button that appears after scrolling down and returns to the top.
+/// Apple's glass follows the system's Reduce Transparency setting automatically.
+struct BackToTop: ViewModifier {
+    @State private var position = ScrollPosition(edge: .top)
+    @State private var show = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            .scrollPosition($position)
+            .onScrollGeometryChange(for: Bool.self) { geo in
+                geo.contentOffset.y > 600
+            } action: { _, scrolled in
+                withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { show = scrolled }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if show {
+                    Button {
+                        withAnimation(reduceMotion ? nil : .smooth) { position.scrollTo(edge: .top) }
+                    } label: {
+                        Image(systemName: "arrow.up")
+                            .font(.system(size: 18, weight: .semibold))
+                            .foregroundStyle(Color.lokiInk)
+                            .frame(width: 48, height: 48)
+                    }
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
+                    .padding(.trailing, 18)
+                    .padding(.bottom, 20)
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+                    .accessibilityLabel("Back to top")
+                }
+            }
+    }
+}
+
+extension View {
+    func backToTop() -> some View { modifier(BackToTop()) }
 }

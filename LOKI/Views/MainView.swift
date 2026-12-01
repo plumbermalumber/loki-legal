@@ -52,6 +52,7 @@ struct MainView: View {
             }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
+            .backToTop()
             .refreshable { await library.refresh() }
             .onChange(of: homeTaps) {
                 withAnimation(reduceMotion ? nil : .smooth) { proxy.scrollTo("top", anchor: .top) }

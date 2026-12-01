@@ -58,6 +58,7 @@ struct InfoSheet: View {
                 .padding(.top, 8)
                 .padding(.bottom, 32)
             }
+            .backToTop()
             .background(Color.lokiBackground.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

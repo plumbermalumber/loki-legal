@@ -326,11 +326,9 @@ struct ProposeEditView: View {
                         .font(LokiFont.serif(16))
                         .foregroundStyle(Color.lokiInk)
                         .fixedSize(horizontal: false, vertical: true)
-                    LokiField(label: post.kind == .bill ? "Bill text" : "Argument", text: $text, prompt: "", axis: .vertical)
-                        .lineLimit(8...40)
+                    LokiField(label: post.kind == .bill ? "Bill text" : "Argument", text: $text, prompt: "", axis: .vertical, lines: 8...40)
                     LokiField(label: "What did you change, and why?", text: $note,
-                              prompt: "e.g. Added the Carpenter holding and tightened the second paragraph", axis: .vertical)
-                        .lineLimit(2...5)
+                              prompt: "e.g. Added the Carpenter holding and tightened the second paragraph", axis: .vertical, lines: 2...5)
                     Toggle(isOn: $ai) {
                         Text("✦ AI helped write this edit").font(LokiFont.ui(14)).foregroundStyle(Color.lokiInk)
                     }

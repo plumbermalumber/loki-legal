@@ -300,8 +300,8 @@ struct WriteView: View {
 
     private func field(_ label: String, text: Binding<String>, prompt: String,
                        vertical: Bool = false, lines: ClosedRange<Int> = 1...1) -> some View {
-        LokiField(label: label, text: text, prompt: prompt, axis: vertical ? .vertical : .horizontal)
-            .lineLimit(lines)
+        LokiField(label: label, text: text, prompt: prompt, axis: vertical ? .vertical : .horizontal,
+                  lines: vertical ? lines : nil)
             .textInputAutocapitalization(.sentences)
     }
 

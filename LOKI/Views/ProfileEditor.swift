@@ -29,8 +29,7 @@ struct ProfileEditor: View {
             }
 
             VStack(alignment: .leading, spacing: 6) {
-                LokiField(label: "Short bio (optional)", text: $draft.bio, prompt: "A line or two about you", axis: .vertical)
-                    .lineLimit(2...5)
+                LokiField(label: "Short bio (optional)", text: $draft.bio, prompt: "A line or two about you", axis: .vertical, lines: 2...5)
                 HStack {
                     Toggle(isOn: $draft.bioAI) {
                         Text("✦ AI helped write this")

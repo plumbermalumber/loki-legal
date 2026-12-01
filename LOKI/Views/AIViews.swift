@@ -93,8 +93,7 @@ struct TheodorePanel: View {
 
                 LokiField(label: "Ask Theodore", text: $input,
                           prompt: draft.kind == .bill ? "e.g. Ban geofence warrants in my state" : "e.g. Geofence warrants are unconstitutional",
-                          axis: .vertical)
-                    .lineLimit(1...5)
+                          axis: .vertical, lines: 1...5)
                 HStack(spacing: 10) {
                     Button { send(writes: nil) } label: {
                         Text("Ask").font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 30)

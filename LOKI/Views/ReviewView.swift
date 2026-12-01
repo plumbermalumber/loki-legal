@@ -196,8 +196,7 @@ private struct HideSheet: View {
                         .pickerStyle(.menu)
                     }
                     LokiField(label: "Note to the author", text: $note,
-                              prompt: "e.g. Please argue the point, not the person.", axis: .vertical)
-                        .lineLimit(2...5)
+                              prompt: "e.g. Please argue the point, not the person.", axis: .vertical, lines: 2...5)
                     ErrorLine(text: error)
                     PrimaryButton(title: "Hide and notify", busy: busy) {
                         busy = true

@@ -76,6 +76,7 @@ struct PostDetailView: View {
                     .padding(20)
                 }
                 .scrollDismissesKeyboard(.interactively)
+                .backToTop()
                 .keyboardDoneButton()
                 .refreshable {
                     await library.refresh()

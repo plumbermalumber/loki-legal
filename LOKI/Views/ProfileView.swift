@@ -31,6 +31,7 @@ struct ProfileView: View {
                 .padding(20)
             }
             .scrollDismissesKeyboard(.interactively)
+            .backToTop()
             .background(Color.lokiBackground.ignoresSafeArea())
             .keyboardDoneButton()
             .toolbar {

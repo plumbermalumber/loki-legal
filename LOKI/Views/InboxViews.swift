@@ -25,6 +25,7 @@ struct InboxView: View {
                 }
                 .padding(20)
             }
+            .backToTop()
             .background(Color.lokiBackground.ignoresSafeArea())
             .refreshable { await inbox.load() }
             .navigationTitle("Inbox")
@@ -409,8 +410,7 @@ struct RequestChatSheet: View {
                         .foregroundStyle(Color.lokiMuted)
                         .fixedSize(horizontal: false, vertical: true)
                     LokiField(label: "Introduce yourself", text: $note,
-                              prompt: "e.g. I'm a 2L working on the same issue. Could we compare notes?", axis: .vertical)
-                        .lineLimit(2...6)
+                              prompt: "e.g. I'm a 2L working on the same issue. Could we compare notes?", axis: .vertical, lines: 2...6)
                     Text("No privileged or confidential client information.")
                         .font(LokiFont.ui(12, relativeTo: .caption))
                         .foregroundStyle(Color.lokiMuted)
@@ -476,8 +476,7 @@ struct ReportChatSheet: View {
                         }
                     }
                     .pickerStyle(.menu)
-                    LokiField(label: "Anything else? (optional)", text: $note, prompt: "", axis: .vertical)
-                        .lineLimit(2...5)
+                    LokiField(label: "Anything else? (optional)", text: $note, prompt: "", axis: .vertical, lines: 2...5)
                     ErrorLine(text: error)
                     PrimaryButton(title: "Report and end chat", busy: busy) {
                         busy = true

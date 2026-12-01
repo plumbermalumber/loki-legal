@@ -180,8 +180,7 @@ struct FlagSheet: View {
                         .background(Color.lokiSurface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.lokiLine, lineWidth: 1))
                         LokiField(label: "Anything a moderator should know? (optional)", text: $note,
-                                  prompt: "Context helps", axis: .vertical)
-                            .lineLimit(2...5)
+                                  prompt: "Context helps", axis: .vertical, lines: 2...5)
                         ErrorLine(text: error)
                         PrimaryButton(title: "Send flag", busy: busy, action: send)
                             .disabled(reason == nil)
@@ -326,8 +325,7 @@ struct Composer: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            LokiField(label: label, text: $text, prompt: prompt, axis: .vertical)
-                .lineLimit(2...8)
+            LokiField(label: label, text: $text, prompt: prompt, axis: .vertical, lines: 2...8)
                 .textInputAutocapitalization(.sentences)
             Toggle(isOn: $ai) {
                 Text("✦ AI helped write this")
