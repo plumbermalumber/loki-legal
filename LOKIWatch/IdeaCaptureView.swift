@@ -12,18 +12,21 @@ struct IdeaCaptureView: View {
                         Spacer(minLength: 0)
                         // Opens the system input; tap the microphone to dictate. Only the text is kept.
                         TextFieldLink(prompt: Text("Speak your idea")) {
-                            VStack(spacing: 6) {
+                            VStack(spacing: 4) {
                                 Image(systemName: "mic.fill")
-                                    .font(.system(size: 34, weight: .semibold))
+                                    .font(.system(size: 26, weight: .semibold))
                                 Text("New idea")
                                     .font(.headline)
                             }
-                            .frame(maxWidth: .infinity, minHeight: 104)
+                            .foregroundStyle(.black)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 86)
+                            .background(Color.accentColor, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                            .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                         } onSubmit: { text in
                             session.send(text)
                         }
-                        .buttonStyle(.borderedProminent)
-                        .tint(.accentColor)
+                        .buttonStyle(.plain)
                         .accessibilityLabel("New idea")
                         .accessibilityHint("Dictate an idea for an argument")
 
@@ -31,8 +34,14 @@ struct IdeaCaptureView: View {
                             TheodoreWatchView()
                         } label: {
                             Label("Ask Theodore", systemImage: "sparkles")
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(.white)
                                 .frame(maxWidth: .infinity)
+                                .frame(height: 48)
+                                .background(Color.white.opacity(0.16), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+                                .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                         }
+                        .buttonStyle(.plain)
 
                         Text(session.status ?? "Ideas go to My work on your iPhone.")
                             .font(.footnote)
