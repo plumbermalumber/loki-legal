@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="70%">
+      <stop offset="0" stop-color="#FAF5E8"/>
+      <stop offset="1" stop-color="#E6DBC2"/>
+    </radialGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3A5C85"/>
+      <stop offset="1" stop-color="#243F60"/>
+    </linearGradient>
+    <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#C4A25A"/>
+      <stop offset="1" stop-color="#8E6F2C"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <!-- faint ring -->
+  <circle cx="512" cy="520" r="400" fill="none" stroke="#9A7A34" stroke-opacity="0.18" stroke-width="3"/>
+
+  <!-- pillar and base -->
+  <rect x="502" y="262" width="20" height="560" rx="10" fill="#2A251F"/>
+  <path d="M392 842 Q392 812 422 812 L602 812 Q632 812 632 842 L632 852 Q632 862 622 862 L402 862 Q392 862 392 852 Z" fill="#2A251F"/>
+  <rect x="452" y="790" width="120" height="26" rx="13" fill="#2A251F"/>
+
+  <!-- beam -->
+  <rect x="214" y="290" width="596" height="18" rx="9" fill="url(#blue)"/>
+  <circle cx="512" cy="240" r="30" fill="url(#brass)"/>
+  <circle cx="512" cy="299" r="18" fill="url(#brass)"/>
+  <circle cx="232" cy="299" r="12" fill="url(#brass)"/>
+  <circle cx="792" cy="299" r="12" fill="url(#brass)"/>
+
+  <!-- hangers -->
+  <g stroke="#9A7A34" stroke-width="5" stroke-linecap="round" fill="none">
+    <path d="M232 305 L136 590 M232 305 L328 590"/>
+    <path d="M792 305 L696 590 M792 305 L888 590"/>
+  </g>
+
+  <!-- Border collie head, sitting in the left pan -->
+  <g transform="translate(232 592)">
+    <!-- ears, semi-erect with tipped ends -->
+    <path d="M-84 -136 Q-96 -208 -64 -238 Q-44 -214 -24 -186 Z" fill="#2A251F"/>
+    <path d="M84 -136 Q96 -208 64 -238 Q44 -214 24 -186 Z" fill="#2A251F"/>
+    <path d="M-64 -238 L-94 -226 L-78 -212 Z" fill="#3E362C"/>
+    <path d="M64 -238 L94 -226 L78 -212 Z" fill="#3E362C"/>
+    <path d="M-70 -160 Q-76 -202 -62 -218 Q-50 -200 -40 -184 Z" fill="#9A7A34" opacity="0.5"/>
+    <path d="M70 -160 Q76 -202 62 -218 Q50 -200 40 -184 Z" fill="#9A7A34" opacity="0.5"/>
+    <!-- head: broad cheeks, longer snout -->
+    <path d="M-88 -122 Q-92 -198 0 -202 Q92 -198 88 -122 Q84 -74 44 -44 Q22 -6 0 -4 Q-22 -6 -44 -44 Q-84 -74 -88 -122 Z" fill="#2A251F"/>
+    <!-- white blaze down the face into the muzzle and chest -->
+    <path d="M-7 -196 Q0 -202 7 -196 L16 -122 Q42 -98 44 -60 Q36 -10 0 -2 Q-36 -10 -44 -60 Q-42 -98 -16 -122 Z" fill="#FAF6EC"/>
+    <path d="M-66 -40 Q-40 -26 -30 0 L30 0 Q40 -26 66 -40 Q60 0 0 10 Q-60 0 -66 -40 Z" fill="#FAF6EC"/>
+    <!-- eyes -->
+    <circle cx="-38" cy="-132" r="11" fill="#C4A25A"/>
+    <circle cx="38" cy="-132" r="11" fill="#C4A25A"/>
+    <circle cx="-38" cy="-131" r="6" fill="#16120E"/>
+    <circle cx="38" cy="-131" r="6" fill="#16120E"/>
+    <circle cx="-35" cy="-134" r="2.4" fill="#FAF6EC"/>
+    <circle cx="41" cy="-134" r="2.4" fill="#FAF6EC"/>
+    <!-- nose and mouth -->
+    <path d="M-15 -70 Q0 -78 15 -70 Q14 -56 0 -52 Q-14 -56 -15 -70 Z" fill="#2A251F"/>
+    <path d="M0 -52 L0 -42 M0 -42 Q-11 -34 -19 -40 M0 -42 Q11 -34 19 -40" stroke="#2A251F" stroke-width="4" stroke-linecap="round" fill="none"/>
+  </g>
+
+  <!-- Section sign in the right pan -->
+  <text x="792" y="578" text-anchor="middle" font-family="Libre Caslon Display, serif" font-size="210" fill="#2A251F">§</text>
+
+  <!-- pans -->
+  <path d="M120 588 L344 588 Q336 664 232 668 Q128 664 120 588 Z" fill="url(#blue)"/>
+  <path d="M680 588 L904 588 Q896 664 792 668 Q688 664 680 588 Z" fill="url(#blue)"/>
+  <rect x="114" y="582" width="236" height="12" rx="6" fill="url(#brass)"/>
+  <rect x="674" y="582" width="236" height="12" rx="6" fill="url(#brass)"/>
+</svg>
