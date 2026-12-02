@@ -78,6 +78,20 @@ enum Theodore {
         return "Theodore couldn't finish that. Try again."
     }
 
+    /// Runs model work away from the main thread, so the screen never freezes while Theodore
+    /// thinks, and marks when LOKI's private model is mid-answer (see PrivateBrain.recoverIfNeeded).
+    static func offMain<T>(_ work: @Sendable @escaping () async throws -> T) async throws -> T {
+        let usingPrivate = PrivateBrain.isOn
+        if usingPrivate { PrivateBrain.markRunning(true) }
+        defer { if usingPrivate { PrivateBrain.markRunning(false) } }
+        let result = try await Task.detached(priority: .userInitiated) { Box(try await work()) }.value
+        if usingPrivate { PrivateBrain.loaded = true }
+        return result.value
+    }
+
+    /// Lets any result cross back from the background task.
+    struct Box<T>: @unchecked Sendable { let value: T; init(_ v: T) { value = v } }
+
     // MARK: Questions from the Apple Watch
 
     struct NotReady: Error {}
@@ -90,7 +104,7 @@ enum Theodore {
         Your answers are read on an Apple Watch: under 70 words, plain sentences, no lists or headings.
         """)
         let prompt = (history.isEmpty ? "" : "Conversation so far:\n\(String(history.suffix(2500)))\n\n") + "Question: \(question)"
-        return try await session.respond(to: prompt, options: GenerationOptions(temperature: 0.7, maximumResponseTokens: 160)).content
+        return try await offMain { try await session.respond(to: prompt, options: GenerationOptions(temperature: 0.7, maximumResponseTokens: 160)).content }
     }
 
     // MARK: Explain it simply
@@ -108,7 +122,7 @@ enum Theodore {
         Thesis: \(thesis)
         Text: \(String(body.prefix(inputLimit)))
         """
-        return try await session.respond(to: prompt, options: GenerationOptions(temperature: 0.3, maximumResponseTokens: 220)).content
+        return try await offMain { try await session.respond(to: prompt, options: GenerationOptions(temperature: 0.3, maximumResponseTokens: 220)).content }
     }
 
     /// Checks should give the same answer for the same text: no randomness, short output.
@@ -142,7 +156,7 @@ enum Theodore {
         >>>
         """
         do {
-            let result = try await session.respond(to: prompt, generating: ScreenResult.self, options: checkOptions).content
+            let result = try await offMain { try await session.respond(to: prompt, generating: ScreenResult.self, options: checkOptions).content }
             guard result.breaksRule,
                   let match = FlagReason.all.first(where: { $0.name.lowercased() == result.rule.lowercased() })
             else { return nil }
@@ -180,8 +194,8 @@ extension Theodore {
         When unsure, it's fine.
         """)
         do {
-            let result = try await session.respond(to: "Does this note clearly break one of the rules?\n<<<\n\(String(text.prefix(inputLimit)))\n>>>",
-                                                   generating: ScreenResult.self, options: checkOptions).content
+            let prompt = "Does this note clearly break one of the rules?\n<<<\n\(String(text.prefix(inputLimit)))\n>>>"
+            let result = try await offMain { try await session.respond(to: prompt, generating: ScreenResult.self, options: checkOptions).content }
             guard result.breaksRule,
                   let match = markupRules.first(where: { $0.name.lowercased() == result.rule.lowercased() }) else { return nil }
             let fix = result.fix.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -331,7 +345,7 @@ final class TheodoreChat {
 
     /// Loads the model ahead of time so the first answer comes faster.
     func prewarm() {
-        guard Theodore.isReady, warm == nil else { return }
+        guard Theodore.isReady, warm == nil, !PrivateBrain.isOn else { return }
         let s = Theodore.session(Theodore.writingInstructions)
         s.prewarm()
         warm = s
@@ -344,7 +358,7 @@ final class TheodoreChat {
     }
 
     /// Context Theodore needs about the draft so far.
-    static func describe(_ d: PostDraft) -> String {
+    nonisolated static func describe(_ d: PostDraft) -> String {
         let kind = d.kind == .bill ? "a single-subject bill" : "a legal argument"
         var lines = ["The member is writing \(kind)."]
         if !d.title.isEmpty { lines.append("Title: \(d.title)") }
@@ -366,21 +380,23 @@ final class TheodoreChat {
 
     /// Runs one task with a retry: if the first try fails (other than a refusal), it tries
     /// again with less context.
-    private func attempt<T>(_ user: String?, _ work: @escaping (LanguageModelSession, Bool) async throws -> T) async -> T? {
+    private func attempt<T>(_ user: String?, _ work: @Sendable @escaping (LanguageModelSession, Bool) async throws -> T) async -> T? {
         guard !busy else { return nil }
         if let user { messages.append(Message(fromTheodore: false, text: user)) }
         busy = true
         error = nil
         defer { busy = false }
         do {
-            return try await work(freshSession(), false)
+            let session = freshSession()
+            return try await Theodore.offMain { try await work(session, false) }
         } catch {
             if String(describing: error).contains("guardrailViolation") {
                 self.error = Theodore.friendly(error)
                 return nil
             }
             do {
-                return try await work(Theodore.session(Theodore.writingInstructions), true)
+                let session = Theodore.session(Theodore.writingInstructions)
+                return try await Theodore.offMain { try await work(session, true) }
             } catch {
                 self.error = Theodore.friendly(error)
                 return nil
@@ -388,8 +404,8 @@ final class TheodoreChat {
         }
     }
 
-    private static let chatOptions = GenerationOptions(temperature: 0.8, maximumResponseTokens: 450)
-    private static let writeOptions = GenerationOptions(temperature: 0.6, maximumResponseTokens: 1100)
+    nonisolated private static let chatOptions = GenerationOptions(temperature: 0.8, maximumResponseTokens: 450)
+    nonisolated private static let writeOptions = GenerationOptions(temperature: 0.6, maximumResponseTokens: 1100)
 
     // MARK: Conversation
 
@@ -417,6 +433,12 @@ final class TheodoreChat {
     }
 
     func stressTest(_ draft: PostDraft) async {
+        let talk = recentTalk(4)
+        if draft.thesis.isEmpty && draft.body.isEmpty && !hasTalked {
+            messages.append(Message(fromTheodore: false, text: "Stress-test it."))
+            say("There's nothing to test yet. Tell me what you want to argue, or write a thesis, and I'll find its weak spots.")
+            return
+        }
         guard let result = await attempt("Stress-test it.", { session, _ in
             try await session.respond(to: """
                 \(Self.describe(draft))
@@ -424,7 +446,7 @@ final class TheodoreChat {
                 Stress-test this as a skeptical judge, legislator and opposing lawyer would. Find the most \
                 serious weaknesses in its reasoning, evidence, legal basis and wording. Be specific to this text, \
                 not generic. If there's little text yet, test the thesis and the conversation so far:
-                \(self.recentTalk(4))
+                \(talk)
                 """, generating: StressTest.self, options: Self.writeOptions).content
         }) else { return }
         let lines = result.weaknesses.prefix(5).enumerated().map { i, w in

@@ -8,6 +8,14 @@ struct PrivateModelCard: View {
 
     var body: some View {
         VStack(spacing: 18) {
+            if brain.recovered {
+                Card {
+                    SectionLabel(text: "Switched back to Apple's model")
+                    Text("LOKI closed unexpectedly while the private model was answering, so Theodore went back to Apple's model to keep things working. You can switch the private model on again below. If it keeps happening, tell us through Contact.")
+                        .font(LokiFont.serif(16)).foregroundStyle(Color.lokiInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
             Card {
                 SectionLabel(text: "Which model Theodore uses")
                 choice(title: "Apple's built-in model",
@@ -28,6 +36,7 @@ struct PrivateModelCard: View {
                 bullet("Downloading is the only time LOKI goes online for this: it fetches the model's files from Hugging Face, a public library of open models. Nothing about you or your writing is sent.")
                 bullet("The private model is Qwen3, an open-source model from Alibaba's Qwen team under the Apache 2.0 license. Anyone can inspect it.")
                 bullet("Bigger means better reasoning, not perfect. Theodore can still be wrong; you decide.")
+                bullet("If this iPhone is short on free memory at the moment, Theodore quietly uses Apple's model for that request instead.")
             }
         }
         .confirmationDialog("Remove the private model?", isPresented: $confirmRemove, titleVisibility: .visible) {

@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import UIKit
+import os
 import FoundationModels
 import MLXLMCommon
 import MLXLLM
@@ -70,6 +71,29 @@ final class PrivateBrain {
     }
 
     static let useKey = "theodore.usePrivateModel"
+    nonisolated static let runningKey = "theodore.privateModelRunning"
+
+    /// True once the model's weights are in memory in this session.
+    nonisolated(unsafe) static var loaded = false
+
+    /// Set while the private model is answering. If LOKI closes unexpectedly mid-answer, the
+    /// next launch sees it still set and switches Theodore back to Apple's model, so a crash
+    /// can never leave the app stuck.
+    nonisolated static func markRunning(_ on: Bool) {
+        UserDefaults.standard.set(on, forKey: runningKey)
+    }
+
+    /// True when the last session ended unexpectedly while the private model was answering.
+    var recovered = false
+
+    /// Whether there's enough free memory right now to run the private model safely.
+    /// If not, Theodore uses Apple's model for that request instead of risking a crash.
+    nonisolated static var hasRoom: Bool {
+        guard let o = option else { return false }
+        let free = Double(os_proc_available_memory()) / 1_073_741_824
+        if free == 0 { return true } // not reported (simulator)
+        return free >= (loaded ? 0.8 : o.gigabytes + 1.0)
+    }
 
     var state: State = .notDownloaded
     var useIt = UserDefaults.standard.bool(forKey: PrivateBrain.useKey) {
@@ -104,6 +128,11 @@ final class PrivateBrain {
 
     /// Called at launch: works out whether the model is already on this iPhone.
     func start() {
+        if UserDefaults.standard.bool(forKey: Self.runningKey) {
+            Self.markRunning(false)
+            useIt = false
+            recovered = true
+        }
         guard let option = Self.option else { state = .tooLittleMemory; return }
         #if canImport(FoundationModels, _version: 2)
         if #available(iOS 27.0, *) {
@@ -146,7 +175,8 @@ final class PrivateBrain {
                     downloadTask = nil
                 }
                 do {
-                    try await m.preload()
+                    try await Task.detached(priority: .userInitiated) { try await m.preload() }.value
+                    Self.loaded = true
                     state = .ready
                     useIt = true
                 } catch {
@@ -170,6 +200,7 @@ final class PrivateBrain {
         useIt = false
         PrivateModelFiles.deleteAll()
         model = nil
+        Self.loaded = false
         state = .notDownloaded
         start()
     }
@@ -178,7 +209,7 @@ final class PrivateBrain {
         Self.active = (useIt && state == .ready) ? model : nil
     }
 
-    nonisolated static var isOn: Bool { active != nil }
+    nonisolated static var isOn: Bool { active != nil && hasRoom }
 }
 
 extension Theodore {
@@ -186,7 +217,7 @@ extension Theodore {
     /// downloaded and switched on, otherwise Apple's built-in model.
     static func session(_ instructions: String) -> LanguageModelSession {
         #if canImport(FoundationModels, _version: 2)
-        if #available(iOS 27.0, *), let m = PrivateBrain.active as? MLXLanguageModel {
+        if #available(iOS 27.0, *), PrivateBrain.isOn, let m = PrivateBrain.active as? MLXLanguageModel {
             return LanguageModelSession(model: m, instructions: instructions)
         }
         #endif

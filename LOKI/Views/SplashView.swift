@@ -56,7 +56,7 @@ struct SplashView: View {
             step = 1
             try? await Task.sleep(for: .milliseconds(reduce ? 300 : 650))
             step = 2
-            try? await Task.sleep(for: .milliseconds(reduce ? 600 : 1000))
+            try? await Task.sleep(for: .milliseconds(reduce ? 2600 : 3400))
             step = 3
             try? await Task.sleep(for: .milliseconds(reduce ? 300 : 600))
             onFinish()
