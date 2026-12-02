@@ -18,7 +18,7 @@ struct NewIdeaIntent: AppIntent {
 /// "Hey Siri, ask Theodore in LOKI": a short answer from Theodore, on this iPhone.
 struct AskTheodoreIntent: AppIntent {
     static let title: LocalizedStringResource = "Ask Theodore"
-    static let description = IntentDescription("Ask Theodore, LOKI's writing helper. He runs on your iPhone, and nothing you ask leaves it.")
+    static let description = IntentDescription("Ask Theodore, LOKI's writing helper. He runs on your device, and nothing you ask leaves it.")
 
     @Parameter(title: "Question", requestValueDialog: "What would you like to ask Theodore?")
     var question: String
