@@ -9,6 +9,12 @@
 /* Begin PBXBuildFile section */
 		4C0A10012E00000000000001 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 4C0A10022E00000000000001 /* Supabase */; };
 		4C0A102C2E00000000000001 /* LOKIWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 4C0A10202E00000000000001 /* LOKIWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		4C0A10602E00000000000001 /* MLXLLM in Frameworks */ = {isa = PBXBuildFile; productRef = 4C0A10502E00000000000001 /* MLXLLM */; };
+		4C0A10612E00000000000001 /* MLXLMCommon in Frameworks */ = {isa = PBXBuildFile; productRef = 4C0A10512E00000000000001 /* MLXLMCommon */; };
+		4C0A10622E00000000000001 /* MLXFoundationModels in Frameworks */ = {isa = PBXBuildFile; productRef = 4C0A10522E00000000000001 /* MLXFoundationModels */; };
+		4C0A10632E00000000000001 /* MLXHuggingFace in Frameworks */ = {isa = PBXBuildFile; productRef = 4C0A10532E00000000000001 /* MLXHuggingFace */; };
+		4C0A10642E00000000000001 /* HuggingFace in Frameworks */ = {isa = PBXBuildFile; productRef = 4C0A10542E00000000000001 /* HuggingFace */; };
+		4C0A10652E00000000000001 /* Tokenizers in Frameworks */ = {isa = PBXBuildFile; productRef = 4C0A10552E00000000000001 /* Tokenizers */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -59,6 +65,12 @@
 			buildActionMask = 2147483647;
 			files = (
 				4C0A10012E00000000000001 /* Supabase in Frameworks */,
+				4C0A10602E00000000000001 /* MLXLLM in Frameworks */,
+				4C0A10612E00000000000001 /* MLXLMCommon in Frameworks */,
+				4C0A10622E00000000000001 /* MLXFoundationModels in Frameworks */,
+				4C0A10632E00000000000001 /* MLXHuggingFace in Frameworks */,
+				4C0A10642E00000000000001 /* HuggingFace in Frameworks */,
+				4C0A10652E00000000000001 /* Tokenizers in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -113,6 +125,12 @@
 			name = LOKI;
 			packageProductDependencies = (
 				4C0A10022E00000000000001 /* Supabase */,
+				4C0A10502E00000000000001 /* MLXLLM */,
+				4C0A10512E00000000000001 /* MLXLMCommon */,
+				4C0A10522E00000000000001 /* MLXFoundationModels */,
+				4C0A10532E00000000000001 /* MLXHuggingFace */,
+				4C0A10542E00000000000001 /* HuggingFace */,
+				4C0A10552E00000000000001 /* Tokenizers */,
 			);
 			productName = LOKI;
 			productReference = 4C0A10032E00000000000001 /* LOKI.app */;
@@ -167,6 +185,9 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				4C0A100E2E00000000000001 /* XCRemoteSwiftPackageReference "supabase-swift" */,
+				4C0A10402E00000000000001 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */,
+				4C0A10412E00000000000001 /* XCRemoteSwiftPackageReference "swift-huggingface" */,
+				4C0A10422E00000000000001 /* XCRemoteSwiftPackageReference "swift-transformers" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 4C0A10072E00000000000001 /* Products */;
@@ -347,7 +368,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				DEVELOPMENT_TEAM = 5BJ7292R66;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -380,7 +401,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				DEVELOPMENT_TEAM = 5BJ7292R66;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -413,7 +434,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				DEVELOPMENT_TEAM = 5BJ7292R66;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -443,7 +464,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 9;
+				CURRENT_PROJECT_VERSION = 10;
 				DEVELOPMENT_TEAM = 5BJ7292R66;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -508,6 +529,30 @@
 				minimumVersion = 2.0.0;
 			};
 		};
+		4C0A10402E00000000000001 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/ml-explore/mlx-swift-lm";
+			requirement = {
+				kind = upToNextMinorVersion;
+				minimumVersion = 3.33.0;
+			};
+		};
+		4C0A10412E00000000000001 /* XCRemoteSwiftPackageReference "swift-huggingface" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/huggingface/swift-huggingface";
+			requirement = {
+				kind = upToNextMinorVersion;
+				minimumVersion = 0.13.0;
+			};
+		};
+		4C0A10422E00000000000001 /* XCRemoteSwiftPackageReference "swift-transformers" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/huggingface/swift-transformers";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.3.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -515,6 +560,36 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 4C0A100E2E00000000000001 /* XCRemoteSwiftPackageReference "supabase-swift" */;
 			productName = Supabase;
+		};
+		4C0A10502E00000000000001 /* MLXLLM */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4C0A10402E00000000000001 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */;
+			productName = MLXLLM;
+		};
+		4C0A10512E00000000000001 /* MLXLMCommon */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4C0A10402E00000000000001 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */;
+			productName = MLXLMCommon;
+		};
+		4C0A10522E00000000000001 /* MLXFoundationModels */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4C0A10402E00000000000001 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */;
+			productName = MLXFoundationModels;
+		};
+		4C0A10532E00000000000001 /* MLXHuggingFace */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4C0A10402E00000000000001 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */;
+			productName = MLXHuggingFace;
+		};
+		4C0A10542E00000000000001 /* HuggingFace */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4C0A10412E00000000000001 /* XCRemoteSwiftPackageReference "swift-huggingface" */;
+			productName = HuggingFace;
+		};
+		4C0A10552E00000000000001 /* Tokenizers */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4C0A10422E00000000000001 /* XCRemoteSwiftPackageReference "swift-transformers" */;
+			productName = Tokenizers;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

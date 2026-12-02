@@ -17,6 +17,8 @@ struct LOKIApp: App {
 
     init() {
         LokiFont.registerAll()
+        PrivateModelFiles.configure()
+        PrivateBrain.shared.start()
     }
 
     var body: some Scene {

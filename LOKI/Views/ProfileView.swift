@@ -20,6 +20,7 @@ struct ProfileView: View {
         case notifications = "Notifications"
         case accessibility = "Accessibility"
         case privacy = "Privacy and safety"
+        case theodore = "Theodore's brain"
         case connectors = "Connect an AI app"
         case account = "Account"
 
@@ -29,6 +30,7 @@ struct ProfileView: View {
             case .notifications: "bell"
             case .accessibility: "accessibility"
             case .privacy: "lock.shield"
+            case .theodore: "cpu"
             case .connectors: "sparkles"
             case .account: "person.crop.circle"
             }
@@ -40,6 +42,7 @@ struct ProfileView: View {
             case .notifications: "What you hear about, and when"
             case .accessibility: "Text size, readable font, contrast, motion"
             case .privacy: "AI check, Private mode, blocked people"
+            case .theodore: "Apple's model, or LOKI's larger private one"
             case .connectors: "Claude, ChatGPT and Gemini"
             case .account: "Email, sign out, delete"
             }
@@ -93,6 +96,7 @@ struct ProfileView: View {
                             screeningCard
                             PrivateModeCard()
                             blockedCard
+                        case .theodore: PrivateModelCard()
                         case .connectors: ConnectorsCard()
                         case .account:
                             accountCard
@@ -190,7 +194,7 @@ struct ProfileView: View {
             }
             Text(Theodore.isReady
                  ? "Runs on your iPhone before you post. It looks only for conduct the guidelines don't allow, never for opinions, and nothing is kept. If it spots something, you decide. Turn it off and the community's flags do the job instead."
-                 : "Needs Apple Intelligence on this iPhone. Until it's available, the community's flags do the job. \(Theodore.availability.message)")
+                 : "Needs Apple Intelligence, or LOKI's private model (Settings, Theodore's brain). Until then, the community's flags do the job. \(Theodore.availability.message)")
                 .font(LokiFont.ui(13, relativeTo: .footnote))
                 .foregroundStyle(Color.lokiMuted)
                 .fixedSize(horizontal: false, vertical: true)

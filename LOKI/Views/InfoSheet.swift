@@ -232,7 +232,7 @@ struct InfoSheet: View {
                 p("No ad trackers or third-party analytics in the app.")
             ]),
             Part(heading: "AI in LOKI", items: [
-                i("Theodore,", "the writing helper, runs on your iPhone with Apple's on-device model. Your drafts and your chats with him never leave your phone, and nothing is kept."),
+                i("Theodore,", "the writing helper, runs on your iPhone with Apple's built-in model, or with LOKI's larger private model if you download it (Settings, Theodore's brain). Either way, your drafts and your chats with him never leave your phone, and nothing is kept."),
                 i("Explain it simply", "also runs on your iPhone. Its summaries are labeled AI-written and aren't saved."),
                 i("Zelda", "isn't AI. She looks citations up in CourtListener's public court records. Only the citation text is sent, through LOKI's server, so LOKI's key stays private."),
                 i("The conduct check", "runs on your iPhone before you post, looks only at the Not allowed list, and keeps nothing. It never blocks you; you decide. You can turn it off in your profile."),
@@ -340,7 +340,7 @@ struct InfoSheet: View {
             Part(heading: "What the labels mean", items: Badge.tips.keys.sorted().map { i($0 + ".", Badge.tips[$0] ?? "") }),
             Part(heading: "This build", items: [
                 i("Alpha 1.", "For testing only."),
-                i("Ready now:", "writing with Theodore, private markups, ratings with verification tiers, Zelda's citation checks, Used in court, Argument of the day, Ideas from Apple Watch and Siri, notifications, connectors for Claude, ChatGPT and Gemini, and accessibility settings."),
+                i("Ready now:", "writing with Theodore (on Apple's built-in model or LOKI's larger private model), private markups, ratings with verification tiers, Zelda's citation checks, Used in court, Argument of the day, Ideas from Apple Watch and Siri, notifications, connectors for Claude, ChatGPT and Gemini, and accessibility settings."),
                 i("Coming next:", "Sign in with Apple, a shareable web page for each argument, and the App Store launch.")
             ]),
             Part(heading: "Not legal advice", style: .paragraphs, items: [

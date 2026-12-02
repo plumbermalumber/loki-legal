@@ -2,8 +2,8 @@ import Foundation
 import Observation
 import FoundationModels
 
-/// Theodore: LOKI's writing helper. Runs entirely on the iPhone with Apple's on-device model,
-/// so drafts never leave the phone and there's no cost or usage limit.
+/// Theodore: LOKI's writing helper. Runs entirely on the iPhone, with Apple's built-in model or
+/// LOKI's larger private model, so drafts never leave the phone and there's no cost or usage limit.
 enum Theodore {
     enum Availability: Equatable {
         case ready, unsupported, turnedOff, downloading
@@ -11,8 +11,8 @@ enum Theodore {
         var message: String {
             switch self {
             case .ready: ""
-            case .unsupported: "Theodore needs an iPhone with Apple Intelligence (iPhone 15 Pro or newer)."
-            case .turnedOff: "Theodore uses Apple Intelligence. Turn it on in Settings, Apple Intelligence & Siri."
+            case .unsupported: "Theodore needs Apple Intelligence (iPhone 15 Pro or newer), or LOKI's private model from Settings, Theodore's brain."
+            case .turnedOff: "Turn on Apple Intelligence in the iPhone's Settings, or download LOKI's private model from Settings, Theodore's brain."
             case .downloading: "Apple Intelligence is still getting ready on this iPhone. Try again in a little while."
             }
         }
@@ -32,10 +32,12 @@ enum Theodore {
         }
     }
 
-    static var isReady: Bool { availability == .ready }
+    /// Ready when LOKI's private model is downloaded and on, or Apple's built-in model is available.
+    static var isReady: Bool { PrivateBrain.isOn || availability == .ready }
 
-    /// The on-device model has a small memory, so long drafts are trimmed before sending.
-    static let inputLimit = 4000
+    /// Apple's built-in model has a small memory, so long drafts are trimmed before sending.
+    /// LOKI's private model can hold more.
+    static var inputLimit: Int { PrivateBrain.isOn ? 12000 : 4000 }
 
     static let writingInstructions = """
     You are Theodore, the writing helper in LOKI, an app where people write lawful legal \
@@ -83,7 +85,7 @@ enum Theodore {
     /// A short answer that fits a watch screen. Runs on this iPhone.
     static func watchAnswer(_ question: String, history: String) async throws -> String {
         guard isReady else { throw NotReady() }
-        let session = LanguageModelSession(instructions: writingInstructions + """
+        let session = Theodore.session(writingInstructions + """
 
         Your answers are read on an Apple Watch: under 70 words, plain sentences, no lists or headings.
         """)
@@ -94,7 +96,7 @@ enum Theodore {
     // MARK: Explain it simply
 
     static func explainSimply(title: String, thesis: String, body: String) async throws -> String {
-        let session = LanguageModelSession(instructions: """
+        let session = Theodore.session("""
         You explain legal arguments and bills to people with no legal training. Use plain, everyday \
         words, short sentences, and no jargon. Don't add facts or citations that aren't in the text. \
         Don't take sides.
@@ -124,7 +126,7 @@ enum Theodore {
     static func screen(_ text: String) async -> ScreenNote? {
         guard isReady else { return nil }
         let rules = FlagReason.all.map { "- \($0.name): \($0.detail)" }.joined(separator: "\n")
-        let session = LanguageModelSession(instructions: """
+        let session = Theodore.session("""
         You check posts in a legal debate community for conduct problems only. These are the only rules:
         \(rules)
 
@@ -168,7 +170,7 @@ extension Theodore {
     static func screenMarkup(_ text: String) async -> ScreenNote? {
         guard isReady else { return nil }
         let rules = markupRules.map { "- \($0.name): \($0.detail)" }.joined(separator: "\n")
-        let session = LanguageModelSession(instructions: """
+        let session = Theodore.session("""
         You check private notes that members send to the author of a legal argument. The standard is \
         deliberately open. These are always fine and must never be flagged: swearing and profanity \
         (including "fuck"), bluntness, sarcasm, harsh criticism of the argument or its reasoning, \
@@ -330,7 +332,7 @@ final class TheodoreChat {
     /// Loads the model ahead of time so the first answer comes faster.
     func prewarm() {
         guard Theodore.isReady, warm == nil else { return }
-        let s = LanguageModelSession(instructions: Theodore.writingInstructions)
+        let s = Theodore.session(Theodore.writingInstructions)
         s.prewarm()
         warm = s
     }
@@ -338,7 +340,7 @@ final class TheodoreChat {
     /// Each task gets a fresh session, so earlier answers don't get repeated back.
     private func freshSession() -> LanguageModelSession {
         defer { warm = nil }
-        return warm ?? LanguageModelSession(instructions: Theodore.writingInstructions)
+        return warm ?? Theodore.session(Theodore.writingInstructions)
     }
 
     /// Context Theodore needs about the draft so far.
@@ -378,7 +380,7 @@ final class TheodoreChat {
                 return nil
             }
             do {
-                return try await work(LanguageModelSession(instructions: Theodore.writingInstructions), true)
+                return try await work(Theodore.session(Theodore.writingInstructions), true)
             } catch {
                 self.error = Theodore.friendly(error)
                 return nil

@@ -21,7 +21,7 @@ struct TheodorePanel: View {
                 Text("Theodore")
                     .font(LokiFont.serifBold(19, relativeTo: .headline))
                     .foregroundStyle(Color.lokiInk)
-                Text("✦ AI on your iPhone · may be wrong")
+                Text("✦ \(Theodore.modelName) on your iPhone · may be wrong")
                     .font(LokiFont.ui(12, relativeTo: .caption))
                     .foregroundStyle(Color.lokiBrass)
             }
@@ -400,7 +400,7 @@ struct TheodoreChatScreen: View {
                 ToolbarItem(placement: .principal) {
                     VStack(spacing: 0) {
                         Text("Theodore").font(LokiFont.uiBold(16, relativeTo: .headline)).foregroundStyle(Color.lokiInk)
-                        Text("✦ AI on your iPhone · may be wrong").font(LokiFont.ui(11, relativeTo: .caption2)).foregroundStyle(Color.lokiBrass)
+                        Text("✦ \(Theodore.modelName) on your iPhone · may be wrong").font(LokiFont.ui(11, relativeTo: .caption2)).foregroundStyle(Color.lokiBrass)
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
