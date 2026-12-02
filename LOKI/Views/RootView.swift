@@ -25,7 +25,13 @@ struct RootView: View {
         }
         .overlay {
             if splash {
-                SplashView { splash = false }
+                SplashView {
+                    splash = false
+                    Task {
+                        try? await Task.sleep(for: .seconds(8))
+                        PrivateBrain.shared.settled()
+                    }
+                }
             }
         }
         .animation(.smooth(duration: 0.35), value: model.phase)

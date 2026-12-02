@@ -11,7 +11,7 @@ struct PrivateModelCard: View {
             if brain.recovered {
                 Card {
                     SectionLabel(text: "Switched back to Apple's model")
-                    Text("LOKI closed unexpectedly while the private model was answering, so Theodore went back to Apple's model to keep things working. You can switch the private model on again below. If it keeps happening, tell us through Contact.")
+                    Text("LOKI closed unexpectedly the last time it ran, so Theodore went back to Apple's model to keep things working. You can switch the private model on again below. If it keeps happening, tell us through Contact.")
                         .font(LokiFont.serif(16)).foregroundStyle(Color.lokiInk)
                         .fixedSize(horizontal: false, vertical: true)
                 }

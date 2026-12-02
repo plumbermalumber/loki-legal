@@ -38,6 +38,17 @@ enum PrivateModelFiles {
         return total
     }
 
+    /// True when the model's files are fully on disk (its config and at least one weights file).
+    static func isDownloaded(_ configuration: ModelConfiguration) -> Bool {
+        let repo = "models--" + configuration.name.replacingOccurrences(of: "/", with: "--")
+        let snapshots = folder.appendingPathComponent(repo).appendingPathComponent("snapshots")
+        guard let versions = try? FileManager.default.contentsOfDirectory(at: snapshots, includingPropertiesForKeys: nil) else { return false }
+        return versions.contains { dir in
+            let files = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
+            return files.contains("config.json") && files.contains { $0.hasSuffix(".safetensors") }
+        }
+    }
+
     static func deleteAll() {
         try? FileManager.default.removeItem(at: folder)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -70,7 +81,9 @@ final class PrivateBrain {
         case failed
     }
 
-    static let useKey = "theodore.usePrivateModel"
+    /// New key in build 12, so everyone starts on Apple's model after the launch freeze in build 11.
+    static let useKey = "theodore.usePrivateModel.v2"
+    static let launchKey = "theodore.launching"
     nonisolated static let runningKey = "theodore.privateModelRunning"
 
     /// True once the model's weights are in memory in this session.
@@ -126,47 +139,58 @@ final class PrivateBrain {
 
     private init() {}
 
-    /// Called at launch: works out whether the model is already on this iPhone.
+    /// Called at launch. Deliberately light: it only looks for the model's files on disk and
+    /// never opens the model library, so launching can't freeze. The model itself is set up the
+    /// first time Theodore is asked something.
     func start() {
-        if UserDefaults.standard.bool(forKey: Self.runningKey) {
+        let d = UserDefaults.standard
+        if d.bool(forKey: Self.runningKey) || d.bool(forKey: Self.launchKey) {
+            // The last run ended unexpectedly: start on Apple's model to be safe.
             Self.markRunning(false)
+            if useIt { recovered = true }
             useIt = false
-            recovered = true
         }
+        d.set(true, forKey: Self.launchKey)
         guard let option = Self.option else { state = .tooLittleMemory; return }
         #if canImport(FoundationModels, _version: 2)
         if #available(iOS 27.0, *) {
-            let progress = LoadProgressHandlers(download: { p in
-                let fraction = p.fractionCompleted
-                Task { @MainActor in
-                    if case .downloading = PrivateBrain.shared.state {
-                        PrivateBrain.shared.state = .downloading(fraction)
-                    }
-                }
-            })
-            let m = #huggingFaceLanguageModel(configuration: option.configuration, progress: progress)
-            model = m
-            Task {
-                switch await m.availability {
-                case .available: state = .ready
-                case .downloading: state = .downloading(0)
-                case .unavailable(.deviceNotCapable): state = .tooLittleMemory
-                case .unavailable(.downloadFailed): state = .failed
-                default: state = .notDownloaded
-                }
-                publish()
-            }
+            state = PrivateModelFiles.isDownloaded(option.configuration) ? .ready : .notDownloaded
+            publish()
             return
         }
         #endif
         state = .needsNewerSoftware
     }
 
+    /// Called once LOKI has been running smoothly for a little while.
+    func settled() {
+        UserDefaults.standard.set(false, forKey: Self.launchKey)
+    }
+
+    #if canImport(FoundationModels, _version: 2)
+    @available(iOS 27.0, *)
+    private func makeModel() -> MLXLanguageModel? {
+        if let m = model as? MLXLanguageModel { return m }
+        guard let option = Self.option else { return nil }
+        let progress = LoadProgressHandlers(download: { p in
+            let fraction = p.fractionCompleted
+            Task { @MainActor in
+                if case .downloading = PrivateBrain.shared.state {
+                    PrivateBrain.shared.state = .downloading(fraction)
+                }
+            }
+        })
+        let m = #huggingFaceLanguageModel(configuration: option.configuration, progress: progress)
+        model = m
+        return m
+    }
+    #endif
+
     /// Downloads the model once (keep LOKI open), then loads it.
     func download() {
         guard downloadTask == nil else { return }
         #if canImport(FoundationModels, _version: 2)
-        if #available(iOS 27.0, *), let m = model as? MLXLanguageModel {
+        if #available(iOS 27.0, *), let m = makeModel() {
             state = .downloading(0)
             UIApplication.shared.isIdleTimerDisabled = true
             downloadTask = Task {
@@ -202,11 +226,16 @@ final class PrivateBrain {
         model = nil
         Self.loaded = false
         state = .notDownloaded
-        start()
     }
 
     private func publish() {
-        Self.active = (useIt && state == .ready) ? model : nil
+        #if canImport(FoundationModels, _version: 2)
+        if #available(iOS 27.0, *), useIt, state == .ready {
+            Self.active = makeModel()
+            return
+        }
+        #endif
+        Self.active = nil
     }
 
     nonisolated static var isOn: Bool { active != nil && hasRoom }
