@@ -30,8 +30,7 @@ struct IdeaCaptureView: View {
                                 .frame(maxWidth: .infinity)
                                 .frame(height: 80)
                                 .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
-                            }
-                            onSubmit: { text in
+                            } onSubmit: { text in
                                 session.send(text)
                             }
                             .buttonStyle(.plain)
