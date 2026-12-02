@@ -217,7 +217,7 @@ struct InfoSheet: View {
                 i("Your profile.", "Pen name, role, bio and interests. Anyone can see these."),
                 i("Your settings.", "Your AI screening choice and any scheduled deletion date. Only you can see these."),
                 i("What you post.", "If you post anonymously, readers never see who wrote it. Only moderators can."),
-                i("Your votes.", "Totals are public. How you voted is visible only to you."),
+                i("Your votes.", "Totals are public. How you voted is visible only to you. To keep ratings fair, votes count after an account is a week old, and only one account per iPhone counts. For that, Apple's DeviceCheck stores a private yes-or-no mark for this iPhone. It doesn't identify you or your phone to LOKI."),
                 i("Comments and proposed edits.", "Public, with your pen name. On your own anonymous post, your replies show as \"The author.\""),
                 i("Views.", "When you open someone's post, it counts once toward their total. Authors see only the number, never who."),
                 i("Markups.", "Notes you leave on someone's work go only to its author, who sees a code like Reviewer D0FB instead of your name. Markups others leave on your work are visible only to you."),

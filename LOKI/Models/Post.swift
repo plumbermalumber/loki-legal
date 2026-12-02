@@ -46,6 +46,10 @@ struct Post: Identifiable, Hashable, Sendable, Decodable {
     var unpublished: Bool
     var courtUseCount: Int
     var acceptedMarkupCount: Int
+    /// Votes saved but not yet counting toward tiers (newer accounts, unchecked phones).
+    var waitingVoteCount: Int
+    /// A burst of votes from newer accounts paused the tier until a moderator looks.
+    var tierPaused: Bool
     /// Only filled in for the author.
     var openMarkupCount: Int?
 
@@ -80,6 +84,8 @@ struct Post: Identifiable, Hashable, Sendable, Decodable {
         case unpublished
         case courtUseCount = "court_use_count"
         case acceptedMarkupCount = "accepted_markup_count"
+        case waitingVoteCount = "waiting_vote_count"
+        case tierPaused = "tier_paused"
         case openMarkupCount = "open_markup_count"
     }
 
@@ -123,6 +129,8 @@ struct Post: Identifiable, Hashable, Sendable, Decodable {
         unpublished = c.value(.unpublished, false)
         courtUseCount = c.value(.courtUseCount, 0)
         acceptedMarkupCount = c.value(.acceptedMarkupCount, 0)
+        waitingVoteCount = c.value(.waitingVoteCount, 0)
+        tierPaused = c.value(.tierPaused, false)
         openMarkupCount = c.optional(.openMarkupCount)
     }
 
@@ -151,7 +159,7 @@ struct Post: Identifiable, Hashable, Sendable, Decodable {
     }
 
     var tier: Tier? {
-        guard totalVotes > 0, Double(soundCount) >= 0.7 * Double(totalVotes) else { return nil }
+        guard !tierPaused, totalVotes > 0, Double(soundCount) >= 0.7 * Double(totalVotes) else { return nil }
         return [Tier.platinum, .gold, .silver, .bronze, .verified].first { totalVotes >= $0.rawValue }
     }
 

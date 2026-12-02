@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import Supabase
+import DeviceCheck
 
 /// Everyone's arguments and bills, plus posting, revising and voting.
 @MainActor
@@ -134,6 +135,60 @@ final class Library {
         }
     }
 
+    // MARK: Whether my votes count
+
+    struct VoterStatus: Decodable, Sendable {
+        var counted = false
+        var daysLeft = 0
+        var deviceVerified = false
+        var deviceRefused = false
+        enum CodingKeys: String, CodingKey {
+            case counted, daysLeft = "days_left", deviceVerified = "device_verified", deviceRefused = "device_refused"
+        }
+        init() {}
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            counted = c.value(.counted, false)
+            daysLeft = c.value(.daysLeft, 0)
+            deviceVerified = c.value(.deviceVerified, false)
+            deviceRefused = c.value(.deviceRefused, false)
+        }
+    }
+
+    var voter = VoterStatus()
+
+    private struct DeviceRequest: Encodable, Sendable { let token: String; let env: String }
+
+    /// Checks this iPhone with Apple (once per account), then reloads whether my votes count.
+    func checkVoter() async {
+        if let status: VoterStatus = try? await supabase.rpc("my_voter_status").execute().value { voter = status }
+        guard !voter.deviceVerified, !voter.deviceRefused, DCDevice.current.isSupported,
+              let token = try? await DCDevice.current.generateToken() else { return }
+        #if DEBUG
+        let env = "development"
+        #else
+        let env = "production"
+        #endif
+        _ = try? await supabase.functions.invoke("device", options: FunctionInvokeOptions(
+            body: DeviceRequest(token: token.base64EncodedString(), env: env)))
+        if let status: VoterStatus = try? await supabase.rpc("my_voter_status").execute().value { voter = status }
+    }
+
+    /// Plain words for why my votes aren't counting yet, or nil when they are.
+    var voterNote: String? {
+        if voter.counted { return nil }
+        if voter.deviceRefused {
+            return "Another LOKI account on this iPhone already votes, so this account's votes are saved but don't count toward tiers."
+        }
+        if voter.daysLeft > 0 {
+            return "Your votes are saved now and start counting toward tiers in \(voter.daysLeft) day\(voter.daysLeft == 1 ? "" : "s"). New accounts wait a week, which keeps ratings fair."
+        }
+        if !voter.deviceVerified {
+            return "Your votes start counting once this iPhone is checked. LOKI allows one voting account per iPhone."
+        }
+        return nil
+    }
+
     // MARK: Flags and blocking
 
     private struct FlagParam: Encodable, Sendable { let p_kind: String; let p_id: UUID; let p_reason: String; let p_note: String }
@@ -192,8 +247,16 @@ final class ReviewQueue {
         let p_kind: String; let p_id: UUID; let p_action: String; let p_reason: String; let p_note: String
     }
 
+    private struct VotesParam: Encodable, Sendable { let p_post: UUID; let p_remove: Bool }
+
     /// action: "keep", "hide" or "restore".
     func decide(_ item: QueueItem, action: String, reason: String = "", note: String = "") async throws {
+        if item.kind == "votes" {
+            // Paused tiers: keep resumes it; hide removes the suspicious votes, then resumes it.
+            try await supabase.rpc("review_votes", params: VotesParam(p_post: item.postID, p_remove: action == "hide")).execute()
+            items.removeAll { $0.id == item.id }
+            return
+        }
         try await supabase.rpc("moderate", params: ModerateParam(
             p_kind: item.kind, p_id: item.id, p_action: action, p_reason: reason,
             p_note: note.trimmingCharacters(in: .whitespacesAndNewlines))).execute()

@@ -510,6 +510,24 @@ struct VoteBar: View {
             Text(tally)
                 .font(LokiFont.ui(13, relativeTo: .footnote))
                 .foregroundStyle(Color.lokiMuted)
+            if post.waitingVoteCount > 0 {
+                Text("Plus \(post.waitingVoteCount) newer vote\(post.waitingVoteCount == 1 ? "" : "s") that will count once those accounts are a week old.")
+                    .font(LokiFont.ui(12, relativeTo: .caption))
+                    .foregroundStyle(Color.lokiMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if post.tierPaused {
+                Label("This post's rating is paused while a moderator checks an unusual wave of votes.", systemImage: "pause.circle")
+                    .font(LokiFont.ui(12, relativeTo: .caption))
+                    .foregroundStyle(Color.lokiWarn)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if !post.isMine, let note = library.voterNote {
+                Text(note)
+                    .font(LokiFont.ui(12, relativeTo: .caption))
+                    .foregroundStyle(Color.lokiMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
                 .contentTransition(.numericText())
                 .animation(.smooth, value: post.soundCount + post.unsoundCount * 1000)
             if let error = library.error, !post.isMine {

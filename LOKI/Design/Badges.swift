@@ -50,7 +50,7 @@ struct Badge: View {
     }
 
     static func tierTip(_ first: String) -> String {
-        first + " Tiers: Verified at 10 votes, Bronze at 25, Silver at 50, Gold at 100, Platinum at 250, always with at least 70% Sound. An opinion, not a legal guarantee."
+        first + " Tiers: Verified at 10 votes, Bronze at 25, Silver at 50, Gold at 100, Platinum at 250, always with at least 70% Sound. Only votes from accounts at least a week old, one per iPhone, count. An opinion, not a legal guarantee."
     }
 
     /// Same definitions as the prototype.

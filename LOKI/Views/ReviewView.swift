@@ -29,7 +29,8 @@ struct ReviewView: View {
                               onOpen: { onOpenPost(item.postID) },
                               onKeep: { decide(item, "keep") },
                               onHide: { hiding = item },
-                              onRestore: { decide(item, "restore") })
+                              onRestore: { decide(item, "restore") },
+                              onRemoveVotes: { decide(item, "hide") })
                 }
             }
             if !queue.feedback.isEmpty {
@@ -86,6 +87,7 @@ private struct QueueCard: View {
     let onKeep: () -> Void
     let onHide: () -> Void
     let onRestore: () -> Void
+    var onRemoveVotes: () -> Void = {}
 
     var body: some View {
         Card {
@@ -129,7 +131,23 @@ private struct QueueCard: View {
                     .foregroundStyle(Color.lokiOK)
             }
 
-            if item.kind == "chat" {
+            if item.kind == "votes" {
+                Text("Resume keeps every vote. Remove clears the past day's votes from accounts under 30 days old, then resumes the rating.")
+                    .font(LokiFont.ui(12, relativeTo: .caption))
+                    .foregroundStyle(Color.lokiMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Open the post", action: onOpen).font(LokiFont.ui(14))
+                HStack(spacing: 10) {
+                    Button(action: onKeep) {
+                        Text("Resume rating").font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 34)
+                    }
+                    .buttonStyle(.glassProminent).tint(Color.lokiOK)
+                    Button(action: onRemoveVotes) {
+                        Text("Remove suspicious votes").font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 34)
+                    }
+                    .buttonStyle(.glass)
+                }
+            } else if item.kind == "chat" {
                 Text("Only the reported messages are shown. Hide ends the chat; Keep up closes the report.")
                     .font(LokiFont.ui(12, relativeTo: .caption))
                     .foregroundStyle(Color.lokiMuted)
@@ -138,6 +156,7 @@ private struct QueueCard: View {
                     .font(LokiFont.ui(14))
             }
 
+            if item.kind != "votes" {
             HStack(spacing: 10) {
                 if item.hidden {
                     Button(action: onRestore) {
@@ -156,6 +175,7 @@ private struct QueueCard: View {
                     Text(item.hidden ? "Keep hidden" : "Hide").font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 34)
                 }
                 .buttonStyle(.glass)
+            }
             }
         }
     }

@@ -72,6 +72,7 @@ struct MainView: View {
         .task {
             await library.refresh()
             await inbox.load()
+            await library.checkVoter()
             await Push.requestPermission()
             Push.scheduleDaily(model.settings.notifyDaily)
             handleRouter()

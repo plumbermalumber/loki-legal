@@ -231,7 +231,8 @@ enum Friendly {
         for known in ["You already flagged this.", "You can't flag your own writing.", "You can't block yourself.",
                       "This edit is no longer open.", "Only the author can accept edits.", "Only the author can choose the pick.",
                       "To change your own post, revise it.", "The edit doesn't change anything.",
-                      "You already have 3 open edits on this post.", "Moderators only."] where text.contains(known.lowercased()) {
+                      "You already have 3 open edits on this post.", "Moderators only.",
+                      "That's 50 votes today. You can vote again tomorrow."] where text.contains(known.lowercased()) {
             return known
         }
         return "Something went wrong. Please try again."
