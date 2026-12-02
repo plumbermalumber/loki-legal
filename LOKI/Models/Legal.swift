@@ -8,7 +8,7 @@ enum Legal {
         ("Civil Rights", ["Qualified Immunity & § 1983", "Voting Rights", "Disability Rights", "Discrimination"]),
         ("Government", ["Administrative Law", "Preemption", "Statutory Interpretation", "Local Ordinances", "Licensing & Occupational Rules"]),
         ("Civil & Property", ["Civil Procedure", "Housing & Landlord-Tenant", "Property & Land Use", "Contracts & Arbitration", "Employment"]),
-        ("Other", ["Immigration", "Family Law", "Tax", "Privacy & Technology", "State Constitutional", "Other"]),
+        ("Other", ["Immigration", "Family Law", "Tax", "Privacy & Technology", "State Constitutional", "Other", "Not sure"]),
     ]
 
     static func group(of category: String) -> String {
@@ -25,7 +25,8 @@ enum Legal {
         ("State", "A state legislature, state agency, or state courts"),
         ("Local", "A city, county, or local board"),
         ("Tribal", "A tribal government"),
-        ("Multiple", "Applies in many places, or you're not sure"),
+        ("Multiple", "Applies in many places"),
+        ("Not sure", "You're not sure where it comes from. That's fine."),
     ]
 
     struct LawType {

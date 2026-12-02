@@ -292,13 +292,13 @@ struct PostDraft: Codable, Equatable, Sendable {
         if !(5...140).contains(trimmed(title).count) { return bill ? "Give the bill a short title (5 to 140 characters)." : "Add a title (5 to 140 characters)." }
         if category.isEmpty { return "Choose a category." }
         if level.isEmpty { return "Choose where the law comes from." }
-        if level == "State" && state.isEmpty { return "Choose a state." }
-        if level == "Local" && trimmed(city).isEmpty { return "Name the city or county." }
-        if !bill && trimmed(lawName).count < 3 { return "Name the law or rule you're challenging." }
-        if !(10...1000).contains(trimmed(thesis).count) { return bill ? "State the bill's one subject in a sentence." : "Add a thesis (10 to 1,000 characters)." }
+        if level == "State" && state.isEmpty { return "Choose a state (or Not sure)." }
+        if !bill && lawType != "Not sure" && trimmed(lawName).count < 3 {
+            return "Name the law or rule you're challenging, or choose Not sure as its type."
+        }
+        if !(10...1000).contains(trimmed(thesis).count) { return bill ? "Say what the bill does, in a sentence." : "Add a thesis (10 to 1,000 characters)." }
         if trimmed(body).count < 20 { return bill ? "Add the bill text." : "Write the argument (at least 20 characters)." }
         if trimmed(body).count > 60000 { return "That's too long. Keep it under 60,000 characters." }
-        if bill && !singleSubject { return "Confirm the bill addresses a single subject." }
         if citations.count > 100 { return "Keep it to 100 citations." }
         return nil
     }
@@ -331,7 +331,7 @@ struct PostPayload: Encodable, Sendable {
         try c.encode(draft.aiAssisted ?? true, forKey: .ai_assisted)
         try c.encode(draft.attests, forKey: .author_attests)
         try c.encode(draft.anonymous, forKey: .anonymous)
-        try c.encode(draft.kind == .bill ? draft.singleSubject : false, forKey: .single_subject)
+        try c.encode(draft.kind == .bill, forKey: .single_subject)   // LOKI only takes single-subject bills
         try c.encode(draft.inProgress, forKey: .in_progress)
     }
 }

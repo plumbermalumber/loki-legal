@@ -8,6 +8,7 @@ struct TheodorePanel: View {
     @State private var chat = TheodoreChat()
     @State private var input = ""
     @State private var undo: Snapshot?
+    @State private var chatting = false
 
     private struct Snapshot: Equatable { let title: String; let thesis: String; let body: String }
 
@@ -70,7 +71,8 @@ struct TheodorePanel: View {
                         .foregroundStyle(Color.lokiInk)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                ForEach(chat.messages) { m in bubble(m) }
+                // The latest reply here; the whole conversation opens full screen.
+                if let last = chat.messages.last(where: \.fromTheodore) { bubble(last) }
                 if chat.busy {
                     HStack(spacing: 8) {
                         ProgressView().tint(Color.lokiBrass)
@@ -91,21 +93,12 @@ struct TheodorePanel: View {
                 }
                 .scrollIndicators(.hidden)
 
-                LokiField(label: "Ask Theodore", text: $input,
-                          prompt: draft.kind == .bill ? "e.g. Ban geofence warrants in my state" : "e.g. Geofence warrants are unconstitutional",
-                          axis: .vertical, lines: 1...5)
-                HStack(spacing: 10) {
-                    Button { send(writes: nil) } label: {
-                        Text("Ask").font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 30)
-                    }
-                    .buttonStyle(.glass)
-                    Button { send(writes: [.title, .thesis, .body]) } label: {
-                        Text("Write it into my draft").font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 30)
-                    }
-                    .buttonStyle(.glassProminent)
-                    .tint(Color.lokiAccent)
+                Button { chatting = true } label: {
+                    Label(chat.messages.isEmpty ? "Talk with Theodore" : "Continue the conversation", systemImage: "bubble.left.and.text.bubble.right")
+                        .font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 34)
                 }
-                .disabled(chat.busy || input.trimmingCharacters(in: .whitespaces).isEmpty)
+                .buttonStyle(.glassProminent)
+                .tint(Color.lokiAccent)
 
                 if let undo {
                     Button {
@@ -123,6 +116,15 @@ struct TheodorePanel: View {
                     .foregroundStyle(Color.lokiMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
+        }
+        .sheet(isPresented: $chatting) {
+            TheodoreChatScreen(chat: chat, input: $input, chips: chips.map { ($0.label, $0.request, $0.writes != nil) },
+                               kind: draft.kind,
+                               onAsk: { run($0, writes: nil) },
+                               onWrite: { run($0, writes: [.title, .thesis, .body]) },
+                               onChip: { label in
+                                   if let c = chips.first(where: { $0.label == label }) { run(c.request, writes: c.writes) }
+                               })
         }
     }
 
@@ -371,5 +373,135 @@ struct ScreenNoteView: View {
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.lokiWarn.opacity(0.10), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
+
+/// The full conversation with Theodore. The typing box stays pinned above the keyboard,
+/// so long messages never push it out of view.
+struct TheodoreChatScreen: View {
+    let chat: TheodoreChat
+    @Binding var input: String
+    let chips: [(label: String, request: String, writes: Bool)]
+    let kind: Post.Kind
+    let onAsk: (String) -> Void
+    let onWrite: (String) -> Void
+    let onChip: (String) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        NavigationStack {
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        if chat.messages.isEmpty {
+                            Text(kind == .bill
+                                 ? "Tell Theodore what the bill should do. Ask him questions, or have him write it into your draft."
+                                 : "Tell Theodore what you want to argue. Ask him questions, or have him write it into your draft.")
+                                .font(LokiFont.serif(16))
+                                .foregroundStyle(Color.lokiInk)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        ForEach(chat.messages) { m in
+                            HStack(alignment: .top) {
+                                if !m.fromTheodore { Spacer(minLength: 40) }
+                                Text(m.text)
+                                    .font(LokiFont.serif(16))
+                                    .foregroundStyle(Color.lokiInk)
+                                    .padding(12)
+                                    .background(m.fromTheodore ? Color.lokiBrass.opacity(0.12) : Color.lokiAccent.opacity(0.12),
+                                                in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                    .fixedSize(horizontal: false, vertical: true)
+                                    .textSelection(.enabled)
+                                if m.fromTheodore { Spacer(minLength: 20) }
+                            }
+                            .id(m.id)
+                        }
+                        if chat.busy {
+                            HStack(spacing: 8) {
+                                ProgressView().tint(Color.lokiBrass)
+                                Text("Theodore is writing…").font(LokiFont.ui(13)).foregroundStyle(Color.lokiMuted)
+                            }
+                            .id("busy")
+                        }
+                        ErrorLine(text: chat.error)
+                    }
+                    .padding(20)
+                }
+                .scrollDismissesKeyboard(.interactively)
+                .defaultScrollAnchor(.bottom)
+                .onChange(of: chat.messages.count) {
+                    if let id = chat.messages.last?.id { withAnimation { proxy.scrollTo(id, anchor: .bottom) } }
+                }
+                .onChange(of: chat.busy) {
+                    if chat.busy { withAnimation { proxy.scrollTo("busy", anchor: .bottom) } }
+                }
+            }
+            .safeAreaInset(edge: .bottom) { composer }
+            .background(Color.lokiBackground.ignoresSafeArea())
+            .navigationTitle("Theodore")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .topBarLeading) {
+                    Text("✦ AI · may be wrong").font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiBrass)
+                }
+            }
+        }
+        .tint(Color.lokiAccent)
+    }
+
+    private var composer: some View {
+        VStack(spacing: 8) {
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    ForEach(chips, id: \.label) { chip in
+                        Button(chip.label) { onChip(chip.label) }
+                            .font(LokiFont.ui(13))
+                            .buttonStyle(.glass)
+                            .disabled(chat.busy)
+                    }
+                }
+                .padding(.horizontal, 14)
+            }
+            .scrollIndicators(.hidden)
+            HStack(alignment: .bottom, spacing: 8) {
+                TextField("Ask Theodore", text: $input, prompt: Text("Ask Theodore").foregroundStyle(Color.lokiMuted), axis: .vertical)
+                    .font(LokiFont.serif(17))
+                    .lineLimit(1...6)
+                    .focused($focused)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 9)
+                    .background(Color.lokiSurface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.lokiLine, lineWidth: 1))
+                Menu {
+                    Button { send(write: false) } label: { Label("Ask (answer in the chat)", systemImage: "bubble.left") }
+                    Button { send(write: true) } label: { Label("Write it into my draft", systemImage: "square.and.pencil") }
+                } label: {
+                    Image(systemName: "arrow.up").font(.body.weight(.bold)).frame(width: 36, height: 36)
+                } primaryAction: {
+                    send(write: false)
+                }
+                .buttonStyle(.glassProminent)
+                .buttonBorderShape(.circle)
+                .tint(Color.lokiAccent)
+                .disabled(chat.busy || input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                .accessibilityLabel("Send. Press and hold to write it into your draft.")
+            }
+            .padding(.horizontal, 14)
+            Text("Tap to ask. Press and hold the arrow to have him write it into your draft.")
+                .font(LokiFont.ui(11, relativeTo: .caption2))
+                .foregroundStyle(Color.lokiMuted)
+        }
+        .padding(.vertical, 8)
+        .background(.bar)
+    }
+
+    private func send(write: Bool) {
+        let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        input = ""
+        if write { onWrite(text) } else { onAsk(text) }
     }
 }

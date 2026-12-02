@@ -327,18 +327,16 @@ struct InfoSheet: View {
                 p("Disagree without dividing. We moderate conduct, never opinions, and every vote is about whether an argument is sound, not whether you like it.")
             ]),
             Part(heading: "Built with AI, decided by people", style: .paragraphs, items: [
-                p("It's reasonable to be wary of technology, and of AI most of all. So LOKI is built to earn trust rather than ask for it."),
-                p("Every bit of AI is labeled, optional and reversible. Theodore suggests; you decide. Zelda looks things up in public records rather than guessing. Nothing is posted, accepted or removed by AI. People make every call that matters."),
-                p("And when AI helped with something, it says so, every time.")
+                p("It's reasonable to be wary of AI. So in LOKI it's always labeled, optional and reversible: Theodore suggests, Zelda checks public records, and people make every decision.")
             ]),
             Part(heading: "How feedback works", style: .paragraphs, items: [
-                p("Instead of public comment threads, readers mark up an argument privately: they tap a sentence and leave a note or a better way to say it, and only the author sees it. Reviewers stay anonymous, and authors can block any of them. Ratings stay public, so the best work still rises.")
+                p("Readers mark up arguments privately, sentence by sentence. Only the author sees markups, and reviewers stay anonymous. Ratings stay public, so the best work rises.")
             ]),
             Part(heading: "The name", style: .paragraphs, items: [
-                p("LOKI is named for the founder's dog. Theodore, who helps you write, and Zelda, who checks your citations, are the cats.")
+                p("LOKI is the founder's dog. Theodore and Zelda are the cats.")
             ]),
             Part(heading: "Who's who", style: .paragraphs, items: [
-                p(Profile.roleDisclaimer + " Everyone starts with an anonymous Amicus handle and can choose a pen name.")
+                p("Everyone starts as an anonymous Amicus. " + Profile.roleDisclaimer)
             ]),
             Part(heading: "What the labels mean", items: Badge.tips.keys.sorted().map { i($0 + ".", Badge.tips[$0] ?? "") }),
             Part(heading: "This build", items: [

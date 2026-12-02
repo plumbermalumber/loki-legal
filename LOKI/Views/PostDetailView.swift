@@ -217,7 +217,7 @@ struct PostDetailView: View {
 
     private func thesis(_ post: Post) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            SectionLabel(text: post.kind == .bill ? "The one subject" : "Thesis")
+            SectionLabel(text: post.kind == .bill ? "What it does" : "Thesis")
             Text(post.thesis)
                 .font(LokiFont.serifItalic(18, relativeTo: .body))
                 .foregroundStyle(Color.lokiInk)

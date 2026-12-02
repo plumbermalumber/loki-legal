@@ -131,6 +131,7 @@ select cron.unschedule('loki-purge-due-accounts')
   where exists (select 1 from cron.job where jobname = 'loki-purge-due-accounts');
 select cron.schedule('loki-purge-due-accounts', '17 4 * * *', 'select public.purge_due_accounts()');
 
+
 -- ================================================================
 -- 0002_posts_votes.sql
 -- ================================================================
@@ -280,6 +281,7 @@ where not p.hidden or p.author_id = auth.uid();
 
 revoke all on public.library from anon, authenticated;
 grant select on public.library to anon, authenticated;
+
 
 -- ================================================================
 -- 0003_community.sql
@@ -824,6 +826,7 @@ revoke all on public.library, public.post_comments, public.post_edits, public.po
 grant select on public.library, public.post_comments, public.post_edits, public.post_history to anon, authenticated;
 grant select on public.review_queue to authenticated;
 
+
 -- ================================================================
 -- 0004_views_progress.sql
 -- ================================================================
@@ -905,6 +908,7 @@ where (not p.hidden or p.author_id = auth.uid() or public.is_moderator())
 
 revoke all on public.library from anon, authenticated;
 grant select on public.library to anon, authenticated;
+
 
 -- ================================================================
 -- 0005_engagement.sql
@@ -1716,6 +1720,7 @@ grant select on public.library, public.post_comments, public.post_edits, public.
   to anon, authenticated;
 grant select on public.review_queue, public.my_chats, public.chat_feed, public.feedback_inbox to authenticated;
 
+
 -- ================================================================
 -- 0006_connectors.sql
 -- ================================================================
@@ -1794,6 +1799,7 @@ begin
   return uid;
 end; $$;
 revoke all on function public.connector_user(text) from public, anon, authenticated;
+
 
 -- ================================================================
 -- 0007_markups.sql
@@ -2041,3 +2047,12 @@ where public.can_see_post(p.author_id, p.hidden, p.unpublished)
 
 revoke all on public.library from anon, authenticated;
 grant select on public.library to anon, authenticated;
+
+
+-- ================================================================
+-- 0008_not_sure.sql
+-- ================================================================
+-- LOKI Alpha 1: allow "Not sure" as a jurisdiction level. Safe to re-run.
+alter table public.posts drop constraint if exists posts_jurisdiction_level_check;
+alter table public.posts add constraint posts_jurisdiction_level_check
+  check (jurisdiction_level in ('Federal','State','Local','Tribal','Multiple','Not sure'));

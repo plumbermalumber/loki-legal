@@ -86,7 +86,7 @@ struct ProfileView: View {
                 ScrollView {
                     VStack(spacing: 18) {
                         switch page {
-                        case .edit: profileCard
+                        case .edit: EditProfilePage()
                         case .notifications: notificationsCard
                         case .accessibility: AccessibilitySettings()
                         case .privacy:
@@ -324,6 +324,51 @@ struct ProfileView: View {
         Task {
             defer { leaving = false }
             do { try await work() } catch { leaveError = Friendly.message(error) }
+        }
+    }
+}
+
+/// Edit profile, as its own page so it always loads your current details.
+struct EditProfilePage: View {
+    @Environment(AppModel.self) private var model
+    @State private var draft: Profile?
+    @State private var saving = false
+    @State private var saved = false
+    @State private var error: String?
+
+    var body: some View {
+        Group {
+            if let binding = Binding($draft) {
+                Card {
+                    ProfileEditor(draft: binding)
+                    ErrorLine(text: error)
+                    PrimaryButton(title: saved ? "Saved" : "Save changes", busy: saving, action: save)
+                        .disabled(draft == model.profile)
+                }
+            } else {
+                ProgressView().frame(maxWidth: .infinity).padding(.vertical, 40)
+            }
+        }
+        .onAppear { if draft == nil { draft = model.profile } }
+        .onChange(of: model.profile) { _, fresh in if draft == nil { draft = fresh } }
+    }
+
+    private func save() {
+        guard let d = draft else { return }
+        if let problem = ProfileEditor.problem(with: d) { error = problem; return }
+        saving = true
+        error = nil
+        Task {
+            defer { saving = false }
+            do {
+                try await model.save(d)
+                draft = model.profile
+                saved = true
+                try? await Task.sleep(for: .seconds(1.5))
+                saved = false
+            } catch {
+                self.error = Friendly.message(error)
+            }
         }
     }
 }

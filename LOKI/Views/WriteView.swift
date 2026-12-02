@@ -47,16 +47,15 @@ struct WriteView: View {
             jurisdiction
             lawField
             VStack(alignment: .leading, spacing: 6) {
-                field(bill ? "The one subject (one sentence)" : "Thesis",
+                field(bill ? "What this bill does (one sentence)" : "Thesis",
                       text: $draft.thesis,
-                      prompt: bill ? "What this bill does, in one sentence" : "Your claim, in a sentence or two",
+                      prompt: bill ? "e.g. Bans geofence warrants in this state" : "Your claim, in a sentence or two",
                       vertical: true, lines: 2...5)
                 if bill {
-                    Toggle(isOn: $draft.singleSubject) {
-                        Text("This bill addresses a single subject and nothing else.")
-                            .font(LokiFont.ui(14))
-                            .foregroundStyle(Color.lokiInk)
-                    }
+                    Text("LOKI only takes single-subject bills: one bill, one topic, nothing tucked inside. Not sure yours qualifies? Ask Theodore “Is it one subject?”")
+                        .font(LokiFont.ui(12, relativeTo: .caption))
+                        .foregroundStyle(Color.lokiMuted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             field(bill ? "Bill text" : "Argument",
@@ -235,6 +234,7 @@ struct WriteView: View {
 
     private var stateMenu: some View {
         menuField("State", value: draft.state, placeholder: "Choose a state") {
+            Button("Not sure, or several states") { draft.state = "Not sure" }
             ForEach(Legal.states, id: \.self) { s in Button(s) { draft.state = s } }
         }
     }
@@ -244,6 +244,7 @@ struct WriteView: View {
             menuField(bill ? "Law it amends or repeals (optional)" : "Law or rule challenged",
                       value: draft.lawType, placeholder: "Type of rule") {
                 Button("None") { draft.lawType = "" }
+                Button("Not sure") { draft.lawType = "Not sure" }
                 ForEach(Legal.lawTypes.indices, id: \.self) { i in
                     Button {
                         draft.lawType = Legal.lawTypes[i].name
@@ -252,6 +253,7 @@ struct WriteView: View {
                         Text(Legal.lawTypes[i].tip)
                     }
                 }
+                Button("Other") { draft.lawType = "Other" }
             }
             field(bill ? "Name or cite it (optional)" : "Name or cite it",
                   text: $draft.lawName, prompt: lawExample)
