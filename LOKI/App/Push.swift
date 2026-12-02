@@ -42,7 +42,7 @@ enum Push {
     /// Harmless to call extra times; it never fails loudly.
     static func flush() {
         Task.detached {
-            try? await supabase.functions.invoke("push")
+            _ = try? await supabase.functions.invoke("push")
         }
     }
 
@@ -73,14 +73,14 @@ enum Push {
         let env = "production"
         #endif
         Task {
-            try? await supabase.rpc("register_device", params: DeviceParam(p_token: hex, p_env: env)).execute()
+            _ = try? await supabase.rpc("register_device", params: DeviceParam(p_token: hex, p_env: env)).execute()
         }
     }
 
     /// Before signing out: stop sending this person's notifications to this iPhone.
     static func unregister() async {
         guard let hex = UserDefaults.standard.string(forKey: tokenKey) else { return }
-        try? await supabase.rpc("unregister_device", params: TokenParam(p_token: hex)).execute()
+        _ = try? await supabase.rpc("unregister_device", params: TokenParam(p_token: hex)).execute()
     }
 
     // MARK: Argument of the day (a local reminder; nothing leaves the phone)

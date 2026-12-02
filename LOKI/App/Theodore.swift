@@ -29,8 +29,6 @@ enum Theodore {
             case .modelNotReady: return .downloading
             default: return .unsupported
             }
-        default:
-            return .unsupported
         }
     }
 

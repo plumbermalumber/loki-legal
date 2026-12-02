@@ -510,6 +510,8 @@ struct VoteBar: View {
             Text(tally)
                 .font(LokiFont.ui(13, relativeTo: .footnote))
                 .foregroundStyle(Color.lokiMuted)
+                .contentTransition(.numericText())
+                .animation(.smooth, value: post.soundCount + post.unsoundCount * 1000)
             if post.waitingVoteCount > 0 {
                 Text("Plus \(post.waitingVoteCount) newer vote\(post.waitingVoteCount == 1 ? "" : "s") that will count once those accounts are a week old.")
                     .font(LokiFont.ui(12, relativeTo: .caption))
@@ -528,8 +530,6 @@ struct VoteBar: View {
                     .foregroundStyle(Color.lokiMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
-                .contentTransition(.numericText())
-                .animation(.smooth, value: post.soundCount + post.unsoundCount * 1000)
             if let error = library.error, !post.isMine {
                 ErrorLine(text: error)
             }
