@@ -15,11 +15,13 @@ struct InboxView: View {
         NavigationStack(path: $path) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Picker("Inbox", selection: $tab) {
-                        Text(inbox.unreadNotifications > 0 ? "Notifications (\(inbox.unreadNotifications))" : "Notifications").tag(Tab.notifications)
-                        Text(inbox.unreadChats > 0 ? "Messages (\(inbox.unreadChats))" : "Messages").tag(Tab.messages)
+                    if Features.privateChat {
+                        Picker("Inbox", selection: $tab) {
+                            Text(inbox.unreadNotifications > 0 ? "Notifications (\(inbox.unreadNotifications))" : "Notifications").tag(Tab.notifications)
+                            Text(inbox.unreadChats > 0 ? "Messages (\(inbox.unreadChats))" : "Messages").tag(Tab.messages)
+                        }
+                        .pickerStyle(.segmented)
                     }
-                    .pickerStyle(.segmented)
                     ErrorLine(text: inbox.error)
                     if tab == .notifications { notifications } else { messages }
                 }
@@ -63,7 +65,7 @@ struct InboxView: View {
         if inbox.loaded && inbox.notifications.isEmpty {
             Card {
                 SectionLabel(text: "All caught up")
-                Text("You'll hear here when someone proposes an edit, comments, or messages you.")
+                Text("You'll hear here when someone marks up your work, when a suggestion of yours is used, and about your posts.")
                     .font(LokiFont.serif(16)).foregroundStyle(Color.lokiInk)
                     .fixedSize(horizontal: false, vertical: true)
             }

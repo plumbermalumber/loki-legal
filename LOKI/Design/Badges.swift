@@ -14,13 +14,20 @@ struct Badge: View {
             Button { showTip.toggle() } label: { chip }
                 .buttonStyle(.plain)
                 .popover(isPresented: $showTip, arrowEdge: .bottom) {
-                    Text(tip)
-                        .font(LokiFont.ui(15))
-                        .foregroundStyle(Color.lokiInk)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(width: 260, alignment: .leading)
-                        .padding(14)
-                        .presentationCompactAdaptation(.popover)
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(tip)
+                            .font(LokiFont.ui(15))
+                            .foregroundStyle(Color.lokiInk)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button("See all labels") {
+                            showTip = false
+                            Router.shared.showLabels = true
+                        }
+                        .font(LokiFont.uiBold(14))
+                    }
+                    .frame(width: 260, alignment: .leading)
+                    .padding(14)
+                    .presentationCompactAdaptation(.popover)
                 }
                 .accessibilityLabel(label)
                 .accessibilityHint(tip)

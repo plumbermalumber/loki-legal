@@ -58,7 +58,7 @@ struct PostDetailView: View {
                             .fixedSize(horizontal: false, vertical: true)
                         if post.isMine {
                             authorTools(post)
-                        } else if !post.hidden && !post.unpublished {
+                        } else if Features.privateChat && !post.hidden && !post.unpublished {
                             Button { messaging = true } label: {
                                 Label("Message the author", systemImage: "envelope")
                                     .font(LokiFont.uiBold(15))
@@ -66,12 +66,18 @@ struct PostDetailView: View {
                             }
                             .buttonStyle(.glass)
                         }
+                        if !post.hidden && (post.isMine || !post.unpublished) {
+                            MarkupSection(post: post)
+                        }
                         CourtUseSection(post: post, thread: thread)
-                        counterSection(post)
-                        editsSection(post)
-                        discussionSection(post)
+                        if Features.publicForum {
+                            counterSection(post)
+                            editsSection(post)
+                            discussionSection(post)
+                        }
                         if !thread.history.isEmpty { historySection(post) }
                         ErrorLine(text: threadError ?? thread.error)
+                        PersuasionNote()
                     }
                     .padding(20)
                 }

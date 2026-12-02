@@ -145,6 +145,44 @@ enum Theodore {
     }
 }
 
+extension Theodore {
+    /// The open standard for private markups: blunt language and swearing are fine;
+    /// only the extremes are stopped. Required for markups (no opt-out), advisory nowhere.
+    static let markupRules: [(name: String, detail: String)] = [
+        ("Threats", "Threatening or encouraging violence against anyone."),
+        ("Slurs and hate", "Slurs or attacks on people for who they are, such as race, religion, sex, sexuality, disability or national origin."),
+        ("Sexual harassment", "Sexual comments or advances aimed at a person."),
+        ("Personal information", "Someone's private details, such as a home address, phone number or medical information."),
+        ("Confidential client information", "Anything covered by attorney-client privilege or a duty of confidentiality.")
+    ]
+
+    /// Returns a note when a markup crosses one of the lines above, nil when it's fine.
+    /// If the check can't run on this iPhone, it returns nil (the author can still block).
+    static func screenMarkup(_ text: String) async -> ScreenNote? {
+        guard isReady else { return nil }
+        let rules = markupRules.map { "- \($0.name): \($0.detail)" }.joined(separator: "\n")
+        let session = LanguageModelSession(instructions: """
+        You check private notes that members send to the author of a legal argument. The standard is \
+        deliberately open. These are always fine and must never be flagged: swearing and profanity \
+        (including "fuck"), bluntness, sarcasm, harsh criticism of the argument or its reasoning, \
+        criticism of laws, courts, judges, police or officials, and describing crimes or cases. \
+        Flag only clear examples of these rules:
+        \(rules)
+        When unsure, it's fine.
+        """)
+        do {
+            let result = try await session.respond(to: "Does this note clearly break one of the rules?\n<<<\n\(String(text.prefix(inputLimit)))\n>>>",
+                                                   generating: ScreenResult.self).content
+            guard result.breaksRule,
+                  let match = markupRules.first(where: { $0.name.lowercased() == result.rule.lowercased() }) else { return nil }
+            let fix = result.fix.trimmingCharacters(in: .whitespacesAndNewlines)
+            return ScreenNote(rule: match.name, fix: fix.isEmpty ? match.detail : fix)
+        } catch {
+            return nil
+        }
+    }
+}
+
 // MARK: Structured output
 
 @Generable

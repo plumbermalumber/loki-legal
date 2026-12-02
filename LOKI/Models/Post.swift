@@ -45,6 +45,9 @@ struct Post: Identifiable, Hashable, Sendable, Decodable {
     var viewCount: Int?
     var unpublished: Bool
     var courtUseCount: Int
+    var acceptedMarkupCount: Int
+    /// Only filled in for the author.
+    var openMarkupCount: Int?
 
     enum CodingKeys: String, CodingKey {
         case id, kind, title, category, thesis, body, citations, anonymous, version
@@ -76,6 +79,8 @@ struct Post: Identifiable, Hashable, Sendable, Decodable {
         case viewCount = "view_count"
         case unpublished
         case courtUseCount = "court_use_count"
+        case acceptedMarkupCount = "accepted_markup_count"
+        case openMarkupCount = "open_markup_count"
     }
 
     init(from decoder: Decoder) throws {
@@ -117,6 +122,8 @@ struct Post: Identifiable, Hashable, Sendable, Decodable {
         viewCount = c.optional(.viewCount)
         unpublished = c.value(.unpublished, false)
         courtUseCount = c.value(.courtUseCount, 0)
+        acceptedMarkupCount = c.value(.acceptedMarkupCount, 0)
+        openMarkupCount = c.optional(.openMarkupCount)
     }
 
     private static func date(_ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> Date {
@@ -153,7 +160,7 @@ struct Post: Identifiable, Hashable, Sendable, Decodable {
     /// Same formula as the prototype: accepted edits count most, then net sound votes,
     /// discussion and revisions.
     var refineScore: Double {
-        Double(acceptedEditCount) * 3
+        Double(acceptedEditCount + acceptedMarkupCount) * 3
             + Double(soundCount - unsoundCount)
             + Double(commentCount + counterCount) * 0.5
             + Double(version - 1) * 0.5

@@ -35,7 +35,7 @@ struct AuthorView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     if let profile {
                         VStack(spacing: 8) {
-                            Seal(initial: profile.initial, size: 72)
+                            Seal(initial: profile.initial, size: 72, seed: authorID.uuidString)
                             Text(profile.penName).font(LokiFont.serifBold(24, relativeTo: .title2)).foregroundStyle(Color.lokiInk)
                             Text(profile.role).font(LokiFont.ui(14)).foregroundStyle(Color.lokiMuted)
                             if let joined {
@@ -55,12 +55,17 @@ struct AuthorView: View {
                             Text("Interests: " + profile.interests.joined(separator: " · "))
                                 .font(LokiFont.ui(14)).foregroundStyle(Color.lokiMuted)
                         }
+                        Text(Profile.roleDisclaimer)
+                            .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
+                            .fixedSize(horizontal: false, vertical: true)
                         if !isMe {
                             HStack(spacing: 10) {
-                                Button { messaging = true } label: {
-                                    Label("Message", systemImage: "envelope").font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 32)
+                                if Features.privateChat {
+                                    Button { messaging = true } label: {
+                                        Label("Message", systemImage: "envelope").font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 32)
+                                    }
+                                    .buttonStyle(.glassProminent).tint(Color.lokiAccent)
                                 }
-                                .buttonStyle(.glassProminent).tint(Color.lokiAccent)
                                 Button(role: .destructive) { confirmBlock = true } label: {
                                     Label("Block", systemImage: "nosign").font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 32)
                                 }

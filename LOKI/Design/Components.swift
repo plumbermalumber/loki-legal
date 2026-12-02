@@ -99,22 +99,64 @@ struct ErrorLine: View {
     }
 }
 
-/// The round monogram seal used instead of profile photos.
+/// The round seal used instead of profile photos. With a seed (a person's id or handle),
+/// its rings and notches form a pattern unique to them, so two people with the same
+/// initial still look different.
 struct Seal: View {
     let initial: String
     var size: CGFloat = 36
+    var seed: String? = nil
+
+    private var bits: [UInt8] {
+        guard let seed else { return [] }
+        var h: UInt64 = 1469598103934665603
+        for b in seed.utf8 { h = (h ^ UInt64(b)) &* 1099511628211 }
+        return (0..<8).map { UInt8((h >> ($0 * 8)) & 0xFF) }
+    }
+
+    private static let palette: [Color] = [.lokiAccent, .lokiBrass, .lokiOK, .lokiWarn, .lokiInk]
 
     var body: some View {
+        let b = bits
         ZStack {
             Circle().fill(Color.lokiSurface)
-            Circle().stroke(Color.lokiBrass, lineWidth: 1.5)
-            Circle().stroke(Color.lokiBrass.opacity(0.5), lineWidth: 0.75).padding(3)
+            if b.isEmpty {
+                Circle().stroke(Color.lokiBrass, lineWidth: 1.5)
+                Circle().stroke(Color.lokiBrass.opacity(0.5), lineWidth: 0.75).padding(3)
+            } else {
+                let notches = 3 + Int(b[0] % 6)                 // 3 to 8 notches around the rim
+                let ring = Self.palette[Int(b[1]) % Self.palette.count]
+                let accent = Self.palette[(Int(b[2]) + 1) % Self.palette.count]
+                let turn = Double(b[3]) / 255 * 360
+                Circle().stroke(ring, lineWidth: max(1.5, size * 0.05))
+                ForEach(0..<notches, id: \.self) { k in
+                    Capsule()
+                        .fill(accent)
+                        .frame(width: max(1.5, size * 0.05), height: size * (b[4] % 2 == 0 ? 0.12 : 0.18))
+                        .offset(y: -size * 0.40)
+                        .rotationEffect(.degrees(turn + Double(k) * 360 / Double(notches)))
+                }
+                Circle().stroke(accent.opacity(0.45), lineWidth: 0.75).padding(size * (b[5] % 2 == 0 ? 0.16 : 0.2))
+            }
             Text(initial.isEmpty ? "?" : initial)
-                .font(LokiFont.display(size * 0.48))
+                .font(LokiFont.display(size * 0.44))
                 .foregroundStyle(Color.lokiInk)
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
+    }
+}
+
+/// The small reminder at the bottom of every page.
+struct PersuasionNote: View {
+    var body: some View {
+        Text("Arguments on LOKI are meant to persuade. They aren't legal advice, and they may not fit your facts.")
+            .font(LokiFont.ui(11, relativeTo: .caption2))
+            .foregroundStyle(Color.lokiMuted)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, 4)
     }
 }
 
@@ -208,7 +250,7 @@ struct BackToTop: ViewModifier {
             } action: { _, scrolled in
                 withAnimation(reduceMotion ? nil : .smooth(duration: 0.25)) { show = scrolled }
             }
-            .overlay(alignment: .bottomTrailing) {
+            .overlay(alignment: A11y.isLeftHanded ? .bottomLeading : .bottomTrailing) {
                 if show {
                     Button {
                         withAnimation(reduceMotion ? nil : .smooth) { position.scrollTo(edge: .top) }
@@ -220,7 +262,7 @@ struct BackToTop: ViewModifier {
                     }
                     .buttonStyle(.glass)
                     .buttonBorderShape(.circle)
-                    .padding(.trailing, 18)
+                    .padding(.horizontal, 18)
                     .padding(.bottom, 20)
                     .transition(.scale(scale: 0.6).combined(with: .opacity))
                     .accessibilityLabel("Back to top")

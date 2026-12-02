@@ -1,4 +1,5 @@
 import SwiftUI
+import Supabase
 
 /// Pen name, role, bio and interests. Used for first-time setup and for editing.
 struct ProfileEditor: View {
@@ -7,10 +8,10 @@ struct ProfileEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 6) {
-                LokiField(label: "Pen name", text: $draft.penName, prompt: "How others will see you")
+                LokiField(label: "Your name on LOKI", text: $draft.penName, prompt: "Amicus 1234, or a pen name")
                     .textInputAutocapitalization(.words)
                     .textContentType(.nickname)
-                Text("Any name you like. You can still post anonymously later.")
+                Text("Keep your anonymous Amicus handle (amicus: friend of the court), or choose a pen name. Never your real name unless you want it.")
                     .font(LokiFont.ui(13, relativeTo: .footnote))
                     .foregroundStyle(Color.lokiMuted)
             }
@@ -23,7 +24,7 @@ struct ProfileEditor: View {
                 .pickerStyle(.menu)
                 .font(LokiFont.serif(17))
                 .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                Text("Self-described. Verified attorney status comes in a later build.")
+                Text(Profile.roleDisclaimer)
                     .font(LokiFont.ui(13, relativeTo: .footnote))
                     .foregroundStyle(Color.lokiMuted)
             }
@@ -59,7 +60,7 @@ struct ProfileEditor: View {
     static func problem(with p: Profile) -> String? {
         let name = p.penName.trimmingCharacters(in: .whitespacesAndNewlines)
         if !Profile.penNameRange.contains(name.count) {
-            return "Pen names need \(Profile.penNameRange.lowerBound) to \(Profile.penNameRange.upperBound) characters."
+            return "Names need \(Profile.penNameRange.lowerBound) to \(Profile.penNameRange.upperBound) characters."
         }
         if p.bio.trimmingCharacters(in: .whitespacesAndNewlines).count > Profile.bioLimit {
             return "Bios can be up to \(Profile.bioLimit) characters."
@@ -144,7 +145,7 @@ struct ProfileSetupView: View {
                 Masthead(compact: true).padding(.top, 24)
                 Card {
                     SectionLabel(text: "Welcome. Set up your profile")
-                    Text("This is all we ask. No photo, phone number or location.")
+                    Text("This is all we ask. No photo, phone number or location. You start with an anonymous handle.")
                         .font(LokiFont.serif(16))
                         .foregroundStyle(Color.lokiInk)
                     ProfileEditor(draft: $draft)
@@ -161,6 +162,12 @@ struct ProfileSetupView: View {
         .background(Color.lokiBackground.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
         .keyboardDoneButton()
+        }
+        .task {
+            // Start everyone with a fresh anonymous handle they can keep or change.
+            if draft.penName.isEmpty, let handle: String = try? await supabase.rpc("suggest_handle").execute().value {
+                draft.penName = handle
+            }
         }
     }
 

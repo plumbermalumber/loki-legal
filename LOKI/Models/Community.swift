@@ -374,6 +374,7 @@ struct AppNotification: Identifiable, Hashable, Sendable, Decodable {
     var symbol: String {
         switch kind {
         case "edit", "edit_decided": "pencil.line"
+        case "markup": "pencil.and.list.clipboard"
         case "comment": "bubble.left"
         case "seen": "checkmark.circle"
         case "court": "building.columns"
@@ -551,5 +552,66 @@ struct FeedbackItem: Identifiable, Hashable, Sendable, Decodable {
         appVersion = c.value(.appVersion, "")
         createdAt = c.date(.createdAt)
         fromName = c.value(.fromName, "A member")
+    }
+}
+
+// MARK: Markups (private notes to an author)
+
+struct Markup: Identifiable, Hashable, Sendable, Decodable {
+    let id: UUID
+    var postID: UUID
+    var postTitle: String
+    var postVersion: Int
+    var reviewer: String?        // only on markups to me ("Reviewer D0FB")
+    var anchorText: String?      // the sentence; nil = an overall note
+    var anchorIndex: Int?
+    var note: String
+    var suggestion: String?
+    var status: String           // open, accepted, dismissed
+    var createdAt: Date
+
+    enum CodingKeys: String, CodingKey {
+        case id, reviewer, note, suggestion, status
+        case postID = "post_id", postTitle = "post_title", postVersion = "post_version"
+        case anchorText = "anchor_text", anchorIndex = "anchor_index", createdAt = "created_at"
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        postID = try c.decode(UUID.self, forKey: .postID)
+        postTitle = c.value(.postTitle, "")
+        postVersion = c.value(.postVersion, 1)
+        reviewer = c.optional(.reviewer)
+        anchorText = c.optional(.anchorText)
+        anchorIndex = c.optional(.anchorIndex)
+        note = c.value(.note, "")
+        suggestion = c.optional(.suggestion)
+        status = c.value(.status, "open")
+        createdAt = c.date(.createdAt)
+    }
+
+    var isOverall: Bool { anchorText == nil }
+    var isOpen: Bool { status == "open" }
+}
+
+/// Splits text into sentences for marking up, keeping paragraph breaks.
+enum Sentences {
+    struct Piece: Identifiable, Hashable { let id: Int; let text: String; let endsParagraph: Bool }
+
+    static func split(_ text: String) -> [Piece] {
+        var pieces: [Piece] = []
+        let paragraphs = text.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+        for paragraph in paragraphs where !paragraph.isEmpty {
+            var sentences: [String] = []
+            paragraph.enumerateSubstrings(in: paragraph.startIndex..., options: [.bySentences, .localized]) { sub, _, _, _ in
+                if let s = sub?.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty { sentences.append(s) }
+            }
+            if sentences.isEmpty { sentences = [paragraph] }
+            for (i, s) in sentences.enumerated() {
+                pieces.append(Piece(id: pieces.count, text: s, endsParagraph: i == sentences.count - 1))
+            }
+        }
+        return pieces
     }
 }

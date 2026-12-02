@@ -34,6 +34,42 @@ function label(code: number): string {
 }
 const rank: Record<string, number> = { found: 5, ambiguous: 4, not_found: 3, invalid: 2, busy: 1, unrecognized: 0 };
 
+// ---- Statutes and regulations (free government sources, no key needed)
+// Recognizes "18 U.S.C. § 2703" and "40 C.F.R. § 1500.1" (or "Part 1500").
+const USC = /(\d+)\s*U\.?\s*S\.?\s*C\.?\s*(?:A\.?\s*)?(?:§+|sec(?:tion)?\.?)?\s*([0-9][0-9A-Za-z\-]*)/i;
+const CFR = /(\d+)\s*C\.?\s*F\.?\s*R\.?\s*(?:§+|part|pt\.?)?\s*(\d+)(?:\.(\d+[a-z0-9\-]*))?/i;
+
+async function checkStatute(line: string): Promise<Result | null> {
+  let url = "", label = "";
+  const u = line.match(USC);
+  const c = u ? null : line.match(CFR);
+  if (u) {
+    url = `https://www.govinfo.gov/link/uscode/${u[1]}/${u[2]}?link-type=html`;
+    label = `${u[1]} U.S.C. § ${u[2]}`;
+  } else if (c) {
+    url = c[3]
+      ? `https://www.ecfr.gov/current/title-${c[1]}/section-${c[2]}.${c[3]}`
+      : `https://www.ecfr.gov/current/title-${c[1]}/part-${c[2]}`;
+    label = c[3] ? `${c[1]} C.F.R. § ${c[2]}.${c[3]}` : `${c[1]} C.F.R. Part ${c[2]}`;
+  } else {
+    return null;
+  }
+  // "Found" only when the government site clearly returns the page; "not found" only on a clear 404.
+  let status = "statute_check";
+  try {
+    const r = await fetch(url, { method: "GET", redirect: "follow", headers: { "User-Agent": "LOKI citation check" } });
+    if (r.status === 404) status = "statute_not_found";
+    else if (r.ok) {
+      const text = (await r.text()).slice(0, 200000).toLowerCase();
+      const missing = text.includes("page not found") || text.includes("no results") || text.includes("does not exist");
+      status = missing ? "statute_check" : "statute_found";
+    }
+  } catch {
+    // Unreachable: leave it as "check it yourself", with the link.
+  }
+  return { input: line, status, citation: label, matches: [{ caseName: label, dateFiled: "", url }] };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers });
   if (req.method !== "POST") return reply({ error: "Use POST." }, 405);
@@ -52,6 +88,18 @@ Deno.serve(async (req) => {
   }
   citations = citations.slice(0, MAX_CITATIONS);
   if (citations.length === 0) return reply({ results: [] });
+
+  // Statutes and regulations go to GovInfo / eCFR; everything else to CourtListener.
+  const statuteResults = new Map<number, Result>();
+  await Promise.all(citations.map(async (c, i) => {
+    const r = await checkStatute(c);
+    if (r) statuteResults.set(i, r);
+  }));
+  const allCitations = citations;
+  citations = citations.filter((_, i) => !statuteResults.has(i));
+  if (citations.length === 0) {
+    return reply({ results: allCitations.map((c, i) => statuteResults.get(i) ?? { input: c, status: "unrecognized", citation: "", matches: [] }) });
+  }
 
   // One citation per line; remember where each line starts.
   const text = citations.join("\n");
@@ -96,5 +144,8 @@ Deno.serve(async (req) => {
     }));
     results[line] = { input: citations[line], status, citation: cited, matches };
   }
-  return reply({ results });
+  // Put everything back in the original order.
+  let k = 0;
+  const merged = allCitations.map((c, i) => statuteResults.get(i) ?? results[k++] ?? { input: c, status: "unrecognized", citation: "", matches: [] });
+  return reply({ results: merged });
 });

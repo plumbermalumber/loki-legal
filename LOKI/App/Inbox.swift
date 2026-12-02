@@ -12,7 +12,7 @@ final class Inbox {
     var error: String?
 
     var unreadNotifications: Int { notifications.filter(\.isUnread).count }
-    var unreadChats: Int { chats.filter { $0.unread || $0.needsMyAnswer }.count }
+    var unreadChats: Int { Features.privateChat ? chats.filter { $0.unread || $0.needsMyAnswer }.count : 0 }
     var badge: Int { unreadNotifications + unreadChats }
 
     func load() async {

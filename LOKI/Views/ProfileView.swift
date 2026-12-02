@@ -15,27 +15,100 @@ struct ProfileView: View {
     @State private var leaving = false
     @State private var leaveError: String?
 
+    enum Page: String, Hashable, CaseIterable {
+        case edit = "Edit profile"
+        case notifications = "Notifications"
+        case accessibility = "Accessibility"
+        case privacy = "Privacy and safety"
+        case connectors = "Connect an AI app"
+        case account = "Account"
+
+        var symbol: String {
+            switch self {
+            case .edit: "person.text.rectangle"
+            case .notifications: "bell"
+            case .accessibility: "accessibility"
+            case .privacy: "lock.shield"
+            case .connectors: "sparkles"
+            case .account: "person.crop.circle"
+            }
+        }
+
+        var detail: String {
+            switch self {
+            case .edit: "Name, role, bio and interests"
+            case .notifications: "What you hear about, and when"
+            case .accessibility: "Text size, readable font, contrast, motion"
+            case .privacy: "AI check, Private mode, blocked people"
+            case .connectors: "Claude, ChatGPT and Gemini"
+            case .account: "Email, sign out, delete"
+            }
+        }
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 18) {
                     identity
-                    profileCard
-                    screeningCard
-                    PrivateModeCard()
-                    ConnectorsCard()
-                    notificationsCard
-                    blockedCard
-                    accountCard
-                    leavingCard
-                    AIFootnote().padding(.top, 4)
+                    GlassEffectContainer(spacing: 0) {
+                        VStack(spacing: 0) {
+                            ForEach(Page.allCases, id: \.self) { page in
+                                NavigationLink(value: page) {
+                                    HStack(spacing: 14) {
+                                        Image(systemName: page.symbol)
+                                            .font(.body.weight(.medium))
+                                            .foregroundStyle(Color.lokiAccent)
+                                            .frame(width: 26)
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(page.rawValue).font(LokiFont.uiBold(16, relativeTo: .body)).foregroundStyle(Color.lokiInk)
+                                            Text(page.detail).font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
+                                        }
+                                        Spacer()
+                                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.lokiMuted)
+                                    }
+                                    .padding(.horizontal, 16)
+                                    .frame(minHeight: 58)
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                if page != Page.allCases.last { Divider().overlay(Color.lokiLine).padding(.leading, 56) }
+                            }
+                        }
+                        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    }
+                    PersuasionNote()
                 }
                 .padding(20)
             }
-            .scrollDismissesKeyboard(.interactively)
-            .backToTop()
             .background(Color.lokiBackground.ignoresSafeArea())
-            .keyboardDoneButton()
+            .navigationDestination(for: Page.self) { page in
+                ScrollView {
+                    VStack(spacing: 18) {
+                        switch page {
+                        case .edit: profileCard
+                        case .notifications: notificationsCard
+                        case .accessibility: AccessibilitySettings()
+                        case .privacy:
+                            screeningCard
+                            PrivateModeCard()
+                            blockedCard
+                        case .connectors: ConnectorsCard()
+                        case .account:
+                            accountCard
+                            leavingCard
+                        }
+                        AIFootnote().padding(.top, 4)
+                    }
+                    .padding(20)
+                }
+                .scrollDismissesKeyboard(.interactively)
+                .backToTop()
+                .background(Color.lokiBackground.ignoresSafeArea())
+                .keyboardDoneButton()
+                .navigationTitle(page.rawValue)
+                .navigationBarTitleDisplayMode(.inline)
+            }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
@@ -50,13 +123,21 @@ struct ProfileView: View {
 
     private var identity: some View {
         VStack(spacing: 8) {
-            Seal(initial: model.profile?.initial ?? "?", size: 72)
+            Seal(initial: model.profile?.initial ?? "?", size: 72, seed: model.userID?.uuidString)
             Text(model.profile?.penName ?? "")
                 .font(LokiFont.serifBold(22, relativeTo: .title2))
                 .foregroundStyle(Color.lokiInk)
             Text(model.profile?.role ?? "")
                 .font(LokiFont.ui(14))
                 .foregroundStyle(Color.lokiMuted)
+            if let bio = model.profile?.bio, !bio.isEmpty {
+                Text(bio)
+                    .font(LokiFont.serif(15))
+                    .foregroundStyle(Color.lokiInk)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(3)
+                    .padding(.top, 2)
+            }
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
@@ -66,7 +147,6 @@ struct ProfileView: View {
     private var profileCard: some View {
         if let binding = Binding($draft) {
             Card {
-                SectionLabel(text: "Profile")
                 ProfileEditor(draft: binding)
                 ErrorLine(text: error)
                 PrimaryButton(title: saved ? "Saved" : "Save changes", busy: saving, action: save)

@@ -13,6 +13,7 @@ final class Router {
     var openThread: UUID?
     var openInbox = false
     var showArgumentOfTheDay = false
+    var showLabels = false
 
     /// Handles loki-legal://post/<id> links. Returns false for anything else.
     func handle(_ url: URL) -> Bool {

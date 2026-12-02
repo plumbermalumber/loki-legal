@@ -18,7 +18,11 @@ struct Profile: Codable, Equatable, Sendable {
         case interests
     }
 
-    static let roles = ["Attorney", "Law student", "Law professor", "Paralegal", "Researcher", "Interested citizen"]
+    static let roles = ["Attorney", "Law student", "Law professor", "Paralegal", "Researcher",
+                        "Jailhouse lawyer", "Self-represented (pro se)", "Lay advocate", "Interested citizen"]
+
+    /// Shown wherever roles appear.
+    static let roleDisclaimer = "Roles are self-described. LOKI doesn't verify them, so someone may say they're a lawyer without being one. We ask everyone to be honest."
     static let interestOptions = ["Constitutional", "Criminal", "Civil Rights", "Government", "Civil & Property", "Other"]
 
     static let penNameRange = 2...40

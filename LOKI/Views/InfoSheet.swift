@@ -3,7 +3,7 @@ import SwiftUI
 /// Plain-language pages: Privacy & AI, Community guidelines, About.
 /// Every statement must match what the app actually does.
 struct InfoSheet: View {
-    enum Page { case privacy, about, guidelines }
+    enum Page { case privacy, about, guidelines, labels }
     let page: Page
     @Environment(\.dismiss) private var dismiss
 
@@ -39,6 +39,7 @@ struct InfoSheet: View {
         case .privacy: Self.privacy
         case .guidelines: Self.guidelines
         case .about: Self.about
+        case .labels: Self.labels
         }
     }
 
@@ -219,7 +220,7 @@ struct InfoSheet: View {
                 i("Your votes.", "Totals are public. How you voted is visible only to you."),
                 i("Comments and proposed edits.", "Public, with your pen name. On your own anonymous post, your replies show as \"The author.\""),
                 i("Views.", "When you open someone's post, it counts once toward their total. Authors see only the number, never who."),
-                i("Private messages.", "Only you and the other person can read them. Moderators see a chat only if one of you reports it, and then only its recent messages. Push notifications never show the message text."),
+                i("Markups.", "Notes you leave on someone's work go only to its author, who sees a code like Reviewer D0FB instead of your name. Markups others leave on your work are visible only to you."),
                 i("Ideas.", "Private notes, including ones you speak into your Apple Watch. Only the text is kept, never audio. Only you can see them."),
                 i("Notifications.", "To send them, we store a code from Apple that identifies this iPhone for push messages. It's removed when you sign out or delete your account."),
                 i("Feedback.", "What you send through Contact, with the app version, so we can fix problems."),
@@ -276,11 +277,11 @@ struct InfoSheet: View {
                 i("Spam.", "Advertising, self-promotion, or posts that aren't legal arguments."),
                 i("Bad-faith flagging.", "Flagging an argument just because you disagree with it.")
             ]),
-            Part(heading: "Private messages", items: [
-                i("Ask first.", "A chat starts with a request the other person can accept or decline. Five requests a day, and if someone declines, wait 30 days before asking again."),
-                i("Same rules.", "Everything in Not allowed applies in private too."),
-                i("Report it.", "Reporting shares the chat's recent messages with moderators and ends the chat. Blocking stops all messages."),
-                i("No client confidences.", "Private isn't privileged. Don't share anything covered by attorney-client privilege.")
+            Part(heading: "Markups", items: [
+                i("Private.", "Your notes go only to the author. Nobody else sees them, and you stay anonymous."),
+                i("Say it straight.", "Bluntness and swearing are fine here."),
+                i("Only the extremes are stopped.", "Before a markup is sent, an AI check on your iPhone stops threats, slurs, sexual harassment, someone's private details, and client confidences. Nothing else. We're still tuning that line, so tell us through Contact if it gets one wrong."),
+                i("Authors are in charge.", "They can use a suggestion, resolve a note, or block a reviewer without learning who they are.")
             ]),
             Part(heading: "How review works", style: .numbered, items: [
                 i("A check before posting.", "The AI on your phone checks each new post, comment and edit against the Not allowed list only, never opinions. If it spots a likely problem, you get a friendly note and decide whether to edit or post. You can turn this off in your profile."),
@@ -307,6 +308,14 @@ struct InfoSheet: View {
             ])
         ])
 
+    // MARK: Labels
+
+    private static let labels = Content(
+        title: "What the labels mean",
+        subtitle: "Every badge you'll see in LOKI, in plain words.",
+        lede: nil,
+        parts: [Part(heading: "Labels", items: Badge.tips.keys.sorted().map { i($0 + ".", Badge.tips[$0] ?? "") })])
+
     // MARK: About
 
     private static let about = Content(
@@ -317,9 +326,21 @@ struct InfoSheet: View {
             Part(heading: "Our principle", style: .paragraphs, items: [
                 p("Disagree without dividing. We moderate conduct, never opinions, and every vote is about whether an argument is sound, not whether you like it.")
             ]),
-            Part(heading: "The name", style: .paragraphs, items: [
-                p("LOKI is named for the founder's dog. Theodore, who will help you write, and Zelda, who will check your citations, are the cats.")
+            Part(heading: "Built with AI, decided by people", style: .paragraphs, items: [
+                p("It's reasonable to be wary of technology, and of AI most of all. So LOKI is built to earn trust rather than ask for it."),
+                p("Every bit of AI is labeled, optional and reversible. Theodore suggests; you decide. Zelda looks things up in public records rather than guessing. Nothing is posted, accepted or removed by AI. People make every call that matters."),
+                p("And when AI helped with something, it says so, every time.")
             ]),
+            Part(heading: "How feedback works", style: .paragraphs, items: [
+                p("Instead of public comment threads, readers mark up an argument privately: they tap a sentence and leave a note or a better way to say it, and only the author sees it. Reviewers stay anonymous, and authors can block any of them. Ratings stay public, so the best work still rises.")
+            ]),
+            Part(heading: "The name", style: .paragraphs, items: [
+                p("LOKI is named for the founder's dog. Theodore, who helps you write, and Zelda, who checks your citations, are the cats.")
+            ]),
+            Part(heading: "Who's who", style: .paragraphs, items: [
+                p(Profile.roleDisclaimer + " Everyone starts with an anonymous Amicus handle and can choose a pen name.")
+            ]),
+            Part(heading: "What the labels mean", items: Badge.tips.keys.sorted().map { i($0 + ".", Badge.tips[$0] ?? "") }),
             Part(heading: "This build", items: [
                 i("Alpha 1.", "For testing only."),
                 i("Ready now:", "sign-in, profiles, the library, writing, voting and verification tiers, proposed edits with talk, discussion, counterarguments, Used in court, private messages, notifications, Argument of the day, Ideas from your Apple Watch, flags, blocking, moderation, Theodore, Zelda and the conduct check."),

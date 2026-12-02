@@ -21,7 +21,7 @@ struct MainView: View {
     }
 
     enum Sheet: String, Identifiable {
-        case profile, privacy, about, guidelines, inbox, contact
+        case profile, privacy, about, guidelines, inbox, contact, labels
         var id: String { rawValue }
     }
 
@@ -90,6 +90,12 @@ struct MainView: View {
         .onChange(of: router.openPost) { handleRouter() }
         .onChange(of: router.openInbox) { handleRouter() }
         .onChange(of: router.showArgumentOfTheDay) { handleRouter() }
+        .onChange(of: router.showLabels) {
+            if router.showLabels {
+                router.showLabels = false
+                sheet = .labels
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
             Task {
                 await library.refresh()
@@ -103,6 +109,7 @@ struct MainView: View {
             case .about: InfoSheet(page: .about)
             case .guidelines: InfoSheet(page: .guidelines)
             case .contact: ContactView().environment(library)
+            case .labels: InfoSheet(page: .labels)
             case .inbox:
                 InboxView { id in
                     path.removeAll()
@@ -191,7 +198,7 @@ struct MainView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(inbox.badge > 0 ? "Inbox, \(inbox.badge) new" : "Inbox")
                 Button { sheet = .profile } label: {
-                    Seal(initial: model.profile?.initial ?? "?", size: 40)
+                    Seal(initial: model.profile?.initial ?? "?", size: 40, seed: model.userID?.uuidString)
                         .frame(width: 44, height: 44)
                 }
                 .buttonStyle(.plain)
@@ -294,6 +301,7 @@ struct MainView: View {
             }
             .font(LokiFont.ui(14))
             .frame(minHeight: 44)
+            PersuasionNote()
             Text("Alpha 1 · for testing only")
                 .font(LokiFont.ui(12, relativeTo: .caption))
                 .foregroundStyle(Color.lokiMuted)

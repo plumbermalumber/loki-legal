@@ -22,6 +22,7 @@ struct LOKIApp: App {
     var body: some Scene {
         WindowGroup {
             RootView()
+                .modifier(AccessibilityRoot())
                 .environment(model)
                 .task { await model.start() }
                 .onOpenURL { url in

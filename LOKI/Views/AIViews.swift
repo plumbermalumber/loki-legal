@@ -272,7 +272,7 @@ struct ZeldaPanel: View {
             }
             .buttonStyle(.glass)
             .disabled(citations.isEmpty || busy)
-            Text("Zelda checks court opinions on CourtListener. Statutes and regulations aren't covered, and a match doesn't prove the case says what you claim.")
+            Text("Zelda checks court opinions on CourtListener, and federal statutes and regulations on GovInfo and eCFR. State laws aren't covered yet, and a match doesn't prove the source says what you claim.")
                 .font(LokiFont.ui(12, relativeTo: .caption))
                 .foregroundStyle(Color.lokiMuted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -311,7 +311,10 @@ struct ZeldaPanel: View {
         case "not_found": ("xmark.octagon", Color.lokiWarn, "Not found. Check it before relying on it.")
         case "invalid": ("exclamationmark.triangle", Color.lokiWarn, "Looks like a citation, but that volume or page doesn't exist.")
         case "busy": ("clock", Color.lokiMuted, "Too many at once. Check again in a minute.")
-        default: ("minus.circle", Color.lokiMuted, "Not read as a case citation. Statutes and regulations aren't covered.")
+        case "statute_found": ("checkmark.seal.fill", Color.lokiOK, "Found in the official federal code.")
+        case "statute_not_found": ("xmark.octagon", Color.lokiWarn, "That section wasn't found in the official federal code. Check the number.")
+        case "statute_check": ("link", Color.lokiBrass, "Looks like a federal statute or regulation. Open it to confirm.")
+        default: ("minus.circle", Color.lokiMuted, "Not read as a citation Zelda can check. State laws aren't covered yet.")
         }
     }
 
