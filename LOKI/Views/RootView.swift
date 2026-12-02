@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @State private var splash = true
 
     var body: some View {
         ZStack {
@@ -20,6 +21,11 @@ struct RootView: View {
                 MainView()
             case .failed(let message):
                 FailedView(message: message)
+            }
+        }
+        .overlay {
+            if splash {
+                SplashView { splash = false }
             }
         }
         .animation(.smooth(duration: 0.35), value: model.phase)

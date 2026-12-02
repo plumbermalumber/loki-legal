@@ -63,15 +63,13 @@ struct Badge: View {
         "Gold verified": Badge.tierTip("At least 100 readers voted, and 70% or more found it sound."),
         "Platinum verified": Badge.tierTip("At least 250 readers voted, and 70% or more found it sound."),
         "Used in court": "Members report this was argued in a real case, with a link to the public record. Results are self-reported; check the record.",
-        "Unpublished": "Only you can see this. Its votes, comments and edits are saved for when you republish.",
+        "Unpublished": "Only you can see this. Its votes and markups are saved for when you republish.",
         "Author attests": "The author says they reviewed the argument and checked every citation themselves.",
         "Proposed legislation": "A bill written by a member. LOKI only allows bills that address a single subject.",
         "Most refined": "Arguments the community has edited, debated and rated sound the most.",
         "Anonymous": "The author chose not to show their name. Moderators can still see who posted.",
         "Hidden": "Readers flagged this. It's hidden until a moderator checks it against the guidelines.",
-        "Author's pick": "The author marked this as the strongest case against their own argument.",
-        "Author": "Written by the author of the post.",
-        "Edits accepted": "Changes other members proposed that the author accepted.",
+        "Edits accepted": "Changes other members suggested that the author used.",
         "AI-written": "Written by AI to explain the argument in plain English. It may miss nuance.",
         "Work in progress": "The author is still working on this and welcomes feedback. Expect it to change."
     ]

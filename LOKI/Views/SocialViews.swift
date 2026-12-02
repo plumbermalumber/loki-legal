@@ -105,7 +105,7 @@ struct AuthorView: View {
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("You won't see their posts, comments or edits, and they can't message you. They aren't told.")
+                Text("You won't see their posts or markups. They aren't told.")
             }
         }
         .tint(Color.lokiAccent)
@@ -136,6 +136,20 @@ struct ContactView: View {
             case .other: "Something else"
             }
         }
+        var detail: String {
+            switch self {
+            case .problem: "Something broke or looked wrong"
+            case .feature: "An idea to make LOKI better"
+            case .other: "Questions, praise, anything"
+            }
+        }
+        var symbol: String {
+            switch self {
+            case .problem: "exclamationmark.bubble"
+            case .feature: "lightbulb"
+            case .other: "ellipsis.bubble"
+            }
+        }
     }
 
     @State private var kind: Kind = .problem
@@ -149,26 +163,42 @@ struct ContactView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     if sent {
-                        Text("Thank you.").font(LokiFont.serifBold(24, relativeTo: .title2)).foregroundStyle(Color.lokiInk)
-                        Text("A real person reads every message.").font(LokiFont.serif(17)).foregroundStyle(Color.lokiInk)
+                        VStack(spacing: 12) {
+                            Image(systemName: "checkmark.seal")
+                                .font(.system(size: 44, weight: .light))
+                                .foregroundStyle(Color.lokiOK)
+                            Text("Thank you.").font(LokiFont.serifBold(26, relativeTo: .title2)).foregroundStyle(Color.lokiInk)
+                            Text("A real person reads every message.")
+                                .font(LokiFont.serif(17)).foregroundStyle(Color.lokiInk)
+                                .multilineTextAlignment(.center)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 20)
                         PrimaryButton(title: "Done") { dismiss() }
                     } else {
-                        Picker("Kind", selection: $kind) {
-                            ForEach(Kind.allCases, id: \.self) { Text($0.label).tag($0) }
+                        Text("A real person reads every message.")
+                            .font(LokiFont.serif(17)).foregroundStyle(Color.lokiInk)
+                        SectionLabel(text: "What's it about?")
+                        VStack(spacing: 10) {
+                            ForEach(Kind.allCases, id: \.self) { k in kindCard(k) }
                         }
-                        .pickerStyle(.segmented)
-                        LokiField(label: kind.label, text: $text, prompt: prompt, axis: .vertical, lines: 4...12)
+                        LokiField(label: "Your message", text: $text, prompt: prompt, axis: .vertical, lines: 5...14)
                         Text("We include the app version so we can find problems. Nothing else about your phone is sent.")
                             .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
+                            .fixedSize(horizontal: false, vertical: true)
                         ErrorLine(text: error)
                         PrimaryButton(title: "Send", busy: busy, action: send)
                             .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).count < 3)
                         Divider().overlay(Color.lokiLine).padding(.vertical, 6)
-                        SectionLabel(text: "Or email us")
-                        Button(Self.email) {
-                            if let url = URL(string: "mailto:\(Self.email)?subject=LOKI") { openURL(url) }
+                        SectionLabel(text: "Or email instead")
+                        Button {
+                            if let url = URL(string: "mailto:\(Self.email)?subject=LOKI%20-%20\(kind.label.replacingOccurrences(of: " ", with: "%20"))") { openURL(url) }
+                        } label: {
+                            Label(Self.email, systemImage: "envelope")
+                                .font(LokiFont.uiBold(15))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
                         }
-                        .font(LokiFont.uiBold(15))
                     }
                 }
                 .padding(20)
@@ -180,6 +210,41 @@ struct ContactView: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .tint(Color.lokiAccent)
+    }
+
+    private func kindCard(_ k: Kind) -> some View {
+        let on = kind == k
+        return Button {
+            withAnimation(.smooth(duration: 0.2)) { kind = k }
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: k.symbol)
+                    .font(.system(size: 20, weight: .medium))
+                    .foregroundStyle(on ? Color.lokiAccent : Color.lokiMuted)
+                    .frame(width: 28)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(k.label)
+                        .font(LokiFont.uiBold(16, relativeTo: .headline))
+                        .foregroundStyle(Color.lokiInk)
+                    Text(k.detail)
+                        .font(LokiFont.ui(13, relativeTo: .footnote))
+                        .foregroundStyle(Color.lokiMuted)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 8)
+                Image(systemName: on ? "checkmark.circle.fill" : "circle")
+                    .font(.system(size: 20))
+                    .foregroundStyle(on ? Color.lokiAccent : Color.lokiLine)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(RoundedRectangle(cornerRadius: 18))
+        }
+        .buttonStyle(.plain)
+        .glassEffect(on ? .regular.tint(Color.lokiAccent.opacity(0.12)).interactive() : .regular.interactive(),
+                     in: RoundedRectangle(cornerRadius: 18))
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private var prompt: String {

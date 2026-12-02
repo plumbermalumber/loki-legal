@@ -217,6 +217,8 @@ struct BackToTop: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            // Leave room at the bottom so the button never covers the last lines.
+            .contentMargins(.bottom, 72, for: .scrollContent)
             .scrollPosition($position)
             .onScrollGeometryChange(for: Bool.self) { geo in
                 geo.contentOffset.y > 600
@@ -230,11 +232,13 @@ struct BackToTop: ViewModifier {
                     } label: {
                         Image(systemName: "arrow.up")
                             .font(.system(size: 18, weight: .semibold))
-                            .foregroundStyle(Color.lokiInk)
-                            .frame(width: 48, height: 48)
+                            .foregroundStyle(.primary)
+                            .frame(width: 50, height: 50)
+                            .contentShape(Circle())
                     }
-                    .buttonStyle(.glass)
-                    .buttonBorderShape(.circle)
+                    .buttonStyle(.plain)
+                    // Standard Liquid Glass: follows the Clear / Tinted choice in Settings and Reduce Transparency.
+                    .glassEffect(.regular.interactive(), in: Circle())
                     .padding(.horizontal, 18)
                     .padding(.bottom, 20)
                     .transition(.scale(scale: 0.6).combined(with: .opacity))

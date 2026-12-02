@@ -358,5 +358,30 @@ enum DraftStore {
         if let data = try? JSONEncoder().encode(draft) { UserDefaults.standard.set(data, forKey: key) }
     }
 
-    static func clear() { UserDefaults.standard.removeObject(forKey: key) }
+    static func clear() {
+        UserDefaults.standard.removeObject(forKey: key)
+        TheodoreChat.clearStored(chatKey(for: nil))
+    }
+
+    // Revisions of published posts also save as you type, one per post.
+    private static func revisionKey(_ id: UUID) -> String { "loki.revision.\(id.uuidString)" }
+
+    static func loadRevision(_ id: UUID) -> PostDraft? {
+        guard let data = UserDefaults.standard.data(forKey: revisionKey(id)) else { return nil }
+        return try? JSONDecoder().decode(PostDraft.self, from: data)
+    }
+
+    static func saveRevision(_ draft: PostDraft, for id: UUID) {
+        if let data = try? JSONEncoder().encode(draft) { UserDefaults.standard.set(data, forKey: revisionKey(id)) }
+    }
+
+    static func clearRevision(_ id: UUID) {
+        UserDefaults.standard.removeObject(forKey: revisionKey(id))
+        TheodoreChat.clearStored(chatKey(for: id))
+    }
+
+    /// Where Theodore's conversation for a draft (nil) or a revision is kept.
+    static func chatKey(for post: UUID?) -> String {
+        post.map { "loki.theodore.\($0.uuidString)" } ?? "loki.theodore.new"
+    }
 }

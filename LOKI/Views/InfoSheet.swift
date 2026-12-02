@@ -218,7 +218,6 @@ struct InfoSheet: View {
                 i("Your settings.", "Your AI screening choice and any scheduled deletion date. Only you can see these."),
                 i("What you post.", "If you post anonymously, readers never see who wrote it. Only moderators can."),
                 i("Your votes.", "Totals are public. How you voted is visible only to you. To keep ratings fair, votes count after an account is a week old, and only one account per iPhone counts. For that, Apple's DeviceCheck stores a private yes-or-no mark for this iPhone. It doesn't identify you or your phone to LOKI."),
-                i("Comments and proposed edits.", "Public, with your pen name. On your own anonymous post, your replies show as \"The author.\""),
                 i("Views.", "When you open someone's post, it counts once toward their total. Authors see only the number, never who."),
                 i("Markups.", "Notes you leave on someone's work go only to its author, who sees a code like Reviewer D0FB instead of your name. Markups others leave on your work are visible only to you."),
                 i("Ideas.", "Private notes, including ones you speak into your Apple Watch. Only the text is kept, never audio. Only you can see them."),
@@ -284,7 +283,7 @@ struct InfoSheet: View {
                 i("Authors are in charge.", "They can use a suggestion, resolve a note, or block a reviewer without learning who they are.")
             ]),
             Part(heading: "How review works", style: .numbered, items: [
-                i("A check before posting.", "The AI on your phone checks each new post, comment and edit against the Not allowed list only, never opinions. If it spots a likely problem, you get a friendly note and decide whether to edit or post. You can turn this off in your profile."),
+                i("A check before posting.", "The AI on your phone checks each new post against the Not allowed list only, never opinions. If it spots a likely problem, you get a friendly note and decide whether to edit or post. You can turn this off in your profile."),
                 i("Flags.", "Anyone can flag a post, and must pick which guideline it breaks."),
                 i("Three flags.", "At 3 flags, the post is hidden until a moderator looks at it. With fewer, it stays up."),
                 i("Review.", "A moderator checks it against these guidelines only, not their own views."),
@@ -301,7 +300,7 @@ struct InfoSheet: View {
                  ],
                  outro: "Threats, doxxing and sustained harassment can go straight to a pause or removal, to protect the person targeted. Notes fade after six months in good standing."),
             Part(heading: "What you're paying for", style: .paragraphs, items: [
-                p("Your purchase covers the app. Posting, voting, commenting and the rest of community life are a privilege, not part of the purchase. That privilege can be paused or removed if these guidelines are broken. We're forgiving, and we aim for the widest possible free speech in a respectful community.")
+                p("Your purchase covers the app. Posting, voting, marking up and the rest of community life are a privilege, not part of the purchase. That privilege can be paused or removed if these guidelines are broken. We're forgiving, and we aim for the widest possible free speech in a respectful community.")
             ]),
             Part(heading: "Moderators", style: .paragraphs, items: [
                 p("Moderators follow these same guidelines. When someone else is available, they don't review arguments they wrote or voted on, and they can be asked to explain any decision.")
@@ -341,8 +340,8 @@ struct InfoSheet: View {
             Part(heading: "What the labels mean", items: Badge.tips.keys.sorted().map { i($0 + ".", Badge.tips[$0] ?? "") }),
             Part(heading: "This build", items: [
                 i("Alpha 1.", "For testing only."),
-                i("Ready now:", "sign-in, profiles, the library, writing, voting and verification tiers, proposed edits with talk, discussion, counterarguments, Used in court, private messages, notifications, Argument of the day, Ideas from your Apple Watch, flags, blocking, moderation, Theodore, Zelda and the conduct check."),
-                i("Coming next:", "accessibility settings, export, and polish.")
+                i("Ready now:", "writing with Theodore, private markups, ratings with verification tiers, Zelda's citation checks, Used in court, Argument of the day, Ideas from Apple Watch and Siri, notifications, connectors for Claude, ChatGPT and Gemini, and accessibility settings."),
+                i("Coming next:", "Sign in with Apple, a shareable web page for each argument, and the App Store launch.")
             ]),
             Part(heading: "Not legal advice", style: .paragraphs, items: [
                 p("Nothing in LOKI is legal advice. A \"sound\" vote means the community found an argument persuasive, not that a court will.")

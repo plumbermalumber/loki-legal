@@ -158,9 +158,7 @@ struct ProfileView: View {
     private var notificationsCard: some View {
         Card {
             SectionLabel(text: "Notifications")
-            notifyToggle("Proposed edits", "When someone proposes an edit, or yours is accepted or declined", .edits, model.settings.notifyEdits)
-            notifyToggle("Comments", "Comments, counterarguments, \"seen by the author\", and court reports on your posts", .comments, model.settings.notifyComments)
-            notifyToggle("Messages", "Chat requests and new messages (the message itself never shows on your lock screen)", .messages, model.settings.notifyMessages)
+            notifyToggle("Markups and your posts", "When someone marks up your work, uses your suggestion, or reports your post was used in court", .comments, model.settings.notifyComments)
             notifyToggle("Argument of the day", "A reminder each morning at 9", .daily, model.settings.notifyDaily)
             Text("Notifications also appear in your Inbox (the bell). You can turn them all off in iPhone Settings, Notifications, LOKI.")
                 .font(LokiFont.ui(12, relativeTo: .caption))
@@ -203,7 +201,7 @@ struct ProfileView: View {
         Card {
             SectionLabel(text: "Blocked")
             if library.blocks.isEmpty {
-                Text("You haven't blocked anyone. Blocking hides someone's posts, comments and edits from you, and they aren't told.")
+                Text("You haven't blocked anyone. Blocking hides someone's posts and markups from you, and they aren't told.")
                     .font(LokiFont.ui(14))
                     .foregroundStyle(Color.lokiMuted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -264,7 +262,7 @@ struct ProfileView: View {
                 .tint(Color.lokiAccent)
                 .disabled(leaving)
             } else {
-                Text("Deleting removes your profile, posts, votes and comments. It can't be undone.")
+                Text("Deleting removes your profile, posts, votes, markups and ideas. It can't be undone.")
                     .font(LokiFont.serif(16))
                     .foregroundStyle(Color.lokiInk)
                     .fixedSize(horizontal: false, vertical: true)

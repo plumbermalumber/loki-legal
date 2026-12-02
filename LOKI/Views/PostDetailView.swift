@@ -33,7 +33,7 @@ struct PostDetailView: View {
                         if post.unpublished {
                             HStack(alignment: .top, spacing: 10) {
                                 Image(systemName: "eye.slash").foregroundStyle(Color.lokiMuted).accessibilityHidden(true)
-                                Text("Unpublished. Only you can see this. Its votes, comments and edits are saved and come back when you republish.")
+                                Text("Unpublished. Only you can see this. Its votes and markups are saved and come back when you republish.")
                                     .font(LokiFont.ui(13, relativeTo: .footnote))
                                     .foregroundStyle(Color.lokiInk)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -287,7 +287,7 @@ struct PostDetailView: View {
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("It leaves the library and only you can see it while you work. Its votes, comments and edits are kept and come back when you republish. To stay live while you work, use Work in progress instead.")
+                Text("It leaves the library and only you can see it while you work. Its votes and markups are kept and come back when you republish. To stay live while you work, use Work in progress instead.")
             }
             Toggle(isOn: Binding(
                 get: { post.inProgress },

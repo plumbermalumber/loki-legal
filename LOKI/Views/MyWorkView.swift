@@ -11,10 +11,10 @@ struct MyWorkView: View {
     private var soundVotes: Int { library.mine.reduce(0) { $0 + $1.soundCount } }
     private var views: Int { library.mine.reduce(0) { $0 + ($1.viewCount ?? 0) } }
 
-    /// Posts with edits waiting for a decision come first.
+    /// Posts with new markups come first.
     private var myPosts: [Post] {
         library.mine.sorted { a, b in
-            (a.openEditCount > 0 ? 0 : 1, b.createdAt) < (b.openEditCount > 0 ? 0 : 1, a.createdAt)
+            ((a.openMarkupCount ?? 0) > 0 ? 0 : 1, b.createdAt) < ((b.openMarkupCount ?? 0) > 0 ? 0 : 1, a.createdAt)
         }
     }
 
@@ -35,16 +35,17 @@ struct MyWorkView: View {
 
             IdeasSection(onStartDraft: onStartDraft)
 
-            if !library.pendingEdits.isEmpty {
+            let marked = library.mine.filter { ($0.openMarkupCount ?? 0) > 0 }
+            if !marked.isEmpty {
                 Card {
-                    SectionLabel(text: "Edits waiting for you · \(library.pendingEdits.count)")
-                    ForEach(library.pendingEdits) { edit in
-                        NavigationLink(value: edit.postID) {
+                    SectionLabel(text: "New markups for you")
+                    ForEach(marked) { post in
+                        NavigationLink(value: post.id) {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text("\(edit.displayName) proposed an edit")
+                                    Text("\(post.openMarkupCount ?? 0) new markup\((post.openMarkupCount ?? 0) == 1 ? "" : "s")")
                                         .font(LokiFont.uiBold(14)).foregroundStyle(Color.lokiInk)
-                                    Text(edit.postTitle)
+                                    Text(post.title)
                                         .font(LokiFont.serif(15)).foregroundStyle(Color.lokiInk.opacity(0.85))
                                         .lineLimit(2).multilineTextAlignment(.leading)
                                 }
@@ -55,7 +56,7 @@ struct MyWorkView: View {
                         }
                         .buttonStyle(.plain)
                     }
-                    Text("Open the post, then Proposed edits, to accept or decline.")
+                    Text("Open the post, then Open the marked-up copy.")
                         .font(LokiFont.ui(12, relativeTo: .caption))
                         .foregroundStyle(Color.lokiMuted)
                 }
@@ -75,7 +76,7 @@ struct MyWorkView: View {
             } else if library.mine.isEmpty {
                 Card {
                     SectionLabel(text: "Nothing posted yet")
-                    Text("Your arguments and bills will gather here, along with the edits others propose to them.")
+                    Text("Your arguments and bills will gather here, along with the markups others leave on them.")
                         .font(LokiFont.serif(17))
                         .foregroundStyle(Color.lokiInk)
                         .fixedSize(horizontal: false, vertical: true)

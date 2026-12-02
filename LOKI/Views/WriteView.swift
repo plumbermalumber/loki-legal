@@ -21,7 +21,8 @@ struct WriteView: View {
     init(editing: Post? = nil, onDone: @escaping (UUID) -> Void) {
         self.editing = editing
         self.onDone = onDone
-        _draft = State(initialValue: editing.map { PostDraft(from: $0) } ?? DraftStore.load())
+        // Unsaved revisions come back exactly as you left them.
+        _draft = State(initialValue: editing.map { DraftStore.loadRevision($0.id) ?? PostDraft(from: $0) } ?? DraftStore.load())
     }
 
     private var bill: Bool { draft.kind == .bill }
@@ -38,7 +39,7 @@ struct WriteView: View {
             if editing == nil { intro }
             aiChoice
             if draft.aiAssisted == true {
-                TheodorePanel(draft: $draft)
+                TheodorePanel(draft: $draft, storageKey: DraftStore.chatKey(for: editing?.id))
             }
             field(bill ? "Short title" : "Title",
                   text: $draft.title,
@@ -90,7 +91,8 @@ struct WriteView: View {
             submitArea
         }
         .onChange(of: draft) { _, new in
-            if editing == nil { DraftStore.save(new) }
+            // Always saving, so nothing is lost.
+            if let editing { DraftStore.saveRevision(new, for: editing.id) } else { DraftStore.save(new) }
         }
         .sheet(isPresented: $showGuidelines) { InfoSheet(page: .guidelines) }
     }
@@ -406,6 +408,7 @@ struct WriteView: View {
             do {
                 if let editing {
                     try await library.update(editing.id, with: draft)
+                    DraftStore.clearRevision(editing.id)
                     onDone(editing.id)
                 } else {
                     let id = try await library.publish(draft)

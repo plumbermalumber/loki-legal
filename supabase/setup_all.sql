@@ -131,7 +131,6 @@ select cron.unschedule('loki-purge-due-accounts')
   where exists (select 1 from cron.job where jobname = 'loki-purge-due-accounts');
 select cron.schedule('loki-purge-due-accounts', '17 4 * * *', 'select public.purge_due_accounts()');
 
-
 -- ================================================================
 -- 0002_posts_votes.sql
 -- ================================================================
@@ -281,7 +280,6 @@ where not p.hidden or p.author_id = auth.uid();
 
 revoke all on public.library from anon, authenticated;
 grant select on public.library to anon, authenticated;
-
 
 -- ================================================================
 -- 0003_community.sql
@@ -826,7 +824,6 @@ revoke all on public.library, public.post_comments, public.post_edits, public.po
 grant select on public.library, public.post_comments, public.post_edits, public.post_history to anon, authenticated;
 grant select on public.review_queue to authenticated;
 
-
 -- ================================================================
 -- 0004_views_progress.sql
 -- ================================================================
@@ -908,7 +905,6 @@ where (not p.hidden or p.author_id = auth.uid() or public.is_moderator())
 
 revoke all on public.library from anon, authenticated;
 grant select on public.library to anon, authenticated;
-
 
 -- ================================================================
 -- 0005_engagement.sql
@@ -1720,7 +1716,6 @@ grant select on public.library, public.post_comments, public.post_edits, public.
   to anon, authenticated;
 grant select on public.review_queue, public.my_chats, public.chat_feed, public.feedback_inbox to authenticated;
 
-
 -- ================================================================
 -- 0006_connectors.sql
 -- ================================================================
@@ -1799,7 +1794,6 @@ begin
   return uid;
 end; $$;
 revoke all on function public.connector_user(text) from public, anon, authenticated;
-
 
 -- ================================================================
 -- 0007_markups.sql
@@ -2048,7 +2042,6 @@ where public.can_see_post(p.author_id, p.hidden, p.unpublished)
 revoke all on public.library from anon, authenticated;
 grant select on public.library to anon, authenticated;
 
-
 -- ================================================================
 -- 0008_not_sure.sql
 -- ================================================================
@@ -2056,7 +2049,6 @@ grant select on public.library to anon, authenticated;
 alter table public.posts drop constraint if exists posts_jurisdiction_level_check;
 alter table public.posts add constraint posts_jurisdiction_level_check
   check (jurisdiction_level in ('Federal','State','Local','Tribal','Multiple','Not sure'));
-
 
 -- ================================================================
 -- 0009_vote_integrity.sql
@@ -2281,3 +2273,23 @@ where public.is_moderator();
 revoke all on public.library, public.review_queue from anon, authenticated;
 grant select on public.library to anon, authenticated;
 grant select on public.review_queue to authenticated;
+
+-- ================================================================
+-- 0010_polish.sql
+-- ================================================================
+-- LOKI Alpha 1: Argument of the day waits until there are at least 5 posts to choose from.
+-- Safe to re-run.
+create or replace function public.argument_of_the_day() returns uuid
+language sql stable security definer set search_path = '' as $$
+  with eligible as (
+    select p.id, (select count(*) from public.votes v where v.post_id = p.id and v.sound) as sound
+    from public.posts p
+    where not p.hidden and not p.unpublished and not p.in_progress
+  )
+  select id from (select * from eligible order by sound desc limit 30) top
+  where (select count(*) from eligible) >= 5
+  order by md5(top.id::text || (now() at time zone 'America/New_York')::date::text)
+  limit 1
+$$;
+revoke all on function public.argument_of_the_day() from public;
+grant execute on function public.argument_of_the_day() to anon, authenticated;

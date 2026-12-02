@@ -67,6 +67,12 @@ enum Theodore {
         if text.contains("rateLimited") || text.contains("concurrentRequests") {
             return "Theodore is busy. Try again in a moment."
         }
+        if text.contains("decodingFailure") {
+            return "Theodore lost his place partway through. Try again, or ask for something shorter."
+        }
+        if text.contains("assetsUnavailable") {
+            return "Apple Intelligence is still getting ready on this iPhone. Try again in a little while."
+        }
         return "Theodore couldn't finish that. Try again."
     }
 
@@ -82,7 +88,7 @@ enum Theodore {
         Your answers are read on an Apple Watch: under 70 words, plain sentences, no lists or headings.
         """)
         let prompt = (history.isEmpty ? "" : "Conversation so far:\n\(String(history.suffix(2500)))\n\n") + "Question: \(question)"
-        return try await session.respond(to: prompt).content
+        return try await session.respond(to: prompt, options: GenerationOptions(temperature: 0.7, maximumResponseTokens: 160)).content
     }
 
     // MARK: Explain it simply
@@ -100,8 +106,11 @@ enum Theodore {
         Thesis: \(thesis)
         Text: \(String(body.prefix(inputLimit)))
         """
-        return try await session.respond(to: prompt).content
+        return try await session.respond(to: prompt, options: GenerationOptions(temperature: 0.3, maximumResponseTokens: 220)).content
     }
+
+    /// Checks should give the same answer for the same text: no randomness, short output.
+    static let checkOptions = GenerationOptions(sampling: .greedy, maximumResponseTokens: 120)
 
     // MARK: Conduct screening
 
@@ -131,7 +140,7 @@ enum Theodore {
         >>>
         """
         do {
-            let result = try await session.respond(to: prompt, generating: ScreenResult.self).content
+            let result = try await session.respond(to: prompt, generating: ScreenResult.self, options: checkOptions).content
             guard result.breaksRule,
                   let match = FlagReason.all.first(where: { $0.name.lowercased() == result.rule.lowercased() })
             else { return nil }
@@ -170,7 +179,7 @@ extension Theodore {
         """)
         do {
             let result = try await session.respond(to: "Does this note clearly break one of the rules?\n<<<\n\(String(text.prefix(inputLimit)))\n>>>",
-                                                   generating: ScreenResult.self).content
+                                                   generating: ScreenResult.self, options: checkOptions).content
             guard result.breaksRule,
                   let match = markupRules.first(where: { $0.name.lowercased() == result.rule.lowercased() }) else { return nil }
             let fix = result.fix.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -187,7 +196,7 @@ extension Theodore {
 struct TheodoreDraft {
     @Guide(description: "A clear, specific title, under 120 characters")
     var title: String
-    @Guide(description: "The core claim in one or two sentences. For a bill, the one subject it addresses, in one sentence.")
+    @Guide(description: "The core claim in one or two sentences. For a bill, what it does, in one sentence.")
     var thesis: String
     @Guide(description: "The full text of the argument or bill, in plain paragraphs")
     var body: String
@@ -203,27 +212,133 @@ struct ScreenResult {
     var fix: String
 }
 
+@Generable
+struct Weakness {
+    @Guide(description: "The weak point in one sentence, naming the specific claim it's about")
+    var point: String
+    @Guide(description: "Why a judge, legislator or opposing lawyer would attack it, in one or two sentences")
+    var why: String
+    @Guide(description: "A concrete way to fix or shore it up, in one or two sentences")
+    var fix: String
+}
+
+@Generable
+struct StressTest {
+    @Guide(description: "The three to five most serious weaknesses, most serious first")
+    var weaknesses: [Weakness]
+}
+
+@Generable
+struct Counterargument {
+    @Guide(description: "The strongest objection, stated the way its best advocate would")
+    var objection: String
+    @Guide(description: "What makes that objection persuasive")
+    var strength: String
+    @Guide(description: "How the author should answer it")
+    var answer: String
+}
+
+@Generable
+struct SubjectCheck {
+    @Guide(description: "true only if the bill addresses a single subject")
+    var singleSubject: Bool
+    @Guide(description: "Each distinct subject the bill touches, a few words each")
+    var subjects: [String]
+    @Guide(description: "One or two sentences of advice")
+    var advice: String
+}
+
+@Generable
+struct FormFill {
+    @Guide(description: "argument or bill")
+    var kind: String
+    @Guide(description: "A clear, specific title, under 120 characters")
+    var title: String
+    @Guide(description: "The closest category, copied exactly from the list in the request")
+    var category: String
+    @Guide(description: "Where the law comes from: Federal, State, Local, Tribal, Multiple, or Not sure")
+    var level: String
+    @Guide(description: "For State or Local laws, the state's full name; otherwise empty")
+    var state: String
+    @Guide(description: "For Local laws, the city or county; otherwise empty")
+    var city: String
+    @Guide(description: "Statute, Regulation, Ordinance, Constitutional provision, Court precedent or doctrine, Agency policy or practice, Court rule, Other, or Not sure")
+    var lawType: String
+    @Guide(description: "The law's name or citation only if the member gave it; otherwise empty. Never invent one.")
+    var lawName: String
+    @Guide(description: "The thesis in one or two sentences; for a bill, what it does in one sentence")
+    var thesis: String
+    @Guide(description: "The full text, under 500 words, with [citation needed] where a source belongs")
+    var body: String
+}
+
 // MARK: Writing together
 
-/// A conversation with Theodore while writing. Lives only in memory on this iPhone.
+/// A conversation with Theodore while writing. Saved on this iPhone so nothing is lost,
+/// and cleared when the draft is published or cleared.
 @MainActor
 @Observable
 final class TheodoreChat {
-    struct Message: Identifiable, Equatable {
-        let id = UUID()
+    struct Message: Identifiable, Equatable, Codable {
+        var id = UUID()
         let fromTheodore: Bool
         let text: String
     }
 
-    var messages: [Message] = []
+    static let welcome = """
+    Hi, I'm Theodore. Tell me what you want to argue, or what your bill should do: the law involved, \
+    where it applies, and anything you already know. When you're ready, tap Fill out my form and I'll \
+    put it all into your draft (title, category, jurisdiction, thesis and text) for you to review. \
+    Everything stays on this iPhone.
+    """
+
+    var messages: [Message] = [] { didSet { save() } }
     var busy = false
     var error: String?
-    @ObservationIgnored private var session = LanguageModelSession(instructions: Theodore.writingInstructions)
+    /// True when there's conversation that hasn't been put into the form yet.
+    var unfilled = false { didSet { save() } }
+
+    @ObservationIgnored private let storageKey: String
+    @ObservationIgnored private var warm: LanguageModelSession?
+
+    init(storageKey: String) {
+        self.storageKey = storageKey
+        if let data = UserDefaults.standard.data(forKey: storageKey),
+           let saved = try? JSONDecoder().decode(Saved.self, from: data) {
+            messages = saved.messages
+            unfilled = saved.unfilled
+        }
+    }
+
+    var hasTalked: Bool { messages.contains { !$0.fromTheodore } }
+
+    private struct Saved: Codable { let messages: [Message]; let unfilled: Bool }
+
+    private func save() {
+        let saved = Saved(messages: Array(messages.suffix(60)), unfilled: unfilled)
+        UserDefaults.standard.set(try? JSONEncoder().encode(saved), forKey: storageKey)
+    }
+
+    nonisolated static func clearStored(_ key: String) { UserDefaults.standard.removeObject(forKey: key) }
 
     func reset() {
         messages = []
         error = nil
-        session = LanguageModelSession(instructions: Theodore.writingInstructions)
+        unfilled = false
+    }
+
+    /// Loads the model ahead of time so the first answer comes faster.
+    func prewarm() {
+        guard Theodore.isReady, warm == nil else { return }
+        let s = LanguageModelSession(instructions: Theodore.writingInstructions)
+        s.prewarm()
+        warm = s
+    }
+
+    /// Each task gets a fresh session, so earlier answers don't get repeated back.
+    private func freshSession() -> LanguageModelSession {
+        defer { warm = nil }
+        return warm ?? LanguageModelSession(instructions: Theodore.writingInstructions)
     }
 
     /// Context Theodore needs about the draft so far.
@@ -234,62 +349,158 @@ final class TheodoreChat {
         if !d.category.isEmpty { lines.append("Category: \(d.category)") }
         if !d.level.isEmpty { lines.append("Jurisdiction: \([d.level, d.place].filter { !$0.isEmpty }.joined(separator: ", "))") }
         if !d.lawName.isEmpty { lines.append("\(d.kind == .bill ? "Law it amends" : "Law challenged"): \(d.lawName)") }
-        if !d.thesis.isEmpty { lines.append("\(d.kind == .bill ? "One subject" : "Thesis"): \(d.thesis)") }
+        if !d.thesis.isEmpty { lines.append("\(d.kind == .bill ? "What it does" : "Thesis"): \(d.thesis)") }
         if !d.body.isEmpty { lines.append("Text so far:\n\(String(d.body.prefix(Theodore.inputLimit)))") }
         return lines.joined(separator: "\n")
     }
 
-    /// A question or request answered in the chat.
-    func ask(_ request: String, about draft: PostDraft) async {
-        let trimmed = request.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, !busy else { return }
-        messages.append(Message(fromTheodore: false, text: trimmed))
+    private func recentTalk(_ count: Int = 6) -> String {
+        messages.suffix(count)
+            .map { ($0.fromTheodore ? "Theodore: " : "Member: ") + String($0.text.prefix(700)) }
+            .joined(separator: "\n")
+    }
+
+    private func say(_ text: String) { messages.append(Message(fromTheodore: true, text: text)) }
+
+    /// Runs one task with a retry: if the first try fails (other than a refusal), it tries
+    /// again with less context.
+    private func attempt<T>(_ user: String?, _ work: @escaping (LanguageModelSession, Bool) async throws -> T) async -> T? {
+        guard !busy else { return nil }
+        if let user { messages.append(Message(fromTheodore: false, text: user)) }
         busy = true
         error = nil
         defer { busy = false }
-        let prompt = "\(Self.describe(draft))\n\nRequest: \(trimmed)\n\nAnswer briefly."
         do {
-            let reply = try await respondRecovering(prompt)
-            messages.append(Message(fromTheodore: true, text: reply))
+            return try await work(freshSession(), false)
         } catch {
-            self.error = Theodore.friendly(error)
+            if String(describing: error).contains("guardrailViolation") {
+                self.error = Theodore.friendly(error)
+                return nil
+            }
+            do {
+                return try await work(LanguageModelSession(instructions: Theodore.writingInstructions), true)
+            } catch {
+                self.error = Theodore.friendly(error)
+                return nil
+            }
         }
     }
+
+    private static let chatOptions = GenerationOptions(temperature: 0.8, maximumResponseTokens: 450)
+    private static let writeOptions = GenerationOptions(temperature: 0.6, maximumResponseTokens: 1100)
+
+    // MARK: Conversation
+
+    func ask(_ request: String, about draft: PostDraft) async {
+        let trimmed = request.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        let history = recentTalk()
+        let reply = await attempt(trimmed) { session, short in
+            let prompt = """
+            \(Self.describe(draft))
+
+            \(short ? "" : "Conversation so far:\n\(history)\n")
+            The member now says: \(trimmed)
+
+            Reply to exactly what they just said, specific to their words. Don't repeat earlier answers. \
+            If they're describing an argument or bill, ask about anything missing (the law involved, where it \
+            applies, the main reasons) in one short question.
+            """
+            return try await session.respond(to: prompt, options: Self.chatOptions).content
+        }
+        if let reply {
+            say(reply)
+            unfilled = true
+        }
+    }
+
+    func stressTest(_ draft: PostDraft) async {
+        guard let result = await attempt("Stress-test it.", { session, _ in
+            try await session.respond(to: """
+                \(Self.describe(draft))
+
+                Stress-test this as a skeptical judge, legislator and opposing lawyer would. Find the most \
+                serious weaknesses in its reasoning, evidence, legal basis and wording. Be specific to this text, \
+                not generic. If there's little text yet, test the thesis and the conversation so far:
+                \(self.recentTalk(4))
+                """, generating: StressTest.self, options: Self.writeOptions).content
+        }) else { return }
+        let lines = result.weaknesses.prefix(5).enumerated().map { i, w in
+            "\(i + 1). \(w.point)\nWhy it's vulnerable: \(w.why)\nFix: \(w.fix)"
+        }
+        say(lines.isEmpty ? "I couldn't find clear weaknesses. Add more text and try again." : "Here's where it's weakest:\n\n" + lines.joined(separator: "\n\n"))
+    }
+
+    func counterargument(_ draft: PostDraft) async {
+        guard let c = await attempt("What's the strongest counterargument?", { session, _ in
+            try await session.respond(to: """
+                \(Self.describe(draft))
+
+                Give the single strongest counterargument, stated as its best advocate would, then how the \
+                author should answer it. Be specific to this text.
+                """, generating: Counterargument.self, options: Self.writeOptions).content
+        }) else { return }
+        say("The strongest case against:\n\(c.objection)\n\nWhy it lands: \(c.strength)\n\nHow to answer it: \(c.answer)")
+    }
+
+    func checkSubject(_ draft: PostDraft) async {
+        guard let c = await attempt("Is it one subject?", { session, _ in
+            try await session.respond(to: """
+                \(Self.describe(draft))
+
+                Does this bill address only one subject? List each distinct subject it touches.
+                """, generating: SubjectCheck.self, options: Self.writeOptions).content
+        }) else { return }
+        let list = c.subjects.map { "• \($0)" }.joined(separator: "\n")
+        say((c.singleSubject ? "Yes, that's one subject." : "That looks like more than one subject:") + (list.isEmpty ? "" : "\n\(list)") + "\n\n\(c.advice)")
+    }
+
+    // MARK: Writing into the draft
 
     /// Writes or rewrites the draft's title, thesis and text.
     func write(_ request: String, from draft: PostDraft) async -> TheodoreDraft? {
-        guard !busy else { return nil }
-        messages.append(Message(fromTheodore: false, text: request))
-        busy = true
-        error = nil
-        defer { busy = false }
-        let shape = draft.kind == .bill
-            ? "Write it as a bill: a short title section, findings, definitions if needed, the operative provisions, and an effective date. One subject only."
-            : "Write it as an argument: thesis first, then reasons with [citation needed] where sources belong, the strongest objection, and an answer to it."
-        let prompt = "\(Self.describe(draft))\n\nRequest: \(request)\n\n\(shape) Keep the text under 600 words."
-        do {
-            let result = try await session.respond(to: prompt, generating: TheodoreDraft.self).content
-            messages.append(Message(fromTheodore: true, text: "I wrote that into your draft. Read it closely and make it yours; you can undo it."))
-            return result
-        } catch {
-            self.error = Theodore.friendly(error)
-            if String(describing: error).contains("exceededContextWindowSize") { resetSessionKeepingMessages() }
-            return nil
+        let history = recentTalk()
+        let result = await attempt(request) { session, short in
+            let shape = draft.kind == .bill
+                ? "Write it as a bill: a short title section, findings, definitions if needed, the operative provisions, and an effective date. One subject only."
+                : "Write it as an argument: thesis first, then reasons with [citation needed] where sources belong, the strongest objection, and an answer to it."
+            return try await session.respond(to: """
+                \(Self.describe(draft))
+
+                \(short ? "" : "Conversation so far:\n\(history)\n")
+                Request: \(request)
+
+                \(shape) Keep the text under \(short ? 300 : 500) words.
+                """, generating: TheodoreDraft.self, options: Self.writeOptions).content
         }
+        if result != nil {
+            say("I wrote that into your draft. Read it closely and make it yours; you can undo it.")
+            unfilled = false
+        }
+        return result
     }
 
-    private func respondRecovering(_ prompt: String) async throws -> String {
-        do {
-            return try await session.respond(to: prompt).content
-        } catch {
-            // The model's memory filled up: start a fresh session and try once more.
-            guard String(describing: error).contains("exceededContextWindowSize") else { throw error }
-            resetSessionKeepingMessages()
-            return try await session.respond(to: prompt).content
-        }
-    }
+    /// Turns the conversation into a filled-out form: kind, title, category, jurisdiction,
+    /// law, thesis and text.
+    func fillForm(from draft: PostDraft) async -> FormFill? {
+        let history = recentTalk(10)
+        let categories = Legal.groups.flatMap { $0.categories }.joined(separator: "; ")
+        let result = await attempt(nil) { session, short in
+            try await session.respond(to: """
+                Fill out the posting form for this member, from what they told you and their draft so far.
 
-    private func resetSessionKeepingMessages() {
-        session = LanguageModelSession(instructions: Theodore.writingInstructions)
+                Draft so far:
+                \(Self.describe(draft))
+
+                \(short ? "" : "Conversation:\n\(history)\n")
+                Category must be copied exactly from this list: \(categories)
+                Use "Not sure" for anything the member didn't say. Never invent a law, case or citation.
+                """, generating: FormFill.self, options: Self.writeOptions).content
+        }
+        if result != nil {
+            say("I filled out your form. Review every field before you publish; you can undo it.")
+            unfilled = false
+        }
+        return result
     }
 }

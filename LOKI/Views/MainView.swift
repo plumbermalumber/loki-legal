@@ -233,16 +233,17 @@ struct MainView: View {
         } label: {
             // A snug pill around the word; the tap area stays a comfortable 44 points tall.
             Text(p.title.uppercased())
-                .font(LokiFont.uiBold(14, relativeTo: .subheadline))
+                .font(LokiFont.uiBold(selected ? 15 : 14, relativeTo: .subheadline))
                 .tracking(1.6)
-                .foregroundStyle(selected ? Color.lokiInk : Color.lokiMuted)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 7)
+                .foregroundStyle(selected ? Color.lokiAccent : Color.lokiMuted)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
                 .background {
                     if selected {
                         Capsule()
                             .fill(.clear)
-                            .glassEffect(.regular.interactive(), in: Capsule())
+                            // A light Federal-blue tint keeps the word readable on either glass style.
+                            .glassEffect(.regular.tint(Color.lokiAccent.opacity(0.16)).interactive(), in: Capsule())
                             .matchedGeometryEffect(id: "pill", in: pill)
                     }
                 }
