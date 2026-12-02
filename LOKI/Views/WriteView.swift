@@ -16,6 +16,7 @@ struct WriteView: View {
     @State private var error: String?
     @State private var showGuidelines = false
     @State private var confirmClear = false
+    @State private var confirmFresh = false
 
     init(editing: Post? = nil, onDone: @escaping (UUID) -> Void) {
         self.editing = editing
@@ -116,17 +117,58 @@ struct WriteView: View {
     private var aiChoice: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Did AI help write this?").font(LokiFont.uiBold(14)).foregroundStyle(Color.lokiInk)
-            Picker("Did AI help write this?", selection: $draft.aiAssisted) {
-                Text("✦ AI-assisted").tag(Optional(true))
-                Text("✍ Written without AI").tag(Optional(false))
+            GlassEffectContainer(spacing: 8) {
+                HStack(spacing: 8) {
+                    aiOption("✦ AI-assisted", value: true)
+                    aiOption("✍ Written without AI", value: false)
+                }
             }
-            .pickerStyle(.segmented)
-            .disabled(aiLocked)
-            Text(aiExplanation)
-                .font(LokiFont.ui(13, relativeTo: .footnote))
-                .foregroundStyle(Color.lokiMuted)
-                .fixedSize(horizontal: false, vertical: true)
+            if aiLocked {
+                Label(aiExplanation, systemImage: "lock.fill")
+                    .font(LokiFont.ui(13, relativeTo: .footnote))
+                    .foregroundStyle(Color.lokiMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                if editing == nil && draft.theodoreUsed {
+                    Button("Start fresh without AI") { confirmFresh = true }
+                        .font(LokiFont.uiBold(14))
+                        .confirmationDialog("Start a new draft without AI?", isPresented: $confirmFresh, titleVisibility: .visible) {
+                            Button("Clear this draft", role: .destructive) {
+                                draft = PostDraft()
+                                draft.aiAssisted = false
+                                DraftStore.clear()
+                            }
+                            Button("Cancel", role: .cancel) {}
+                        } message: {
+                            Text("This draft had AI help, so it can't be relabeled. Clearing it lets you write one on your own.")
+                        }
+                }
+            } else {
+                Text(aiExplanation)
+                    .font(LokiFont.ui(13, relativeTo: .footnote))
+                    .foregroundStyle(Color.lokiMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
+    }
+
+    private func aiOption(_ title: String, value: Bool) -> some View {
+        let selected = draft.aiAssisted == value
+        return Button {
+            withAnimation(.smooth(duration: 0.25)) { draft.aiAssisted = value }
+        } label: {
+            Text(title)
+                .font(LokiFont.uiBold(14))
+                .foregroundStyle(selected ? Color.lokiInk : Color.lokiMuted)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .glassEffect(selected ? .regular.tint(Color.lokiBrass.opacity(0.35)).interactive() : .regular.interactive(), in: Capsule())
+        .opacity(aiLocked && !selected ? 0.45 : 1)
+        .disabled(aiLocked)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private var aiExplanation: String {
@@ -134,7 +176,7 @@ struct WriteView: View {
         if aiLocked { return "AI-assisted posts keep their label." }
         switch draft.aiAssisted {
         case .some(true):
-            return "Labeled AI-assisted. Choose this if any AI helped, such as ChatGPT or Claude. Theodore, LOKI's own helper, arrives in a later update."
+            return "Labeled AI-assisted. Choose this if any AI helped, including Theodore, ChatGPT or Claude."
         case .some(false):
             return "Labeled Written without AI. It's your own statement; LOKI can't verify it."
         case .none:
