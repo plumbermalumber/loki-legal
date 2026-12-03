@@ -79,8 +79,7 @@ struct LokiField: View {
             .padding(.horizontal, 12)
             .padding(.vertical, 11)
             .frame(minHeight: 44)
-            .background(Color.lokiBackground.opacity(0.6), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).stroke(Color.lokiLine, lineWidth: 1))
+            .lokiGlass(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 }
 

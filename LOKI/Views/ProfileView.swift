@@ -18,7 +18,7 @@ struct ProfileView: View {
     enum Page: String, Hashable, CaseIterable {
         case edit = "Edit profile"
         case notifications = "Notifications"
-        case appearance = "Appearance"
+        case appearance = "Liquid Glass"
         case accessibility = "Accessibility"
         case privacy = "Privacy and safety"
         case theodore = "Theodore's brain"
@@ -42,7 +42,7 @@ struct ProfileView: View {
             switch self {
             case .edit: "Name, role, bio and interests"
             case .notifications: "What you hear about, and when"
-            case .appearance: "Liquid Glass: Paper, Glass or Living glass"
+            case .appearance: "Matches your iPhone's Clear or Tinted setting"
             case .accessibility: "Text size, readable font, contrast, motion"
             case .privacy: "AI check, Private mode, blocked people"
             case .theodore: "Apple's model, or LOKI's larger private one"

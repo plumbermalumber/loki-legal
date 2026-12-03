@@ -87,8 +87,7 @@ struct FlowChips: View {
                         .padding(.vertical, 8)
                         .frame(minHeight: 36)
                         .foregroundStyle(on ? Color.lokiAccentInk : Color.lokiInk)
-                        .background(on ? Color.lokiAccent : Color.lokiSurface, in: Capsule())
-                        .overlay(Capsule().stroke(on ? Color.clear : Color.lokiLine, lineWidth: 1))
+                        .lokiChip(selected: on)
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(on ? .isSelected : [])

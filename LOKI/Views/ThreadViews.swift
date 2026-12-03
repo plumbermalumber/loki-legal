@@ -44,8 +44,7 @@ struct Fold<Content: View>: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.lokiSurface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.lokiLine, lineWidth: 1))
+        .lokiSurface()
     }
 }
 
@@ -177,8 +176,7 @@ struct FlagSheet: View {
                             }
                         }
                         .padding(.horizontal, 14)
-                        .background(Color.lokiSurface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.lokiLine, lineWidth: 1))
+                        .lokiSurface()
                         LokiField(label: "Anything a moderator should know? (optional)", text: $note,
                                   prompt: "Context helps", axis: .vertical, lines: 2...5)
                         ErrorLine(text: error)

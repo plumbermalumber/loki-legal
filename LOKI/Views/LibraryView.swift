@@ -107,8 +107,7 @@ struct LibraryView: View {
         }
         .padding(.horizontal, 12)
         .frame(minHeight: 44)
-        .background(Color.lokiSurface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.lokiLine, lineWidth: 1))
+        .lokiGlass(Capsule())
     }
 
     private var groupChips: some View {
@@ -137,8 +136,7 @@ struct LibraryView: View {
                 .padding(.horizontal, 14)
                 .frame(minHeight: 36)
                 .foregroundStyle(selected ? Color.lokiAccentInk : Color.lokiInk)
-                .background(selected ? Color.lokiAccent : Color.lokiSurface, in: Capsule())
-                .overlay(Capsule().stroke(selected ? Color.clear : Color.lokiLine, lineWidth: 1))
+                .lokiChip(selected: selected)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -210,8 +208,7 @@ private struct RefinedShelf: View {
             }
         }
         .padding(16)
-        .background(Color.lokiSurface.opacity(0.7), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.lokiBrass.opacity(0.45), lineWidth: 1))
+        .lokiSurface(rim: Color.lokiBrass)
     }
 }
 

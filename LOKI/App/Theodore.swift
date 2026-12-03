@@ -156,7 +156,7 @@ enum Theodore {
         >>>
         """
         do {
-            let result = try await offMain { try await session.respond(to: prompt, generating: ScreenResult.self, options: checkOptions).content }
+            let result = try await offMain { try await Theodore.structured(session, prompt, ScreenResult.self, checkOptions) }
             guard result.breaksRule,
                   let match = FlagReason.all.first(where: { $0.name.lowercased() == result.rule.lowercased() })
             else { return nil }
@@ -195,7 +195,7 @@ extension Theodore {
         """)
         do {
             let prompt = "Does this note clearly break one of the rules?\n<<<\n\(String(text.prefix(inputLimit)))\n>>>"
-            let result = try await offMain { try await session.respond(to: prompt, generating: ScreenResult.self, options: checkOptions).content }
+            let result = try await offMain { try await Theodore.structured(session, prompt, ScreenResult.self, checkOptions) }
             guard result.breaksRule,
                   let match = markupRules.first(where: { $0.name.lowercased() == result.rule.lowercased() }) else { return nil }
             let fix = result.fix.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -440,14 +440,14 @@ final class TheodoreChat {
             return
         }
         guard let result = await attempt("Stress-test it.", { session, _ in
-            try await session.respond(to: """
+            try await Theodore.structured(session, """
                 \(Self.describe(draft))
 
                 Stress-test this as a skeptical judge, legislator and opposing lawyer would. Find the most \
                 serious weaknesses in its reasoning, evidence, legal basis and wording. Be specific to this text, \
                 not generic. If there's little text yet, test the thesis and the conversation so far:
                 \(talk)
-                """, generating: StressTest.self, options: Self.writeOptions).content
+                """, StressTest.self, Self.writeOptions)
         }) else { return }
         let lines = result.weaknesses.prefix(5).enumerated().map { i, w in
             "\(i + 1). \(w.point)\nWhy it's vulnerable: \(w.why)\nFix: \(w.fix)"
@@ -457,23 +457,23 @@ final class TheodoreChat {
 
     func counterargument(_ draft: PostDraft) async {
         guard let c = await attempt("What's the strongest counterargument?", { session, _ in
-            try await session.respond(to: """
+            try await Theodore.structured(session, """
                 \(Self.describe(draft))
 
                 Give the single strongest counterargument, stated as its best advocate would, then how the \
                 author should answer it. Be specific to this text.
-                """, generating: Counterargument.self, options: Self.writeOptions).content
+                """, Counterargument.self, Self.writeOptions)
         }) else { return }
         say("The strongest case against:\n\(c.objection)\n\nWhy it lands: \(c.strength)\n\nHow to answer it: \(c.answer)")
     }
 
     func checkSubject(_ draft: PostDraft) async {
         guard let c = await attempt("Is it one subject?", { session, _ in
-            try await session.respond(to: """
+            try await Theodore.structured(session, """
                 \(Self.describe(draft))
 
                 Does this bill address only one subject? List each distinct subject it touches.
-                """, generating: SubjectCheck.self, options: Self.writeOptions).content
+                """, SubjectCheck.self, Self.writeOptions)
         }) else { return }
         let list = c.subjects.map { "• \($0)" }.joined(separator: "\n")
         say((c.singleSubject ? "Yes, that's one subject." : "That looks like more than one subject:") + (list.isEmpty ? "" : "\n\(list)") + "\n\n\(c.advice)")
@@ -488,14 +488,14 @@ final class TheodoreChat {
             let shape = draft.kind == .bill
                 ? "Write it as a bill: a short title section, findings, definitions if needed, the operative provisions, and an effective date. One subject only."
                 : "Write it as an argument: thesis first, then reasons with [citation needed] where sources belong, the strongest objection, and an answer to it."
-            return try await session.respond(to: """
+            return try await Theodore.structured(session, """
                 \(Self.describe(draft))
 
                 \(short ? "" : "Conversation so far:\n\(history)\n")
                 Request: \(request)
 
                 \(shape) Keep the text under \(short ? 300 : 500) words.
-                """, generating: TheodoreDraft.self, options: Self.writeOptions).content
+                """, TheodoreDraft.self, Self.writeOptions)
         }
         if result != nil {
             say("I wrote that into your draft. Read it closely and make it yours; you can undo it.")
@@ -510,7 +510,7 @@ final class TheodoreChat {
         let history = recentTalk(10)
         let categories = Legal.groups.flatMap { $0.categories }.joined(separator: "; ")
         let result = await attempt(nil) { session, short in
-            try await session.respond(to: """
+            try await Theodore.structured(session, """
                 Fill out the posting form for this member, from what they told you and their draft so far.
 
                 Draft so far:
@@ -519,7 +519,7 @@ final class TheodoreChat {
                 \(short ? "" : "Conversation:\n\(history)\n")
                 Category must be copied exactly from this list: \(categories)
                 Use "Not sure" for anything the member didn't say. Never invent a law, case or citation.
-                """, generating: FormFill.self, options: Self.writeOptions).content
+                """, FormFill.self, Self.writeOptions)
         }
         if result != nil {
             say("I filled out your form. Review every field before you publish; you can undo it.")
@@ -527,4 +527,64 @@ final class TheodoreChat {
         }
         return result
     }
+}
+
+// MARK: Structured answers on either model
+
+/// The JSON shape LOKI's private model is asked to reply in, for answers with set fields.
+protocol PlainShape: Generable {
+    static var jsonShape: String { get }
+}
+
+extension Theodore {
+    struct UnreadableAnswer: Error {}
+
+    /// Answers with set fields (like a stress test's list of weaknesses).
+    /// Apple's model fills the fields directly. LOKI's private model is asked for plain JSON
+    /// instead, which is read here: filling fields directly on the private model crashed LOKI.
+    nonisolated static func structured<T: PlainShape>(
+        _ session: LanguageModelSession, _ prompt: String, _ type: T.Type, _ options: GenerationOptions
+    ) async throws -> T {
+        guard PrivateBrain.active != nil else {
+            return try await session.respond(to: prompt, generating: type, options: options).content
+        }
+        let ask = prompt + """
+
+
+            Reply with only a JSON object in exactly this shape, and nothing before or after it:
+            \(T.jsonShape)
+            /no_think
+            """
+        let reply = try await session.respond(to: ask, options: options).content
+        return try T(GeneratedContent(json: jsonObject(in: reply)))
+    }
+
+    /// The JSON object in a reply, skipping any thinking the model wrote first.
+    nonisolated static func jsonObject(in reply: String) throws -> String {
+        var text = reply
+        if let end = text.range(of: "</think>") { text = String(text[end.upperBound...]) }
+        guard let open = text.firstIndex(of: "{"), let close = text.lastIndex(of: "}"), open < close else {
+            throw UnreadableAnswer()
+        }
+        return String(text[open...close])
+    }
+}
+
+extension ScreenResult: PlainShape {
+    static let jsonShape = #"{"breaksRule": false, "rule": "the rule's name exactly as listed, or empty", "fix": "one short sentence, or empty"}"#
+}
+extension StressTest: PlainShape {
+    static let jsonShape = #"{"weaknesses": [{"point": "the weak point in one sentence", "why": "why it would be attacked", "fix": "how to fix it"}]} with three to five weaknesses, most serious first"#
+}
+extension Counterargument: PlainShape {
+    static let jsonShape = #"{"objection": "the strongest objection", "strength": "why it's persuasive", "answer": "how the author should answer it"}"#
+}
+extension SubjectCheck: PlainShape {
+    static let jsonShape = #"{"singleSubject": true, "subjects": ["a few words each"], "advice": "one or two sentences"}"#
+}
+extension TheodoreDraft: PlainShape {
+    static let jsonShape = #"{"title": "under 120 characters", "thesis": "one or two sentences", "body": "the full text in plain paragraphs, using \n\n between paragraphs"}"#
+}
+extension FormFill: PlainShape {
+    static let jsonShape = #"{"kind": "argument or bill", "title": "", "category": "", "level": "Federal, State, Local, Tribal, Multiple, or Not sure", "state": "", "city": "", "lawType": "", "lawName": "", "thesis": "", "body": ""}"#
 }

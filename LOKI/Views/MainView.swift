@@ -167,8 +167,7 @@ struct MainView: View {
                         .font(.system(size: 17, weight: .medium))
                         .foregroundStyle(Color.lokiInk)
                         .frame(width: 40, height: 40)
-                        .background(Color.lokiSurface, in: Circle())
-                        .overlay(Circle().stroke(Color.lokiLine, lineWidth: 1))
+                        .lokiGlass(Circle(), interactive: true)
                         .frame(width: 44, height: 44)
                         .contentShape(Circle())
                 }
@@ -180,8 +179,7 @@ struct MainView: View {
                         .font(.system(size: 17, weight: .medium))
                         .foregroundStyle(inbox.badge > 0 ? Color.lokiAccent : Color.lokiInk)
                         .frame(width: 40, height: 40)
-                        .background(Color.lokiSurface, in: Circle())
-                        .overlay(Circle().stroke(Color.lokiLine, lineWidth: 1))
+                        .lokiGlass(Circle(), interactive: true)
                         .overlay(alignment: .topTrailing) {
                             if inbox.badge > 0 {
                                 Text("\(min(inbox.badge, 99))")

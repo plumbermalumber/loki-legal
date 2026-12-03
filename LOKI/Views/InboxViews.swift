@@ -440,8 +440,7 @@ struct ChatView: View {
                     .lineLimit(1...5)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 9)
-                    .background(Color.lokiSurface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(Color.lokiLine, lineWidth: 1))
+                    .lokiGlass(RoundedRectangle(cornerRadius: 18, style: .continuous))
                 Button { send() } label: {
                     Image(systemName: "arrow.up").font(.body.weight(.bold)).frame(width: 36, height: 36)
                 }
