@@ -100,8 +100,7 @@ struct MarkupDocumentView: View {
                         }
                     }
                     .padding(14)
-                    .background(Color.lokiSurface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.lokiLine, lineWidth: 1))
+                    .lokiSurface()
 
                     PersuasionNote()
                 }
@@ -109,7 +108,7 @@ struct MarkupDocumentView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .backToTop()
-            .background(Color.lokiBackground.ignoresSafeArea())
+            .lokiBackdrop()
             .keyboardDoneButton()
             .navigationTitle("Mark up")
             .navigationBarTitleDisplayMode(.inline)
@@ -343,8 +342,7 @@ struct AuthorMarkupsView: View {
                         }
                     }
                     .padding(14)
-                    .background(Color.lokiSurface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.lokiLine, lineWidth: 1))
+                    .lokiSurface()
 
                     if !stale.isEmpty {
                         SectionLabel(text: "On sentences you've since changed")
@@ -354,7 +352,7 @@ struct AuthorMarkupsView: View {
                 .padding(20)
             }
             .backToTop()
-            .background(Color.lokiBackground.ignoresSafeArea())
+            .lokiBackdrop()
             .navigationTitle("Markups")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

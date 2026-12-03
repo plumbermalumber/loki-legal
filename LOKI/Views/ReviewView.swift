@@ -234,7 +234,7 @@ private struct HideSheet: View {
                 }
                 .padding(20)
             }
-            .background(Color.lokiBackground.ignoresSafeArea())
+            .lokiBackdrop()
             .keyboardDoneButton()
             .navigationTitle("Hide \(item.kindLabel.lowercased())")
             .navigationBarTitleDisplayMode(.inline)

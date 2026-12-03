@@ -159,7 +159,7 @@ struct ProfileSetupView: View {
             .padding(.bottom, 32)
         }
         .scrollDismissesKeyboard(.interactively)
-        .background(Color.lokiBackground.ignoresSafeArea())
+        .lokiBackdrop()
         .toolbar(.hidden, for: .navigationBar)
         .keyboardDoneButton()
         }

@@ -142,7 +142,7 @@ struct PostDetailView: View {
                             WriteView(editing: post) { _ in revising = false }
                                 .padding(20)
                         }
-                        .background(Color.lokiBackground.ignoresSafeArea())
+                        .lokiBackdrop()
                         .scrollDismissesKeyboard(.interactively)
                         .keyboardDoneButton()
                         .navigationTitle(post.kind == .bill ? "Revise bill" : "Revise argument")
@@ -159,7 +159,7 @@ struct PostDetailView: View {
                                        description: Text("It may have been deleted."))
             }
         }
-        .background(Color.lokiBackground.ignoresSafeArea())
+        .lokiBackdrop()
         .navigationBarTitleDisplayMode(.inline)
     }
 

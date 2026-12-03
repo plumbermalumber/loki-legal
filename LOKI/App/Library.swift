@@ -126,6 +126,7 @@ final class Library {
         do {
             if let sound {
                 try await supabase.rpc("cast_vote", params: CastVote(p_post: id, p_sound: sound)).execute()
+                Push.flush()   // tells the author (thumbs up, milestones) if they chose to hear
             } else {
                 try await supabase.rpc("clear_vote", params: ClearVote(p_post: id)).execute()
             }

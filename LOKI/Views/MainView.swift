@@ -59,7 +59,7 @@ struct MainView: View {
                 withAnimation(reduceMotion ? nil : .smooth) { proxy.scrollTo("top", anchor: .top) }
             }
             }
-            .background(Color.lokiBackground.ignoresSafeArea())
+            .lokiBackdrop()
             .toolbar(.hidden, for: .navigationBar)
             .keyboardDoneButton()
             .navigationDestination(for: UUID.self) { id in
@@ -74,7 +74,7 @@ struct MainView: View {
             await inbox.load()
             await library.checkVoter()
             await Push.requestPermission()
-            Push.scheduleDaily(model.settings.notifyDaily)
+            Push.scheduleDaily(model.dailyReminder)
             handleRouter()
         }
         .confirmationDialog("Replace your draft in progress?", isPresented: Binding(

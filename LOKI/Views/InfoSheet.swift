@@ -60,7 +60,7 @@ struct InfoSheet: View {
                 .padding(.bottom, 32)
             }
             .backToTop()
-            .background(Color.lokiBackground.ignoresSafeArea())
+            .lokiBackdrop()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
@@ -136,8 +136,7 @@ struct InfoSheet: View {
             }
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.lokiSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.lokiAccent.opacity(0.35), lineWidth: 1))
+            .lokiSurface(radius: 16, rim: Color.lokiAccent.opacity(0.6))
         default:
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(part.items.indices, id: \.self) { n in
@@ -154,8 +153,7 @@ struct InfoSheet: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 4)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.lokiSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.lokiLine, lineWidth: 1))
+            .lokiSurface(radius: 16)
         }
     }
 
@@ -213,7 +211,7 @@ struct InfoSheet: View {
                 p("Anything AI touches is labeled.")
             ]),
             Part(heading: "What we store", items: [
-                i("Your email.", "Used only to sign you in. Never shown to anyone."),
+                i("Your email.", "Used to sign you in, and to send notification emails only if you turn them on. Never shown to anyone. Every email has a link to stop it."),
                 i("Your profile.", "Pen name, role, bio and interests. Anyone can see these."),
                 i("Your settings.", "Your AI screening choice and any scheduled deletion date. Only you can see these."),
                 i("What you post.", "If you post anonymously, readers never see who wrote it. Only moderators can."),
@@ -221,7 +219,8 @@ struct InfoSheet: View {
                 i("Views.", "When you open someone's post, it counts once toward their total. Authors see only the number, never who."),
                 i("Markups.", "Notes you leave on someone's work go only to its author, who sees a code like Reviewer D0FB instead of your name. Markups others leave on your work are visible only to you."),
                 i("Ideas.", "Private notes, including ones you speak into your Apple Watch. Only the text is kept, never audio. Only you can see them."),
-                i("Notifications.", "To send them, we store a code from Apple that identifies this iPhone for push messages. It's removed when you sign out or delete your account."),
+                i("Notifications.", "To send them, we store a code from Apple that identifies this iPhone for push messages. It's removed when you sign out or delete your account. You choose what reaches you in LOKI, on your lock screen and by email, in Settings, Notifications."),
+                i("The widget.", "The Argument of the day widget reads only the public argument of the day. It knows nothing about you."),
                 i("Feedback.", "What you send through Contact, with the app version, so we can fix problems."),
                 i("Connector links.", "If you connect Claude, ChatGPT or Gemini, we keep only a fingerprint of each link, plus when it was last used. Revoke a link anytime in your profile."),
                 i("Flags and blocks.", "Private. Moderators see flags so they can review them. Nobody else sees who you flagged or blocked, and blocked people aren't told."),
@@ -340,7 +339,7 @@ struct InfoSheet: View {
             Part(heading: "What the labels mean", items: Badge.tips.keys.sorted().map { i($0 + ".", Badge.tips[$0] ?? "") }),
             Part(heading: "This build", items: [
                 i("Alpha 1.", "For testing only."),
-                i("Ready now:", "writing with Theodore (on Apple's built-in model or LOKI's larger private model), private markups, ratings with verification tiers, Zelda's citation checks, Used in court, Argument of the day, Ideas from Apple Watch and Siri, notifications, connectors for Claude, ChatGPT and Gemini, and accessibility settings."),
+                i("Ready now:", "writing with Theodore (on Apple's built-in model or LOKI's larger private model), private markups, ratings with verification tiers, Zelda's citation checks, Used in court, Argument of the day, Ideas from Apple Watch and Siri, notifications in LOKI, on the lock screen and by email, an Argument of the day widget, Liquid Glass appearance, connectors for Claude, ChatGPT and Gemini, and accessibility settings."),
                 i("Coming next:", "Sign in with Apple, a shareable web page for each argument, and the App Store launch.")
             ]),
             Part(heading: "Not legal advice", style: .paragraphs, items: [

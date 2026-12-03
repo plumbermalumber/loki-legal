@@ -18,6 +18,7 @@ struct ProfileView: View {
     enum Page: String, Hashable, CaseIterable {
         case edit = "Edit profile"
         case notifications = "Notifications"
+        case appearance = "Appearance"
         case accessibility = "Accessibility"
         case privacy = "Privacy and safety"
         case theodore = "Theodore's brain"
@@ -28,6 +29,7 @@ struct ProfileView: View {
             switch self {
             case .edit: "person.text.rectangle"
             case .notifications: "bell"
+            case .appearance: "drop.halffull"
             case .accessibility: "accessibility"
             case .privacy: "lock.shield"
             case .theodore: "cpu"
@@ -40,6 +42,7 @@ struct ProfileView: View {
             switch self {
             case .edit: "Name, role, bio and interests"
             case .notifications: "What you hear about, and when"
+            case .appearance: "Liquid Glass: Paper, Glass or Living glass"
             case .accessibility: "Text size, readable font, contrast, motion"
             case .privacy: "AI check, Private mode, blocked people"
             case .theodore: "Apple's model, or LOKI's larger private one"
@@ -84,13 +87,14 @@ struct ProfileView: View {
                 }
                 .padding(20)
             }
-            .background(Color.lokiBackground.ignoresSafeArea())
+            .lokiBackdrop()
             .navigationDestination(for: Page.self) { page in
                 ScrollView {
                     VStack(spacing: 18) {
                         switch page {
                         case .edit: EditProfilePage()
-                        case .notifications: notificationsCard
+                        case .notifications: NotificationSettings()
+                        case .appearance: AppearanceSettings()
                         case .accessibility: AccessibilitySettings()
                         case .privacy:
                             screeningCard
@@ -108,7 +112,7 @@ struct ProfileView: View {
                 }
                 .scrollDismissesKeyboard(.interactively)
                 .backToTop()
-                .background(Color.lokiBackground.ignoresSafeArea())
+                .lokiBackdrop()
                 .keyboardDoneButton()
                 .navigationTitle(page.rawValue)
                 .navigationBarTitleDisplayMode(.inline)
@@ -155,28 +159,6 @@ struct ProfileView: View {
                 ErrorLine(text: error)
                 PrimaryButton(title: saved ? "Saved" : "Save changes", busy: saving, action: save)
                     .disabled(draft == model.profile)
-            }
-        }
-    }
-
-    private var notificationsCard: some View {
-        Card {
-            SectionLabel(text: "Notifications")
-            notifyToggle("Markups and your posts", "When someone marks up your work, uses your suggestion, or reports your post was used in court", .comments, model.settings.notifyComments)
-            notifyToggle("Argument of the day", "A reminder each morning at 9", .daily, model.settings.notifyDaily)
-            Text("Notifications also appear in your Inbox (the bell). You can turn them all off in iPhone Settings, Notifications, LOKI.")
-                .font(LokiFont.ui(12, relativeTo: .caption))
-                .foregroundStyle(Color.lokiMuted)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private func notifyToggle(_ title: String, _ detail: String, _ kind: AppModel.NotifyKind, _ value: Bool) -> some View {
-        Toggle(isOn: Binding(get: { value }, set: { on in Task { await model.setNotify(kind, on) } })) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(LokiFont.ui(15)).foregroundStyle(Color.lokiInk)
-                Text(detail).font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
-                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

@@ -163,7 +163,7 @@ struct EditThreadView: View {
                         .padding(.top, 60)
                 }
             }
-            .background(Color.lokiBackground.ignoresSafeArea())
+            .lokiBackdrop()
             .scrollDismissesKeyboard(.interactively)
             .keyboardDoneButton()
             .navigationTitle("Proposed edit")
@@ -351,7 +351,7 @@ struct ProposeEditView: View {
                 }
                 .padding(20)
             }
-            .background(Color.lokiBackground.ignoresSafeArea())
+            .lokiBackdrop()
             .scrollDismissesKeyboard(.interactively)
             .keyboardDoneButton()
             .navigationTitle("Propose an edit")
@@ -421,7 +421,7 @@ struct VersionSheet: View {
                 }
                 .padding(20)
             }
-            .background(Color.lokiBackground.ignoresSafeArea())
+            .lokiBackdrop()
             .navigationTitle("Version \(entry.version)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

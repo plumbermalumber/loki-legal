@@ -43,6 +43,7 @@ enum Push {
     static func flush() {
         Task.detached {
             _ = try? await supabase.functions.invoke("push")
+            _ = try? await supabase.functions.invoke("email")
         }
     }
 

@@ -151,7 +151,7 @@ struct CreateConnectorSheet: View {
                 }
                 .padding(20)
             }
-            .background(Color.lokiBackground.ignoresSafeArea())
+            .lokiBackdrop()
             .navigationTitle("Connect an AI app")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }

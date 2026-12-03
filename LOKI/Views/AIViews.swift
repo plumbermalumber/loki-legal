@@ -394,7 +394,7 @@ struct TheodoreChatScreen: View {
                 }
             }
             .safeAreaInset(edge: .bottom) { composer }
-            .background(Color.lokiBackground.ignoresSafeArea())
+            .lokiBackdrop()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {

@@ -42,8 +42,7 @@ struct Card<Content: View>: View {
         VStack(alignment: .leading, spacing: 12) { content }
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.lokiSurface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.lokiLine, lineWidth: 1))
+            .lokiSurface()
     }
 }
 

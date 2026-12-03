@@ -89,6 +89,7 @@ final class AppModel {
                 .execute().value
             profile = profiles.first
             settings = rows.first ?? ProfileSettings()
+            await loadNotifyPrefs()
             let moderator: Bool? = try? await supabase.rpc("is_moderator").execute().value
             isModerator = moderator ?? false
             phase = profile == nil ? .needsProfile : .ready
@@ -102,6 +103,7 @@ final class AppModel {
         email = nil
         profile = nil
         settings = ProfileSettings()
+        notifyPrefs = [:]
         isModerator = false
         phase = .signedOut
     }
@@ -164,18 +166,112 @@ final class AppModel {
 
     // MARK: Notifications
 
-    enum NotifyKind: String { case edits = "notify_edits", comments = "notify_comments", messages = "notify_messages", daily = "notify_daily" }
+    // MARK: Notification choices: each channel, each kind
 
-    func setNotify(_ kind: NotifyKind, _ on: Bool) async {
-        guard let id = userID else { return }
-        switch kind {
-        case .edits: settings.notifyEdits = on
-        case .comments: settings.notifyComments = on
-        case .messages: settings.notifyMessages = on
-        case .daily: settings.notifyDaily = on; Push.scheduleDaily(on)
+    enum Channel: String, CaseIterable, Identifiable {
+        case app, push, email
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .app: "In LOKI"
+            case .push: "Lock screen and Notification Center"
+            case .email: "Email"
+            }
         }
-        _ = try? await supabase.from("profile_settings").update([kind.rawValue: on]).eq("id", value: id).execute()
+        var detail: String {
+            switch self {
+            case .app: "The list behind the bell, inside the app."
+            case .push: "Alerts on this iPhone, even when LOKI is closed."
+            case .email: "Sent to the address you sign in with. Off until you turn it on."
+            }
+        }
+        var symbol: String {
+            switch self {
+            case .app: "bell"
+            case .push: "iphone.radiowaves.left.and.right"
+            case .email: "envelope"
+            }
+        }
     }
+
+    enum NotifyType: String, CaseIterable, Identifiable {
+        case markups, suggestions, votes, milestones, daily
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .markups: "Markups on your posts"
+            case .suggestions: "Your suggestion was used"
+            case .votes: "Thumbs up"
+            case .milestones: "Milestones"
+            case .daily: "Argument of the day"
+            }
+        }
+        var detail: String {
+            switch self {
+            case .markups: "When someone reviews your argument or bill"
+            case .suggestions: "When an author uses a change you suggested"
+            case .votes: "When readers find your post sound (gathered, never one by one)"
+            case .milestones: "Reaching a verified tier, or being used in court"
+            case .daily: "Each morning around 9"
+            }
+        }
+        var symbol: String {
+            switch self {
+            case .markups: "pencil.and.list.clipboard"
+            case .suggestions: "checkmark.seal"
+            case .votes: "hand.thumbsup"
+            case .milestones: "rosette"
+            case .daily: "sun.max"
+            }
+        }
+    }
+
+    var notifyPrefs: [String: [String: Bool]] = [:]
+
+    /// Whether a channel (type "all") or one kind on it is on. Email is off unless chosen.
+    func wants(_ channel: Channel, _ type: String) -> Bool {
+        notifyPrefs[channel.rawValue]?[type] ?? (channel != .email)
+    }
+
+    func isOn(_ channel: Channel, _ type: NotifyType) -> Bool {
+        wants(channel, "all") && wants(channel, type.rawValue)
+    }
+
+    var dailyReminder: Bool { isOn(.push, .daily) }
+
+    private struct PrefParam: Encodable, Sendable { let p_channel: String; let p_type: String; let p_on: Bool }
+
+    func loadNotifyPrefs() async {
+        if let prefs: [String: [String: Bool]] = try? await supabase.rpc("my_notify_prefs").execute().value {
+            notifyPrefs = prefs
+        }
+        Push.scheduleDaily(dailyReminder)
+    }
+
+    /// Shows the change right away, then saves it; puts it back if saving fails.
+    func setNotify(_ channel: Channel, _ type: String, _ on: Bool) async {
+        let before = notifyPrefs
+        notifyPrefs[channel.rawValue, default: [:]][type] = on
+        Push.scheduleDaily(dailyReminder)
+        do {
+            let saved: [String: [String: Bool]] = try await supabase
+                .rpc("set_notify_pref", params: PrefParam(p_channel: channel.rawValue, p_type: type, p_on: on))
+                .execute().value
+            notifyPrefs = saved
+        } catch {
+            notifyPrefs = before
+        }
+        Push.scheduleDaily(dailyReminder)
+    }
+
+    /// Every channel off (or back on) at once.
+    func setEverything(_ on: Bool) async {
+        for c in Channel.allCases where !(on && c == .email) {
+            await setNotify(c, "all", on)
+        }
+    }
+
+    var everythingOff: Bool { Channel.allCases.allSatisfy { !wants($0, "all") } }
 
     // MARK: Leaving
 

@@ -371,10 +371,25 @@ struct AppNotification: Identifiable, Hashable, Sendable, Decodable {
 
     var isUnread: Bool { readAt == nil }
 
+    /// Which filter it belongs to on the notifications screen.
+    var group: String {
+        switch kind {
+        case "markup", "edit", "comment", "seen", "markup_used", "edit_decided": "markups"
+        case "vote": "votes"
+        case "tier", "court": "milestones"
+        case "daily": "daily"
+        default: "other"
+        }
+    }
+
     var symbol: String {
         switch kind {
         case "edit", "edit_decided": "pencil.line"
         case "markup": "pencil.and.list.clipboard"
+        case "markup_used": "checkmark.seal"
+        case "vote": "hand.thumbsup.fill"
+        case "tier": "rosette"
+        case "daily": "sun.max.fill"
         case "comment": "bubble.left"
         case "seen": "checkmark.circle"
         case "court": "building.columns"

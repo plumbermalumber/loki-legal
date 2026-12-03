@@ -15,6 +15,7 @@
 		4C0A10632E00000000000001 /* MLXHuggingFace in Frameworks */ = {isa = PBXBuildFile; productRef = 4C0A10532E00000000000001 /* MLXHuggingFace */; };
 		4C0A10642E00000000000001 /* HuggingFace in Frameworks */ = {isa = PBXBuildFile; productRef = 4C0A10542E00000000000001 /* HuggingFace */; };
 		4C0A10652E00000000000001 /* Tokenizers in Frameworks */ = {isa = PBXBuildFile; productRef = 4C0A10552E00000000000001 /* Tokenizers */; };
+		4C0A107C2E00000000000001 /* LOKIWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 4C0A10712E00000000000001 /* LOKIWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -24,6 +25,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 4C0A10222E00000000000001;
 			remoteInfo = LOKIWatch;
+		};
+		4C0A10792E00000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4C0A100C2E00000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4C0A10702E00000000000001;
+			remoteInfo = LOKIWidget;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -39,11 +47,23 @@
 			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4C0A107B2E00000000000001 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				4C0A107C2E00000000000001 /* LOKIWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		4C0A10032E00000000000001 /* LOKI.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LOKI.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4C0A10202E00000000000001 /* LOKIWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = LOKIWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4C0A10712E00000000000001 /* LOKIWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = LOKIWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -55,6 +75,11 @@
 		4C0A10212E00000000000001 /* LOKIWatch */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = LOKIWatch;
+			sourceTree = "<group>";
+		};
+		4C0A10722E00000000000001 /* LOKIWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = LOKIWidget;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -81,6 +106,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4C0A10742E00000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -89,6 +121,7 @@
 			children = (
 				4C0A10042E00000000000001 /* LOKI */,
 				4C0A10212E00000000000001 /* LOKIWatch */,
+				4C0A10722E00000000000001 /* LOKIWidget */,
 				4C0A10072E00000000000001 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -98,6 +131,7 @@
 			children = (
 				4C0A10032E00000000000001 /* LOKI.app */,
 				4C0A10202E00000000000001 /* LOKIWatch.app */,
+				4C0A10712E00000000000001 /* LOKIWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -113,11 +147,13 @@
 				4C0A10052E00000000000001 /* Frameworks */,
 				4C0A100B2E00000000000001 /* Resources */,
 				4C0A102B2E00000000000001 /* Embed Watch Content */,
+				4C0A107B2E00000000000001 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				4C0A102A2E00000000000001 /* PBXTargetDependency */,
+				4C0A107A2E00000000000001 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				4C0A10042E00000000000001 /* LOKI */,
@@ -156,6 +192,26 @@
 			productReference = 4C0A10202E00000000000001 /* LOKIWatch.app */;
 			productType = "com.apple.product-type.application";
 		};
+		4C0A10702E00000000000001 /* LOKIWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 4C0A10762E00000000000001 /* Build configuration list for PBXNativeTarget "LOKIWidget" */;
+			buildPhases = (
+				4C0A10732E00000000000001 /* Sources */,
+				4C0A10742E00000000000001 /* Frameworks */,
+				4C0A10752E00000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				4C0A10722E00000000000001 /* LOKIWidget */,
+			);
+			name = LOKIWidget;
+			productName = LOKIWidget;
+			productReference = 4C0A10712E00000000000001 /* LOKIWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -170,6 +226,9 @@
 						CreatedOnToolsVersion = 26.0;
 					};
 					4C0A10222E00000000000001 = {
+						CreatedOnToolsVersion = 26.0;
+					};
+					4C0A10702E00000000000001 = {
 						CreatedOnToolsVersion = 26.0;
 					};
 				};
@@ -196,6 +255,7 @@
 			targets = (
 				4C0A10082E00000000000001 /* LOKI */,
 				4C0A10222E00000000000001 /* LOKIWatch */,
+				4C0A10702E00000000000001 /* LOKIWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -209,6 +269,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		4C0A10252E00000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4C0A10752E00000000000001 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -232,6 +299,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4C0A10732E00000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -239,6 +313,11 @@
 			isa = PBXTargetDependency;
 			target = 4C0A10222E00000000000001 /* LOKIWatch */;
 			targetProxy = 4C0A10292E00000000000001 /* PBXContainerItemProxy */;
+		};
+		4C0A107A2E00000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4C0A10702E00000000000001 /* LOKIWidget */;
+			targetProxy = 4C0A10792E00000000000001 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -368,7 +447,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 13;
 				DEVELOPMENT_TEAM = 5BJ7292R66;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -401,7 +480,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 13;
 				DEVELOPMENT_TEAM = 5BJ7292R66;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -434,7 +513,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 13;
 				DEVELOPMENT_TEAM = 5BJ7292R66;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -464,7 +543,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 13;
 				DEVELOPMENT_TEAM = 5BJ7292R66;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -485,6 +564,60 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 4;
 				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Release;
+		};
+		4C0A10772E00000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 13;
+				DEVELOPMENT_TEAM = 5BJ7292R66;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Support/LOKIWidget-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = LOKI;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.plumbermalumber.loki.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		4C0A10782E00000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 13;
+				DEVELOPMENT_TEAM = 5BJ7292R66;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Support/LOKIWidget-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = LOKI;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.plumbermalumber.loki.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Release;
 		};
@@ -514,6 +647,15 @@
 			buildConfigurations = (
 				4C0A10272E00000000000001 /* Debug */,
 				4C0A10282E00000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		4C0A10762E00000000000001 /* Build configuration list for PBXNativeTarget "LOKIWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4C0A10772E00000000000001 /* Debug */,
+				4C0A10782E00000000000001 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

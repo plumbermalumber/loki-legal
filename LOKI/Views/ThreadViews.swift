@@ -188,7 +188,7 @@ struct FlagSheet: View {
                 }
                 .padding(20)
             }
-            .background(Color.lokiBackground.ignoresSafeArea())
+            .lokiBackdrop()
             .scrollDismissesKeyboard(.interactively)
             .keyboardDoneButton()
             .navigationTitle("Flag")

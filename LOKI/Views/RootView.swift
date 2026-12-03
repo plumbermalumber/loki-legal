@@ -6,7 +6,7 @@ struct RootView: View {
 
     var body: some View {
         ZStack {
-            Color.lokiBackground.ignoresSafeArea()
+            Backdrop().ignoresSafeArea()
             switch model.phase {
             case .loading:
                 ProgressView().tint(Color.lokiMuted)

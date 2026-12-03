@@ -85,7 +85,7 @@ struct AuthorView: View {
                 }
                 .padding(20)
             }
-            .background(Color.lokiBackground.ignoresSafeArea())
+            .lokiBackdrop()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .sheet(isPresented: $messaging) {
@@ -203,7 +203,7 @@ struct ContactView: View {
                 }
                 .padding(20)
             }
-            .background(Color.lokiBackground.ignoresSafeArea())
+            .lokiBackdrop()
             .keyboardDoneButton()
             .navigationTitle("Contact")
             .navigationBarTitleDisplayMode(.inline)
@@ -366,7 +366,7 @@ struct ReportCourtUseSheet: View {
                 }
                 .padding(20)
             }
-            .background(Color.lokiBackground.ignoresSafeArea())
+            .lokiBackdrop()
             .keyboardDoneButton()
             .navigationTitle("Used in court")
             .navigationBarTitleDisplayMode(.inline)
@@ -429,8 +429,7 @@ struct ArgumentOfTheDayCard: View {
             }
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.lokiSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.lokiBrass, lineWidth: 1.5))
+            .lokiSurface(radius: 16, interactive: true, rim: .lokiBrass)
             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(.plain)
