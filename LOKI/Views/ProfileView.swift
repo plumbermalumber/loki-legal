@@ -47,8 +47,8 @@ struct ProfileView: View {
             case .appearance: "Matches your iPhone's Clear or Tinted setting"
             case .accessibility: "Text size, readable font, contrast, motion"
             case .privacy: "AI check, Private mode, blocked people"
-            case .theodore: "Apple's model, or LOKI's larger private one"
-            case .connectors: "Claude, ChatGPT, Gemini and Siri"
+            case .theodore: "Apple on-device, Apple Private Cloud Compute, or a downloaded model"
+            case .connectors: "Claude, ChatGPT and Gemini"
             case .account: "Email, sign out, delete"
             case .acknowledgments: "Open-source model and code, and their licenses"
             }
@@ -104,9 +104,7 @@ struct ProfileView: View {
                             PrivateModeCard()
                             blockedCard
                         case .theodore: PrivateModelCard()
-                        case .connectors:
-                            ConnectorsCard()
-                            SiriCard()
+                        case .connectors: ConnectorsCard()
                         case .account:
                             accountCard
                             leavingCard
@@ -181,7 +179,7 @@ struct ProfileView: View {
                     .foregroundStyle(Color.lokiInk)
             }
             Text(Theodore.isReady
-                 ? "Runs on your iPhone before you post. It looks only for conduct the guidelines don't allow, never for opinions, and nothing is kept. If it spots something, you decide. Turn it off and the community's flags do the job instead."
+                 ? "Runs with Theodore's brain before you post (on your iPhone, unless you chose Apple's Private Cloud Compute). It looks only for conduct the guidelines don't allow, never for opinions, and nothing is kept. If it spots something, you decide. Turn it off and the community's flags do the job instead."
                  : "Needs Apple Intelligence, or LOKI's private model (Settings, Theodore's brain). Until then, the community's flags do the job. \(Theodore.availability.message)")
                 .font(LokiFont.ui(13, relativeTo: .footnote))
                 .foregroundStyle(Color.lokiMuted)

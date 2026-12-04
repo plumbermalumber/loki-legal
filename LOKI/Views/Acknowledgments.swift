@@ -11,7 +11,8 @@ struct Acknowledgments: View {
     }
 
     static let items: [Item] = [
-        .init(name: "Qwen3 8B and Qwen3 4B (the private model)", license: "Apache 2.0", notice: "Copyright Alibaba Cloud (Qwen team). Downloaded as the MLX 4-bit versions converted by the mlx-community on Hugging Face."),
+        .init(name: "Qwen3 and Qwen3.5 (downloadable models)", license: "Apache 2.0", notice: "Copyright Alibaba Cloud (Qwen team). Downloaded as the MLX 4-bit versions converted by the mlx-community on Hugging Face."),
+        .init(name: "Gemma 4 (downloadable models)", license: "Apache 2.0", notice: "Copyright Google LLC. Downloaded as the MLX 4-bit versions converted by the mlx-community on Hugging Face."),
         .init(name: "MLX Swift", license: "MIT", notice: "Copyright (c) 2023 ml-explore"),
         .init(name: "MLX Swift LM", license: "MIT", notice: "Copyright (c) 2024 ml-explore"),
         .init(name: "Swift Transformers", license: "Apache 2.0", notice: "Copyright 2022 Hugging Face SAS."),
@@ -37,7 +38,7 @@ struct Acknowledgments: View {
         VStack(spacing: 18) {
             Card {
                 SectionLabel(text: "Thank you")
-                Text("LOKI is built with open-source software and an open model, shared freely by the people below. LOKI's own code is not open source.")
+                Text("LOKI is built with open-source software and open models, shared freely by the people below. LOKI's own code is not open source.")
                     .font(LokiFont.serif(16)).foregroundStyle(Color.lokiInk)
                     .fixedSize(horizontal: false, vertical: true)
             }

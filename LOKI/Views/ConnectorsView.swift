@@ -209,28 +209,6 @@ struct CreateConnectorSheet: View {
     }
 }
 
-/// Settings card: Siri and Shortcuts. Off until turned on, and content-free.
-struct SiriCard: View {
-    @AppStorage(SiriAccess.key) private var on = false
-
-    var body: some View {
-        Card {
-            SectionLabel(text: "Siri and Shortcuts")
-            Toggle(isOn: $on) {
-                Text("Let Siri open LOKI")
-                    .font(LokiFont.serif(17))
-                    .foregroundStyle(Color.lokiInk)
-            }
-            Text("Say “Argument of the day in LOKI”, “Start writing in LOKI”, “Open my ideas in LOKI” or “Open LOKI notifications”.")
-                .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
-                .fixedSize(horizontal: false, vertical: true)
-            Text("Siri only opens a place in LOKI. Nothing you write, and nothing you say to Siri, passes into LOKI or back out, and LOKI never adds your posts, drafts, ideas or case details to Spotlight or Siri. Apple handles your voice request under its own privacy terms (on this iPhone, or on its Private Cloud Compute servers, which keep nothing and can be checked by outside researchers).")
-                .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-}
-
 /// Profile card: Private mode.
 struct PrivateModeCard: View {
     @AppStorage(PrivateMode.key) private var on = false
@@ -243,7 +221,7 @@ struct PrivateModeCard: View {
                     .font(LokiFont.serif(17))
                     .foregroundStyle(Color.lokiInk)
             }
-            Text("Theodore, Explain it simply and the conduct check already run only on your iPhone. Private mode also turns off Zelda, who sends citation text to CourtListener, and shows a reminder while you write. Drafts never leave your phone until you publish.")
+            Text("Private mode keeps Theodore, Explain it simply and the conduct check on your iPhone, even if you chose Apple's Private Cloud Compute. It also turns off Zelda, who sends citation text to CourtListener, and shows a reminder while you write. Drafts never leave your phone until you publish.")
                 .font(LokiFont.ui(13, relativeTo: .footnote))
                 .foregroundStyle(Color.lokiMuted)
                 .fixedSize(horizontal: false, vertical: true)

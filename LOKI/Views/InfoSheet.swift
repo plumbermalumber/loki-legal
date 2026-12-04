@@ -231,10 +231,10 @@ struct InfoSheet: View {
                 p("No ad trackers or third-party analytics in the app.")
             ]),
             Part(heading: "AI in LOKI", items: [
-                i("Theodore,", "the writing helper, runs on your iPhone with Apple's built-in model, or with LOKI's larger private model if you download it (Settings, Theodore's brain). Either way, your drafts and your chats with him never leave your phone, and the models don't keep anything. LOKI never sends Theodore's work to Apple's servers."),
-                i("Explain it simply", "also runs on your iPhone. Its summaries are labeled AI-written and aren't saved."),
+                i("Theodore,", "the writing helper, uses the brain you choose in Settings, Theodore's brain. Apple's on-device model (the default) and the open models you can download run only on your iPhone: your drafts and chats never leave it, and the models don't keep anything. If you choose Apple's Private Cloud Compute instead, Theodore's requests go to Apple's servers, which Apple says keep nothing and outside researchers can check. Private mode always keeps him on your iPhone."),
+                i("Explain it simply", "also uses Theodore's brain. Its summaries are labeled AI-written and aren't saved."),
                 i("Zelda", "isn't AI. She looks citations up in CourtListener's public court records. Only the citation text is sent, through LOKI's server, so LOKI's key stays private."),
-                i("The conduct check", "runs on your iPhone before you post, looks only at the Not allowed list, and keeps nothing. It never blocks you; you decide. You can turn it off in your profile."),
+                i("The conduct check", "runs with Theodore's brain before you post (on your iPhone unless you chose Private Cloud Compute), looks only at the Not allowed list, and keeps nothing. It never blocks you; you decide. You can turn it off in your profile."),
                 i("Labels.", "Posts written with AI help say AI-assisted. Posts written without it can say so."),
                 i("Claude, ChatGPT and Gemini,", "only if you connect them. They can read the library and your own posts and ideas, and save ideas and drafts to you, under their own privacy terms. They can never post, vote, comment or message for you."),
                 i("Private mode", "keeps writing entirely on your iPhone: Theodore and the checks run here, and Zelda turns off because she sends citations to CourtListener."),
@@ -339,7 +339,7 @@ struct InfoSheet: View {
             Part(heading: "What the labels mean", items: Badge.tips.keys.sorted().map { i($0 + ".", Badge.tips[$0] ?? "") }),
             Part(heading: "This build", items: [
                 i("Alpha 1.", "For testing only."),
-                i("Ready now:", "writing with Theodore (on Apple's built-in model or LOKI's larger private model), private markups, ratings with verification tiers, Zelda's citation checks, Used in court, Argument of the day, Ideas from Apple Watch, Siri shortcuts (off until you turn them on), notifications in LOKI, on the lock screen and by email, an Argument of the day widget, Liquid Glass appearance, connectors for Claude, ChatGPT and Gemini, and accessibility settings."),
+                i("Ready now:", "writing with Theodore (on Apple's on-device model, Apple's Private Cloud Compute, or a downloaded Qwen or Gemma model), private markups, ratings with verification tiers, Zelda's citation checks, Used in court, Argument of the day, Ideas from Apple Watch and Siri, notifications in LOKI, on the lock screen and by email, an Argument of the day widget, Liquid Glass appearance, connectors for Claude, ChatGPT and Gemini, and accessibility settings."),
                 i("Coming next:", "Sign in with Apple, a shareable web page for each argument, and the App Store launch.")
             ]),
             Part(heading: "Not legal advice", style: .paragraphs, items: [

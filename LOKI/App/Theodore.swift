@@ -33,11 +33,11 @@ enum Theodore {
     }
 
     /// Ready when LOKI's private model is downloaded and on, or Apple's built-in model is available.
-    static var isReady: Bool { PrivateBrain.isOn || availability == .ready }
+    static var isReady: Bool { PrivateBrain.isOn || PrivateBrain.cloudOn || availability == .ready }
 
     /// Apple's built-in model has a small memory, so long drafts are trimmed before sending.
     /// LOKI's private model can hold more.
-    static var inputLimit: Int { PrivateBrain.isOn ? 12000 : 4000 }
+    static var inputLimit: Int { PrivateBrain.isOn ? 12000 : (PrivateBrain.cloudOn ? 24000 : 4000) }
 
     static let writingInstructions = """
     You are Theodore, the writing helper in LOKI, an app where people write lawful legal \
@@ -71,6 +71,9 @@ enum Theodore {
         }
         if text.contains("decodingFailure") {
             return "Theodore lost his place partway through. Try again, or ask for something shorter."
+        }
+        if text.contains("quotaLimitReached") {
+            return "You've used today's Private Cloud Compute limit. Theodore will use Apple's on-device model until it resets, or switch in Settings, Theodore's brain."
         }
         if text.contains("assetsUnavailable") {
             return "Apple Intelligence is still getting ready on this iPhone. Try again in a little while."
@@ -395,7 +398,8 @@ final class TheodoreChat {
                 return nil
             }
             do {
-                let session = Theodore.session(Theodore.writingInstructions)
+                // If Private Cloud Compute failed (offline, or today's limit), retry on this iPhone.
+                let session = Theodore.session(Theodore.writingInstructions, onDevice: PrivateBrain.cloudOn)
                 return try await Theodore.offMain { try await work(session, true) }
             } catch {
                 self.error = Theodore.friendly(error)
