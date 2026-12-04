@@ -314,28 +314,44 @@ final class PrivateBrain {
     /// Private mode always keeps Theodore on this iPhone.
     nonisolated static var cloudOn: Bool {
         guard cloudChosen, !PrivateMode.isOn else { return false }
+        return cloudState() == .available
+    }
+
+    /// Private Cloud Compute's state, in LOKI's own words.
+    enum CloudState { case available, notEligible, notReady, notApproved, needsUpdate }
+
+    /// Asking the system is slow, and views read this often, so the answer is kept for 20 seconds.
+    nonisolated(unsafe) private static var cachedCloud: (at: Date, value: CloudState)?
+    nonisolated private static let cloudLock = NSLock()
+
+    nonisolated static func cloudState() -> CloudState {
+        cloudLock.lock(); defer { cloudLock.unlock() }
+        if let c = cachedCloud, Date().timeIntervalSince(c.at) < 20 { return c.value }
+        var v = CloudState.needsUpdate
         #if canImport(FoundationModels, _version: 2)
         if #available(iOS 27.0, *) {
-            if case .available = PrivateCloudComputeLanguageModel().availability { return true }
+            switch PrivateCloudComputeLanguageModel().availability {
+            case .available: v = .available
+            case .unavailable(.deviceNotEligible): v = .notEligible
+            case .unavailable(.systemNotReady): v = .notReady
+            case .unavailable: v = .notApproved
+            }
         }
         #endif
-        return false
+        cachedCloud = (Date(), v)
+        return v
     }
 
     /// Why Private Cloud Compute can't be used right now, in plain words, or nil if it can.
     static var cloudProblem: String? {
         if PrivateMode.isOn { return "Private mode is on, so Theodore stays on this iPhone." }
-        #if canImport(FoundationModels, _version: 2)
-        if #available(iOS 27.0, *) {
-            switch PrivateCloudComputeLanguageModel().availability {
-            case .available: return nil
-            case .unavailable(.deviceNotEligible): return "This iPhone doesn't support Apple Intelligence, which Private Cloud Compute needs."
-            case .unavailable(.systemNotReady): return "Apple's servers aren't ready on this iPhone yet. Check that Apple Intelligence is on and you're online, then try again."
-            case .unavailable: return "Private Cloud Compute isn't available to LOKI yet. Apple must approve LOKI for it first."
-            }
+        switch cloudState() {
+        case .available: return nil
+        case .notEligible: return "This iPhone doesn't support Apple Intelligence, which Private Cloud Compute needs."
+        case .notReady: return "Apple's servers aren't ready on this iPhone yet. Check that Apple Intelligence is on and you're online, then try again."
+        case .notApproved: return "Private Cloud Compute isn't available to LOKI yet. Apple must approve LOKI for it first."
+        case .needsUpdate: return "Needs iOS 27 or later."
         }
-        #endif
-        return "Needs iOS 27 or later."
     }
 
     @ObservationIgnored private var model: Any?

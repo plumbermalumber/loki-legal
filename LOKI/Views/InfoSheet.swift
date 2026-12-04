@@ -53,6 +53,12 @@ struct InfoSheet: View {
                     ForEach(content.parts.indices, id: \.self) { index in
                         section(content.parts[index])
                     }
+                    if page == .privacy {
+                        Link(destination: Config.privacyPolicyURL) {
+                            Label("Read the full privacy policy", systemImage: "arrow.up.right.square")
+                                .font(LokiFont.uiBold(16))
+                        }
+                    }
                     AIFootnote().padding(.top, 4)
                 }
                 .padding(.horizontal, 22)
@@ -224,7 +230,7 @@ struct InfoSheet: View {
                 i("Feedback.", "What you send through Contact, with the app version, so we can fix problems."),
                 i("Connector links.", "If you connect Claude, ChatGPT or Gemini, we keep only a fingerprint of each link, plus when it was last used. Revoke a link anytime in your profile."),
                 i("Flags and blocks.", "Private. Moderators see flags so they can review them. Nobody else sees who you flagged or blocked, and blocked people aren't told."),
-                i("Drafts.", "They stay on your iPhone until you publish.")
+                i("Drafts.", "Your draft, revisions and Theodore chats stay on your iPhone until you publish. Signing out erases them.")
             ]),
             Part(heading: "What we don't", style: .notAllowed, items: [
                 p("No passwords, photos, phone number, contacts or location."),
@@ -239,6 +245,21 @@ struct InfoSheet: View {
                 i("Claude, ChatGPT and Gemini,", "only if you connect them. They can read the library and your own posts and ideas, and save ideas and drafts to you, under their own privacy terms. They can never post, vote, comment or message for you."),
                 i("Private mode", "keeps writing entirely on your iPhone: Theodore and the checks run here, and Zelda turns off because she sends citations to CourtListener."),
                 i("Theodore on Apple Watch", "answers on your iPhone. Conversations stay on your devices unless you save one to Ideas.")
+            ]),
+            Part(heading: "On your iPhone", items: [
+                i("Encrypted.", "Drafts, revisions, Theodore chats and ideas waiting to upload are saved in files that iOS encrypts with your passcode. They can't be read while your iPhone is locked, and they're left out of iCloud and computer backups."),
+                i("Your sign-in", "is kept in the iPhone's Keychain."),
+                i("Hidden in the app switcher.", "LOKI covers the screen when you leave it, so drafts aren't visible when you swipe between apps."),
+                i("Downloaded models", "are checked against fingerprints built into the app before they're ever used."),
+                i("Copied connector links", "stay on this iPhone (not shared to your other devices) and clear from the clipboard after 2 minutes.")
+            ]),
+            Part(heading: "Who helps run LOKI", intro: "We share only what each needs to do its job, and none of them may use it for advertising.", items: [
+                i("Supabase", "hosts LOKI's database and server code in the United States."),
+                i("Apple", "delivers notifications, provides DeviceCheck, runs Siri requests you make, and runs Private Cloud Compute if you choose it. If you've allowed it in iPhone Settings, Apple shares crash reports with us, without your name."),
+                i("Resend", "sends notification emails, only if you turn email on."),
+                i("CourtListener", "(Free Law Project) receives the citation text Zelda looks up, through LOKI's server, never your name."),
+                i("Hugging Face", "serves the open model files if you download one. Nothing about you or your writing is sent."),
+                i("Claude, ChatGPT and Gemini", "only if you connect them, under their own privacy terms.")
             ]),
             Part(heading: "Leaving", style: .paragraphs, items: [
                 p("Delete your account now, or schedule it for 30 days out, from your profile. Scheduled deletions run on our server even if you never open the app again. Deleting removes your profile, posts and votes.")
@@ -278,11 +299,11 @@ struct InfoSheet: View {
             Part(heading: "Markups", items: [
                 i("Private.", "Your notes go only to the author. Nobody else sees them, and you stay anonymous."),
                 i("Say it straight.", "Bluntness and swearing are fine here."),
-                i("Only the extremes are stopped.", "Before a markup is sent, an AI check on your iPhone stops threats, slurs, sexual harassment, someone's private details, and client confidences. Nothing else. We're still tuning that line, so tell us through Contact if it gets one wrong."),
+                i("Only the extremes are stopped.", "Before a markup is sent, an AI check using Theodore's brain (on your iPhone unless you chose Private Cloud Compute) stops threats, slurs, sexual harassment, someone's private details, and client confidences. Nothing else. We're still tuning that line, so tell us through Contact if it gets one wrong."),
                 i("Authors are in charge.", "They can use a suggestion, resolve a note, or block a reviewer without learning who they are.")
             ]),
             Part(heading: "How review works", style: .numbered, items: [
-                i("A check before posting.", "The AI on your phone checks each new post against the Not allowed list only, never opinions. If it spots a likely problem, you get a friendly note and decide whether to edit or post. You can turn this off in your profile."),
+                i("A check before posting.", "Theodore's brain (on your iPhone unless you chose Private Cloud Compute) checks each new post against the Not allowed list only, never opinions. If it spots a likely problem, you get a friendly note and decide whether to edit or post. You can turn this off in your profile."),
                 i("Flags.", "Anyone can flag a post, and must pick which guideline it breaks."),
                 i("Three flags.", "At 3 flags, the post is hidden until a moderator looks at it. With fewer, it stays up."),
                 i("Review.", "A moderator checks it against these guidelines only, not their own views."),
@@ -338,7 +359,7 @@ struct InfoSheet: View {
             ]),
             Part(heading: "What the labels mean", items: Badge.tips.keys.sorted().map { i($0 + ".", Badge.tips[$0] ?? "") }),
             Part(heading: "This build", items: [
-                i("Alpha 1.", "For testing only."),
+                i("Alpha 1.", "For testing only. Posts from accounts marked (Test account) are sample content to try the review system on."),
                 i("Ready now:", "writing with Theodore (on Apple's on-device model, Apple's Private Cloud Compute, or a downloaded Qwen or Gemma model), private markups, ratings with verification tiers, Zelda's citation checks, Used in court, Argument of the day, Ideas from Apple Watch and Siri, notifications in LOKI, on the lock screen and by email, an Argument of the day widget, Liquid Glass appearance, connectors for Claude, ChatGPT and Gemini, and accessibility settings."),
                 i("Coming next:", "Sign in with Apple, a shareable web page for each argument, and the App Store launch.")
             ]),

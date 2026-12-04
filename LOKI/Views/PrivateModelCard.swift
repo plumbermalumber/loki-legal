@@ -52,6 +52,7 @@ struct PrivateModelCard: View {
             Card {
                 SectionLabel(text: "How it stays private")
                 bullet("Apple on-device and every downloaded model run only on this iPhone. Your drafts, chats and checks with Theodore never leave it, and the models don't keep anything.")
+                bullet("Your drafts and Theodore chats are saved in files iOS encrypts with your passcode, left out of backups, and erased when you sign out.")
                 bullet("Apple Private Cloud Compute sends Theodore's requests to Apple's servers. It's used only if you choose it here, never as a quiet fallback, and Private mode always keeps Theodore on this iPhone.")
                 bullet("Downloading a model is the only time LOKI goes online for it: it fetches the files from Hugging Face, a public library of open models. Nothing about your writing is sent. Like any website, Hugging Face can see your internet address during the download.")
                 bullet("LOKI downloads one exact, fixed version of each model and checks every file against fingerprints (SHA-256 checksums) built into the app. If anything doesn't match, LOKI deletes it and never uses it.")

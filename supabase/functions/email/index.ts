@@ -41,11 +41,10 @@ async function rpc(name: string, args: unknown) {
 export const escapeHTML = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
+// Supabase serves HTML from functions as plain text, so the page is plain text on purpose.
 const page = (title: string, text: string) => new Response(
-  `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHTML(title)}</title>` +
-  `<body style="font-family:Georgia,serif;background:#F2EBDC;color:#1F1B16;padding:40px 20px;max-width:520px;margin:auto">` +
-  `<h1 style="letter-spacing:4px">LOKI</h1><h2>${escapeHTML(title)}</h2><p style="font-size:18px;line-height:1.5">${escapeHTML(text)}</p></body>`,
-  { headers: { "Content-Type": "text/html; charset=utf-8" } });
+  `LOKI\n\n${title}\n\n${text}\n`,
+  { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
 
 type Mail = { id: string; email: string; token: string; kind: string; subject: string; body: string; post_id: string | null };
 

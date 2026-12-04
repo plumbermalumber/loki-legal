@@ -135,6 +135,7 @@ final class AppModel {
         await Push.unregister()
         Push.scheduleDaily(false)
         try? await supabase.auth.signOut()
+        Vault.wipe()
         clear()
     }
 
@@ -281,6 +282,7 @@ final class AppModel {
         Push.scheduleDaily(false)
         try await supabase.rpc("delete_my_account").execute()
         try? await supabase.auth.signOut(scope: .local)
+        Vault.wipe()
         clear()
     }
 

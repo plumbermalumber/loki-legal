@@ -344,22 +344,20 @@ struct PostPayload: Encodable, Sendable {
     }
 }
 
-/// The draft in progress, kept only on this iPhone.
+/// The draft in progress, kept only on this iPhone, encrypted (see Vault).
 enum DraftStore {
     private static let key = "loki.draft.v1"
 
     static func load() -> PostDraft {
-        guard let data = UserDefaults.standard.data(forKey: key),
-              let draft = try? JSONDecoder().decode(PostDraft.self, from: data) else { return PostDraft() }
-        return draft
+        Vault.load(PostDraft.self, key) ?? PostDraft()
     }
 
     static func save(_ draft: PostDraft) {
-        if let data = try? JSONEncoder().encode(draft) { UserDefaults.standard.set(data, forKey: key) }
+        Vault.save(draft, key)
     }
 
     static func clear() {
-        UserDefaults.standard.removeObject(forKey: key)
+        Vault.remove(key)
         TheodoreChat.clearStored(chatKey(for: nil))
     }
 
@@ -367,16 +365,15 @@ enum DraftStore {
     private static func revisionKey(_ id: UUID) -> String { "loki.revision.\(id.uuidString)" }
 
     static func loadRevision(_ id: UUID) -> PostDraft? {
-        guard let data = UserDefaults.standard.data(forKey: revisionKey(id)) else { return nil }
-        return try? JSONDecoder().decode(PostDraft.self, from: data)
+        Vault.load(PostDraft.self, revisionKey(id))
     }
 
     static func saveRevision(_ draft: PostDraft, for id: UUID) {
-        if let data = try? JSONEncoder().encode(draft) { UserDefaults.standard.set(data, forKey: revisionKey(id)) }
+        Vault.save(draft, revisionKey(id))
     }
 
     static func clearRevision(_ id: UUID) {
-        UserDefaults.standard.removeObject(forKey: revisionKey(id))
+        Vault.remove(revisionKey(id))
         TheodoreChat.clearStored(chatKey(for: id))
     }
 

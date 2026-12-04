@@ -322,8 +322,7 @@ final class TheodoreChat {
 
     init(storageKey: String) {
         self.storageKey = storageKey
-        if let data = UserDefaults.standard.data(forKey: storageKey),
-           let saved = try? JSONDecoder().decode(Saved.self, from: data) {
+        if let saved = Vault.load(Saved.self, storageKey) {
             messages = saved.messages
             unfilled = saved.unfilled
         }
@@ -335,10 +334,10 @@ final class TheodoreChat {
 
     private func save() {
         let saved = Saved(messages: Array(messages.suffix(60)), unfilled: unfilled)
-        UserDefaults.standard.set(try? JSONEncoder().encode(saved), forKey: storageKey)
+        Vault.save(saved, storageKey)
     }
 
-    nonisolated static func clearStored(_ key: String) { UserDefaults.standard.removeObject(forKey: key) }
+    nonisolated static func clearStored(_ key: String) { Vault.remove(key) }
 
     func reset() {
         messages = []

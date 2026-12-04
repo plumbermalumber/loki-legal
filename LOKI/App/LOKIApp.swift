@@ -14,6 +14,7 @@ let supabase = SupabaseClient(
 struct LOKIApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @State private var model = AppModel()
+    @Environment(\.scenePhase) private var scenePhase
 
     init() {
         LokiFont.registerAll()
@@ -25,8 +26,14 @@ struct LOKIApp: App {
         WindowGroup {
             RootView()
                 .modifier(AccessibilityRoot())
+                // The app switcher shows a snapshot of the last screen. Cover it, so drafts and
+                // chats aren't visible over someone's shoulder.
+                .overlay { if scenePhase != .active { PrivacyCover() } }
                 .environment(model)
                 .task { await model.start() }
+                .onChange(of: scenePhase) { _, phase in
+                    if phase != .active { Vault.flush() }
+                }
                 .onOpenURL { url in
                     // Shared post links open the post; anything else is a sign-in link.
                     if !Router.shared.handle(url) {
@@ -34,5 +41,16 @@ struct LOKIApp: App {
                     }
                 }
         }
+    }
+}
+
+/// Shown in the app switcher instead of whatever was on screen.
+struct PrivacyCover: View {
+    var body: some View {
+        ZStack {
+            Color.lokiBackground.ignoresSafeArea()
+            Text("LOKI").font(LokiFont.serif(34)).foregroundStyle(Color.lokiInk)
+        }
+        .accessibilityHidden(true)
     }
 }

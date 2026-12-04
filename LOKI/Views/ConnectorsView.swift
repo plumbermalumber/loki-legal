@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import UIKit
 import Supabase
 
@@ -123,10 +124,13 @@ struct CreateConnectorSheet: View {
                                 .textSelection(.enabled)
                                 .fixedSize(horizontal: false, vertical: true)
                             PrimaryButton(title: copied ? "Copied" : "Copy link") {
-                                UIPasteboard.general.string = link
+                                // Stays on this iPhone (no Universal Clipboard) and clears itself after 2 minutes.
+                                UIPasteboard.general.setItems([[UTType.plainText.identifier: link]],
+                                                              options: [.localOnly: true,
+                                                                        .expirationDate: Date().addingTimeInterval(120)])
                                 copied = true
                             }
-                            Text("Treat it like a password: anyone with it can read your ideas and save to them. It's shown only once. If you lose it, revoke it and make a new one.")
+                            Text("Treat it like a password: anyone with it can read your ideas and save to them. It's shown only once, and the copy clears from your clipboard after 2 minutes. If you lose it, revoke it and make a new one.")
                                 .font(LokiFont.ui(12, relativeTo: .caption))
                                 .foregroundStyle(Color.lokiWarn)
                                 .fixedSize(horizontal: false, vertical: true)

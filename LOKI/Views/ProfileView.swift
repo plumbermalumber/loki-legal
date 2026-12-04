@@ -226,6 +226,10 @@ struct ProfileView: View {
             Text("Used only to sign you in. Never shown to anyone, never sold.")
                 .font(LokiFont.ui(13, relativeTo: .footnote))
                 .foregroundStyle(Color.lokiMuted)
+            Text("Signing out erases your unpublished draft, revisions and Theodore chats from this iPhone. Your posts and ideas stay in your account.")
+                .font(LokiFont.ui(13, relativeTo: .footnote))
+                .foregroundStyle(Color.lokiMuted)
+                .fixedSize(horizontal: false, vertical: true)
             Button {
                 Task { await model.signOut() }
             } label: {

@@ -50,15 +50,14 @@ final class IdeaStore {
     private struct Pending: Codable { let id: UUID; let body: String; let source: String; let at: Date }
 
     nonisolated static func keepPending(id: UUID, body: String, source: String, at: Date) {
-        var list = (try? JSONDecoder().decode([Pending].self, from: UserDefaults.standard.data(forKey: pendingKey) ?? Data())) ?? []
+        var list = Vault.load([Pending].self, pendingKey) ?? []
         guard !list.contains(where: { $0.id == id }) else { return }
         list.append(Pending(id: id, body: body, source: source, at: at))
-        UserDefaults.standard.set(try? JSONEncoder().encode(list), forKey: pendingKey)
+        Vault.save(list, pendingKey, protection: .afterFirstUnlock)
     }
 
     private func uploadPending() async {
-        guard let data = UserDefaults.standard.data(forKey: Self.pendingKey),
-              let list = try? JSONDecoder().decode([Pending].self, from: data), !list.isEmpty else { return }
+        guard let list = Vault.load([Pending].self, Self.pendingKey), !list.isEmpty else { return }
         var left: [Pending] = []
         for p in list {
             do {
@@ -68,7 +67,7 @@ final class IdeaStore {
                 left.append(p)
             }
         }
-        UserDefaults.standard.set(try? JSONEncoder().encode(left), forKey: Self.pendingKey)
+        Vault.save(left, Self.pendingKey, protection: .afterFirstUnlock)
     }
 }
 

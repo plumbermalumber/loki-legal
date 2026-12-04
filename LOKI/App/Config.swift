@@ -9,6 +9,9 @@ enum Config {
     static let supabaseURL = URL(string: "https://rcjcasnlvjqqecdkbdtg.supabase.co")!
     static let supabasePublishableKey = "sb_publishable_1Cb7PqzaBhxsBH5itrTEVw_5UJ_1On6"
 
+    /// LOKI's full privacy policy, a public web page (source: site/privacy/index.html).
+    static let privacyPolicyURL = URL(string: "https://plumbermalumber.github.io/loki-privacy/")!
+
     static var isConfigured: Bool {
         !supabaseURL.absoluteString.contains("YOUR-PROJECT-REF") && !supabasePublishableKey.hasPrefix("YOUR-")
     }
