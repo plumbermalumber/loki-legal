@@ -54,6 +54,20 @@ enum Theodore {
     - Argue in good faith. Describing why a law should change is welcome; instructions for breaking the law are not.
     """
 
+    /// How Theodore lays out a bill, so LOKI can export it with numbered lines like a real one.
+    static func billShape(_ draft: PostDraft) -> String {
+        let act = draft.level == "Local" ? "ordinance" : "Act"
+        return """
+        Write it as a bill, in plain text with no markdown, asterisks or pound signs. \
+        Put each section heading on its own line in capitals, like: SECTION 1. SHORT TITLE. \
+        then SEC. 2. FINDINGS. then SEC. 3. DEFINITIONS. (only if needed), then the operative \
+        sections, and last SEC. N. EFFECTIVE DATE. Put each section's text on the lines after its heading. \
+        Use (a), (b) for subsections and (1), (2) for paragraphs, each starting its own line. \
+        In SECTION 1 write: This \(act) may be cited as the "<short title>". \
+        Don't write the enacting clause ("Be it enacted..."); LOKI adds it. One subject only.
+        """
+    }
+
     /// Turns errors into short, plain sentences.
     static func friendly(_ error: Error) -> String {
         let text = String(describing: error)
@@ -217,7 +231,7 @@ struct TheodoreDraft {
     var title: String
     @Guide(description: "The core claim in one or two sentences. For a bill, what it does, in one sentence.")
     var thesis: String
-    @Guide(description: "The full text of the argument or bill, in plain paragraphs")
+    @Guide(description: "The full text. An argument in plain paragraphs; a bill in sections, each heading on its own line")
     var body: String
 }
 
@@ -489,7 +503,7 @@ final class TheodoreChat {
         let history = recentTalk()
         let result = await attempt(request) { session, short in
             let shape = draft.kind == .bill
-                ? "Write it as a bill: a short title section, findings, definitions if needed, the operative provisions, and an effective date. One subject only."
+                ? Theodore.billShape(draft)
                 : "Write it as an argument: thesis first, then reasons with [citation needed] where sources belong, the strongest objection, and an answer to it."
             return try await Theodore.structured(session, """
                 \(Self.describe(draft))

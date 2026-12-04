@@ -54,7 +54,7 @@ struct PrivateModelCard: View {
                 bullet("Apple on-device and every downloaded model run only on this iPhone. Your drafts, chats and checks with Theodore never leave it, and the models don't keep anything.")
                 bullet("Your drafts and Theodore chats are saved in files iOS encrypts with your passcode, left out of backups, and erased when you sign out.")
                 bullet("Apple Private Cloud Compute sends Theodore's requests to Apple's servers. It's used only if you choose it here, never as a quiet fallback, and Private mode always keeps Theodore on this iPhone.")
-                bullet("Downloading a model is the only time LOKI goes online for it: it fetches the files from Hugging Face, a public library of open models. Nothing about your writing is sent. Like any website, Hugging Face can see your internet address during the download.")
+                bullet("Downloading a model is the only time LOKI goes online for it: it fetches the files (in the background, so you can keep using your iPhone) from Hugging Face, a public library of open models. Nothing about your writing is sent. Like any website, Hugging Face can see your internet address during the download.")
                 bullet("LOKI downloads one exact, fixed version of each model and checks every file against fingerprints (SHA-256 checksums) built into the app. If anything doesn't match, LOKI deletes it and never uses it.")
                 bullet("Qwen comes from Alibaba's Qwen team in China. Gemma comes from Google in the United States. Both are open models under the Apache 2.0 license. If your firm or clients don't allow models from China, choose Gemma or Apple.")
                 bullet("Bigger means better reasoning, not perfect. Theodore can still be wrong; you decide.")
@@ -107,7 +107,7 @@ struct PrivateModelCard: View {
         case .downloading(let fraction):
             VStack(alignment: .leading, spacing: 6) {
                 ProgressView(value: fraction).tint(Color.lokiAccent)
-                Text(fraction > 0 ? "Downloading… \(Int(fraction * 100))%. Keep LOKI open, on Wi-Fi." : "Starting…")
+                Text(fraction > 0 ? "Downloading… \(Int(fraction * 100))%. You can leave LOKI or lock your iPhone; it keeps going. Don't swipe LOKI away in the app switcher, or it stops." : "Starting…")
                     .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
                 Button("Cancel", role: .cancel) { brain.cancelDownload() }
                     .font(LokiFont.uiBold(14))
@@ -132,7 +132,7 @@ struct PrivateModelCard: View {
                 .font(LokiFont.uiBold(14))
                 .buttonStyle(.glass)
         case .noRoom:
-            note("Not enough free memory right now. Close other apps (swipe them away), then try again.")
+            note("Not enough free storage on this iPhone. Free up space in iPhone Settings, General, iPhone Storage, then try again.")
             Button("Try again") { brain.download(option) }
                 .font(LokiFont.uiBold(14))
                 .buttonStyle(.glass)

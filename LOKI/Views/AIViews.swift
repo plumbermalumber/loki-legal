@@ -325,7 +325,7 @@ struct ScreenNoteView: View {
                 }
                 .buttonStyle(.glass)
             }
-            Text("Checked by AI on your iPhone. Nothing from the check was saved. You decide; readers can still flag it. You can turn this check off in your profile.")
+            Text("Checked by AI \(Theodore.whereLabel). Nothing from the check was saved. You decide; readers can still flag it. You can turn this check off in your profile.")
                 .font(LokiFont.ui(12, relativeTo: .caption))
                 .foregroundStyle(Color.lokiMuted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -357,6 +357,9 @@ struct TheodoreChatScreen: View {
             list.insert(("Is it one subject?", { Task { await chat.checkSubject(draft) } }), at: 0)
             list.append(("Run scenarios", { Task { await chat.ask("Walk through three realistic scenarios showing how this bill would work, including one where it could go wrong.", about: draft) } }))
             list.append(("Constitutional problems?", { Task { await chat.ask("What constitutional problems could this bill face?", about: draft) } }))
+            if !draft.body.isEmpty {
+                list.append(("Format as a bill", { onWrite("Rewrite the bill text into proper bill format with numbered sections. Keep its substance and wording as close as possible; only organize and format it.") }))
+            }
         } else {
             list.append(("Tighten the thesis", { onWrite("Tighten the thesis into one sharp sentence. Keep the text as it is.") }))
         }

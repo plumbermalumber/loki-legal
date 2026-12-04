@@ -1,7 +1,7 @@
 import SwiftUI
 import UserNotifications
 
-/// Settings, Notifications: three channels (in LOKI, on the iPhone, email), each with its own
+/// Settings, Notifications: two channels (in LOKI, and on the iPhone), each with its own
 /// "turn off all" button and a switch for each kind, plus one button for everything.
 struct NotificationSettings: View {
     @Environment(AppModel.self) private var model
@@ -14,7 +14,7 @@ struct NotificationSettings: View {
             ForEach(AppModel.Channel.allCases) { channel in
                 channelCard(channel)
             }
-            Text("Voters always stay anonymous: a thumbs up never says who. Notices about your account, like a moderator's decision, always appear in LOKI.")
+            Text("Voters always stay anonymous: a thumbs up never says who. Notices about your account, like a moderator's decision, always appear in LOKI. LOKI never sends notification emails; the only email is your sign-in link.")
                 .font(LokiFont.ui(12, relativeTo: .caption))
                 .foregroundStyle(Color.lokiMuted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -35,7 +35,7 @@ struct NotificationSettings: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(off ? "All notifications are off" : "Notifications are on")
                         .font(LokiFont.uiBold(16, relativeTo: .headline)).foregroundStyle(Color.lokiInk)
-                    Text(off ? "Nothing in LOKI, on your lock screen, or by email." : "Choose below what reaches you, and where.")
+                    Text(off ? "Nothing in LOKI or on your lock screen." : "Choose below what reaches you, and where.")
                         .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -50,7 +50,7 @@ struct NotificationSettings: View {
             }
             .buttonStyle(.glass)
             .tint(off ? Color.lokiAccent : Color.lokiWarn)
-            .accessibilityHint(off ? "Turns on notifications in LOKI and on this iPhone. Email stays as you set it." : "Turns off every notification in LOKI, on this iPhone, and by email.")
+            .accessibilityHint(off ? "Turns on notifications in LOKI and on this iPhone." : "Turns off every notification in LOKI and on this iPhone.")
         }
     }
 
@@ -137,15 +137,11 @@ struct NotificationSettings: View {
         switch channel {
         case .app: "in LOKI"
         case .push: "lock screen alerts"
-        case .email: "emails"
         }
     }
 
     private func channelDetail(_ channel: AppModel.Channel) -> String {
-        if channel == .email, let email = model.email {
-            return "Sent to \(email). Off until you turn it on. Every email has a link to stop it."
-        }
-        return channel.detail
+        channel.detail
     }
 
     private func checkPermission() async {

@@ -1,13 +1,21 @@
 import SwiftUI
 
 /// Browse, search, filter and sort everyone's arguments and bills.
+///
+/// It opens on the Argument of the day with nothing chosen. Picking a topic, Arguments or Bills,
+/// searching, or sorting shows matching posts, a page at a time (no endless scrolling).
+/// Tapping LOKI or Home clears everything and brings the Argument of the day back.
 struct LibraryView: View {
     @Environment(Library.self) private var library
+    /// Changes each time LOKI or Home is tapped.
+    var resetToken = 0
 
     enum TypeFilter: String, CaseIterable, Identifiable {
-        case all = "All", arguments = "Arguments", bills = "Bills"
+        case arguments = "Arguments", bills = "Bills"
         var id: String { rawValue }
     }
+
+    static let pageSize = 15
 
     enum Sort: String, CaseIterable, Identifiable {
         case newest = "Newest"
@@ -20,16 +28,17 @@ struct LibraryView: View {
 
     @State private var query = ""
     @State private var group: String?
-    @State private var type: TypeFilter = .all
+    @State private var type: TypeFilter?
     @State private var sort: Sort = .newest
+    @State private var shown = LibraryView.pageSize
 
-    private var filtering: Bool { !query.isEmpty || group != nil || type != .all || sort != .newest }
+    private var filtering: Bool { !query.isEmpty || group != nil || type != nil || sort != .newest }
 
     private var results: [Post] {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
         var list = library.posts.filter { p in
             (group == nil || p.group == group) &&
-            (type == .all || (type == .bills) == (p.kind == .bill)) &&
+            (type == nil || (type == .bills) == (p.kind == .bill)) &&
             (q.isEmpty || [p.title, p.thesis, p.category, p.lawName, p.jurisdictionPlace, p.authorName ?? ""]
                 .contains { $0.lowercased().contains(q) })
         }
@@ -50,24 +59,17 @@ struct LibraryView: View {
     }
 
     var body: some View {
+        let results = filtering ? self.results : []
         VStack(spacing: 14) {
             searchField
             groupChips
-            HStack(spacing: 10) {
-                Picker("Type", selection: $type) {
-                    ForEach(TypeFilter.allCases) { Text($0.rawValue).tag($0) }
-                }
-                .pickerStyle(.segmented)
+            HStack(spacing: 8) {
+                typeChip(.arguments)
+                typeChip(.bills)
+                Spacer(minLength: 0)
                 sortMenu
             }
-
-            if !filtering, let id = library.argumentOfTheDay, let today = library.post(id) {
-                ArgumentOfTheDayCard(post: today)
-            }
-
-            if !filtering && !refined.isEmpty {
-                RefinedShelf(posts: refined)
-            }
+            .sensoryFeedback(.selection, trigger: type)
 
             if let error = library.error {
                 ErrorLine(text: error)
@@ -75,17 +77,60 @@ struct LibraryView: View {
 
             if !library.loaded {
                 ProgressView().tint(Color.lokiMuted).padding(.vertical, 40)
+            } else if !filtering {
+                home
             } else if results.isEmpty {
                 emptyState
             } else {
+                HStack {
+                    Text("\(results.count) \(results.count == 1 ? "match" : "matches")")
+                        .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
+                    Spacer()
+                    Button("Clear", action: clear).font(LokiFont.uiBold(14))
+                }
                 LazyVStack(spacing: 12) {
-                    ForEach(results) { post in
+                    ForEach(results.prefix(shown)) { post in
                         NavigationLink(value: post.id) { PostCard(post: post) }
                             .buttonStyle(.plain)
                     }
                 }
+                ShowMore(shown: $shown, total: results.count, page: Self.pageSize)
             }
         }
+        .onChange(of: resetToken) { clear() }
+        .onChange(of: query) { shown = Self.pageSize }
+        .onChange(of: group) { shown = Self.pageSize }
+        .onChange(of: type) { shown = Self.pageSize }
+        .onChange(of: sort) { shown = Self.pageSize }
+    }
+
+    /// What shows before anything is chosen.
+    @ViewBuilder private var home: some View {
+        if let id = library.argumentOfTheDay, let today = library.post(id) {
+            ArgumentOfTheDayCard(post: today)
+        }
+        if !refined.isEmpty {
+            RefinedShelf(posts: refined)
+        }
+        if library.posts.isEmpty {
+            emptyState
+        } else {
+            Text("Pick a topic, Arguments or Bills, or search, to browse the library.")
+                .font(LokiFont.ui(14, relativeTo: .footnote))
+                .foregroundStyle(Color.lokiMuted)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 4)
+        }
+    }
+
+    private func clear() {
+        query = ""; group = nil; type = nil; sort = .newest
+        shown = Self.pageSize
+    }
+
+    private func typeChip(_ t: TypeFilter) -> some View {
+        chip(t.rawValue, selected: type == t) { type = (type == t) ? nil : t }
     }
 
     // MARK: Pieces
@@ -113,7 +158,6 @@ struct LibraryView: View {
     private var groupChips: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
-                chip("All", selected: group == nil) { group = nil }
                 ForEach(Legal.groups.map { $0.name }, id: \.self) { name in
                     chip(name, selected: group == name) { group = (group == name) ? nil : name }
                 }
@@ -165,9 +209,34 @@ struct LibraryView: View {
                 SectionLabel(text: "No matches")
                 Text("Nothing fits those filters.")
                     .font(LokiFont.serif(17)).foregroundStyle(Color.lokiInk)
-                Button("Clear filters") { query = ""; group = nil; type = .all; sort = .newest }
+                Button("Clear filters", action: clear)
                     .font(LokiFont.uiBold(15))
             }
+        }
+    }
+}
+
+/// "Show 15 more" at the bottom of a list, so lists never scroll forever.
+struct ShowMore: View {
+    @Binding var shown: Int
+    let total: Int
+    let page: Int
+
+    var body: some View {
+        if total > shown {
+            VStack(spacing: 6) {
+                Button {
+                    shown += page
+                } label: {
+                    Text("Show \(min(page, total - shown)) more")
+                        .font(LokiFont.uiBold(15))
+                        .frame(maxWidth: .infinity, minHeight: 34)
+                }
+                .buttonStyle(.glass)
+                Text("Showing \(shown) of \(total)")
+                    .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
+            }
+            .padding(.top, 4)
         }
     }
 }

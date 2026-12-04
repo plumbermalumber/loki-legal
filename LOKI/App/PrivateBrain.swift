@@ -72,8 +72,8 @@ enum PrivateModelFiles {
             let present = ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [])
                 .filter { $0.hasSuffix(".json") || $0.hasSuffix(".safetensors") || $0.hasSuffix(".txt") || $0.hasSuffix(".jinja") }
             // Every model file must be one LOKI knows, and the essential ones must be there.
-            guard ["config.json", "tokenizer.json", "tokenizer_config.json"].allSatisfy(present.contains),
-                  present.contains(where: { $0.hasSuffix(".safetensors") }),
+            let required = option.checksums.keys.filter { $0.hasSuffix(".json") || $0.hasSuffix(".safetensors") || $0.hasSuffix(".jinja") }
+            guard required.allSatisfy(present.contains),
                   present.allSatisfy({ option.checksums[$0] != nil }) else { return false }
             for name in present {
                 guard let digest = sha256(dir.appendingPathComponent(name)), digest == option.checksums[name] else { return false }
@@ -284,6 +284,7 @@ final class PrivateBrain {
         detail: "The earlier Qwen (2025). The lightest choice.")
 
     /// The models this iPhone's memory can run, best first.
+    /// (Option.all lists every model LOKI knows, for finishing downloads.)
     nonisolated static let options: [Option] = {
         let memory = Double(ProcessInfo.processInfo.physicalMemory) / 1_073_741_824
         if memory >= 10.5 { return [qwen35_9B, qwen35_4B, gemma4_E4B, gemma4_E2B, qwen3_8B] }
@@ -355,7 +356,6 @@ final class PrivateBrain {
     }
 
     @ObservationIgnored private var model: Any?
-    @ObservationIgnored private var downloadTask: Task<Void, Never>?
 
     private init() {}
 
@@ -382,6 +382,12 @@ final class PrivateBrain {
             chosen = Self.options.first { states[$0.id] == .ready }?.id ?? ""
         }
         publish()
+        // Pick up downloads that kept going while LOKI was closed.
+        ModelDownloader.shared.restore { [weak self] ids in
+            guard let self, let id = ids.first else { return }
+            self.downloadingID = id
+            if self.states[id] != .ready { self.states[id] = .downloading(0) }
+        }
     }
 
     /// Called once LOKI has been running smoothly for a little while.
@@ -397,74 +403,83 @@ final class PrivateBrain {
     }
 
     #if canImport(FoundationModels, _version: 2)
+    /// The model, loaded from the files LOKI downloaded and checked. It never downloads anything
+    /// itself, so it can only ever run the verified files.
     @available(iOS 27.0, *)
     private func makeModel(_ option: Option) -> MLXLanguageModel {
         if let m = model as? MLXLanguageModel, Self.activeOption?.id == option.id { return m }
-        let id = option.id
-        let progress = LoadProgressHandlers(download: { p in
-            let fraction = p.fractionCompleted
-            Task { @MainActor in
-                if case .downloading = PrivateBrain.shared.states[id] {
-                    PrivateBrain.shared.states[id] = .downloading(fraction)
-                }
-            }
-        })
-        return #huggingFaceLanguageModel(configuration: option.configuration, progress: progress)
+        let folder = PrivateModelFiles.snapshot(option)
+        return MLXLanguageModel(
+            configuration: ModelConfiguration(directory: folder, extraEOSTokens: [option.eos]),
+            weightsLocation: { _ in folder },
+            load: { configuration, progress in
+                try await loadModelContainer(
+                    from: #hubDownloader(),
+                    using: #huggingFaceTokenizerLoader(),
+                    configuration: configuration,
+                    progress: progress)
+            })
     }
     #endif
 
-    /// Downloads a model once (keep LOKI open), checks its files, then switches Theodore to it.
+    /// Downloads a model's files in the background (LOKI can be closed or the iPhone locked),
+    /// checks them, then switches Theodore to it.
     func download(_ option: Option) {
-        guard downloadTask == nil else { return }
-        // Loading a model needs its full size in free memory, plus a margin.
-        let free = Double(os_proc_available_memory()) / 1_073_741_824
-        guard free == 0 || free >= option.gigabytes + 1.0 else {
+        guard downloadingID == nil, Self.supportsDownloads else { return }
+        // The files need their full size in free storage, plus a margin.
+        let free = (try? URL(fileURLWithPath: NSHomeDirectory())
+            .resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+            .volumeAvailableCapacityForImportantUsage) ?? 0
+        if free > 0, Double(free) < (option.gigabytes + 1.0) * 1_000_000_000 {
             states[option.id] = .noRoom
             return
         }
-        #if canImport(FoundationModels, _version: 2)
-        if #available(iOS 27.0, *) {
-            let m = makeModel(option)
-            downloadingID = option.id
-            states[option.id] = .downloading(0)
-            UIApplication.shared.isIdleTimerDisabled = true
-            downloadTask = Task {
-                defer {
-                    UIApplication.shared.isIdleTimerDisabled = false
-                    downloadTask = nil
-                    downloadingID = nil
-                }
-                do {
-                    try await Task.detached(priority: .userInitiated) { try await m.preload() }.value
-                    states[option.id] = .checking
-                    guard await PrivateModelFiles.verify(option) else {
-                        // A file didn't match: throw it all away rather than use it.
-                        PrivateModelFiles.delete(option)
-                        states[option.id] = .tampered
-                        publish()
-                        return
-                    }
-                    model = m
-                    Self.activeOption = option
-                    Self.loaded = true
-                    states[option.id] = .ready
-                    chosen = option.id
-                    brain = .local
-                } catch {
-                    states[option.id] = .failed
-                }
-                publish()
-            }
-        }
-        #endif
+        downloadingID = option.id
+        states[option.id] = .downloading(0)
+        ModelDownloader.shared.start(option)
     }
 
     func cancelDownload() {
-        downloadTask?.cancel()
-        downloadTask = nil
-        UIApplication.shared.isIdleTimerDisabled = false
-        if let id = downloadingID { states[id] = .notDownloaded }
+        guard let id = downloadingID else { return }
+        ModelDownloader.shared.cancel(id)
+        states[id] = .notDownloaded
         downloadingID = nil
+    }
+
+    /// Progress from the background downloader.
+    func downloadProgress(_ id: String, _ fraction: Double) {
+        guard case .downloading = states[id] else { return }
+        states[id] = .downloading(fraction)
+    }
+
+    /// Every file for a model has arrived (or one failed). Checks them before anything uses them.
+    func filesArrived(_ id: String, ok: Bool) {
+        // Can arrive after LOKI was relaunched in the background, so don't rely on earlier state.
+        guard states[id] != .ready, states[id] != .checking,
+              let option = Option.all.first(where: { $0.id == id }) else { return }
+        downloadingID = nil
+        guard ok else { states[id] = .failed; return }
+        states[id] = .checking
+        let foreground = UIApplication.shared.applicationState != .background
+        Task {
+            // Checking takes a few seconds; ask iOS for time in case LOKI is in the background.
+            let token = UIApplication.shared.beginBackgroundTask(withName: "Check model")
+            defer { if token != .invalid { UIApplication.shared.endBackgroundTask(token) } }
+            guard await PrivateModelFiles.verify(option) else {
+                // A file didn't match or is missing: throw it all away rather than use it.
+                PrivateModelFiles.delete(option)
+                states[id] = .tampered
+                publish()
+                return
+            }
+            states[id] = .ready
+            if Self.options.contains(where: { $0.id == id }) {
+                chosen = id
+                brain = .local
+            }
+            publish()
+            if !foreground { ModelDownloader.notifyReady(option.name) }
+        }
     }
 
     /// Removes a model's files. If it was in use, Theodore goes back to Apple's model.
@@ -526,5 +541,13 @@ extension Theodore {
     /// Where the answer is made, for labels.
     static var whereLabel: String {
         PrivateBrain.cloudOn && !PrivateBrain.isOn ? "on Apple's servers" : "on your iPhone"
+    }
+}
+
+extension PrivateBrain.Option {
+    /// Every model LOKI knows, whatever this iPhone can run.
+    static var all: [PrivateBrain.Option] {
+        [PrivateBrain.qwen35_9B, PrivateBrain.qwen35_4B, PrivateBrain.gemma4_E4B,
+         PrivateBrain.gemma4_E2B, PrivateBrain.qwen3_8B, PrivateBrain.qwen3_4B]
     }
 }

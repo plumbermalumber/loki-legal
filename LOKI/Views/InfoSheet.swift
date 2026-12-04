@@ -217,7 +217,7 @@ struct InfoSheet: View {
                 p("Anything AI touches is labeled.")
             ]),
             Part(heading: "What we store", items: [
-                i("Your email.", "Used to sign you in, and to send notification emails only if you turn them on. Never shown to anyone. Every email has a link to stop it."),
+                i("Your email.", "Used only to send your sign-in link. LOKI never sends notification or marketing emails. Never shown to anyone."),
                 i("Your profile.", "Pen name, role, bio and interests. Anyone can see these."),
                 i("Your settings.", "Your AI screening choice and any scheduled deletion date. Only you can see these."),
                 i("What you post.", "If you post anonymously, readers never see who wrote it. Only moderators can."),
@@ -225,7 +225,7 @@ struct InfoSheet: View {
                 i("Views.", "When you open someone's post, it counts once toward their total. Authors see only the number, never who."),
                 i("Markups.", "Notes you leave on someone's work go only to its author, who sees a code like Reviewer D0FB instead of your name. Markups others leave on your work are visible only to you."),
                 i("Ideas.", "Private notes, including ones you speak into your Apple Watch. Only the text is kept, never audio. Only you can see them."),
-                i("Notifications.", "To send them, we store a code from Apple that identifies this iPhone for push messages. It's removed when you sign out or delete your account. You choose what reaches you in LOKI, on your lock screen and by email, in Settings, Notifications."),
+                i("Notifications.", "To send them, we store a code from Apple that identifies this iPhone for push messages. It's removed when you sign out or delete your account. You choose what reaches you in LOKI and on your lock screen in Settings, Notifications."),
                 i("The widget.", "The Argument of the day widget reads only the public argument of the day. It knows nothing about you."),
                 i("Feedback.", "What you send through Contact, with the app version, so we can fix problems."),
                 i("Connector links.", "If you connect Claude, ChatGPT or Gemini, we keep only a fingerprint of each link, plus when it was last used. Revoke a link anytime in your profile."),
@@ -254,9 +254,8 @@ struct InfoSheet: View {
                 i("Copied connector links", "stay on this iPhone (not shared to your other devices) and clear from the clipboard after 2 minutes.")
             ]),
             Part(heading: "Who helps run LOKI", intro: "We share only what each needs to do its job, and none of them may use it for advertising.", items: [
-                i("Supabase", "hosts LOKI's database and server code in the United States."),
+                i("Supabase", "hosts LOKI's database and server code in the United States, and sends your sign-in emails."),
                 i("Apple", "delivers notifications, provides DeviceCheck, runs Siri requests you make, and runs Private Cloud Compute if you choose it. If you've allowed it in iPhone Settings, Apple shares crash reports with us, without your name."),
-                i("Resend", "sends notification emails, only if you turn email on."),
                 i("CourtListener", "(Free Law Project) receives the citation text Zelda looks up, through LOKI's server, never your name."),
                 i("Hugging Face", "serves the open model files if you download one. Nothing about you or your writing is sent."),
                 i("Claude, ChatGPT and Gemini", "only if you connect them, under their own privacy terms.")
@@ -360,7 +359,7 @@ struct InfoSheet: View {
             Part(heading: "What the labels mean", items: Badge.tips.keys.sorted().map { i($0 + ".", Badge.tips[$0] ?? "") }),
             Part(heading: "This build", items: [
                 i("Alpha 1.", "For testing only. Posts from accounts marked (Test account) are sample content to try the review system on."),
-                i("Ready now:", "writing with Theodore (on Apple's on-device model, Apple's Private Cloud Compute, or a downloaded Qwen or Gemma model), private markups, ratings with verification tiers, Zelda's citation checks, Used in court, Argument of the day, Ideas from Apple Watch and Siri, notifications in LOKI, on the lock screen and by email, an Argument of the day widget, Liquid Glass appearance, connectors for Claude, ChatGPT and Gemini, and accessibility settings."),
+                i("Ready now:", "writing with Theodore (on Apple's on-device model, Apple's Private Cloud Compute, or a downloaded Qwen or Gemma model), private markups, ratings with verification tiers, Zelda's citation checks, Used in court, Argument of the day, Ideas from Apple Watch and Siri, notifications in LOKI and on the lock screen, bill export with numbered lines, an Argument of the day widget, Liquid Glass appearance, connectors for Claude, ChatGPT and Gemini, and accessibility settings."),
                 i("Coming next:", "Sign in with Apple, a shareable web page for each argument, and the App Store launch.")
             ]),
             Part(heading: "Not legal advice", style: .paragraphs, items: [

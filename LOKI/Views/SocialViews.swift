@@ -443,6 +443,7 @@ struct IdeasSection: View {
     let onStartDraft: (Idea) -> Void
     @State private var store = IdeaStore.shared
     @State private var newIdea = ""
+    @State private var shown = 5
 
     var body: some View {
         Card {
@@ -467,7 +468,7 @@ struct IdeasSection: View {
                 .accessibilityLabel("Save idea")
             }
             if let error = store.error { ErrorLine(text: error) }
-            ForEach(store.ideas) { idea in
+            ForEach(store.ideas.prefix(shown)) { idea in
                 VStack(alignment: .leading, spacing: 6) {
                     if idea.isDraft {
                         HStack(spacing: 6) {
@@ -501,6 +502,13 @@ struct IdeasSection: View {
                 }
                 .padding(.vertical, 4)
                 Divider().overlay(Color.lokiLine)
+            }
+            if store.ideas.count > shown {
+                Button("Show \(min(5, store.ideas.count - shown)) more of \(store.ideas.count - shown)") { shown += 5 }
+                    .font(LokiFont.uiBold(14))
+            } else if shown > 5 {
+                Button("Show fewer") { shown = 5 }
+                    .font(LokiFont.uiBold(14))
             }
         }
         .task { await store.load() }

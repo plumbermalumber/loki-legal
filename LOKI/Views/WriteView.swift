@@ -327,6 +327,17 @@ struct WriteView: View {
                                    submit()
                                })
             }
+            if bill && !draft.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    BillExportButton(make: { BillPDF.bill(from: draft) })
+                        .font(LokiFont.uiBold(15))
+                        .buttonStyle(.glass)
+                    Text("Lays it out like a real bill, with numbered lines, ready to print or send. Made on this iPhone.")
+                        .font(LokiFont.ui(12, relativeTo: .caption))
+                        .foregroundStyle(Color.lokiMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
             ErrorLine(text: error)
             PrimaryButton(title: editing == nil ? (bill ? "Publish bill" : "Publish argument") : "Save changes",
                           busy: busy, action: submit)

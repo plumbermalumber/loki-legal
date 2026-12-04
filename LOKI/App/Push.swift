@@ -54,7 +54,6 @@ enum Push {
     static func flush() {
         Task.detached {
             _ = try? await supabase.functions.invoke("push")
-            _ = try? await supabase.functions.invoke("email")
         }
     }
 
@@ -118,6 +117,15 @@ enum Push {
 
 /// Receives the push token and notification taps from iOS.
 final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCenterDelegate {
+    /// iOS wakes LOKI when background model downloads finish; hand the downloader the
+    /// completion so iOS knows when LOKI is done.
+    func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String,
+                     completionHandler: @escaping () -> Void) {
+        guard identifier == ModelDownloader.identifier else { completionHandler(); return }
+        ModelDownloader.backgroundCompletion = completionHandler
+        ModelDownloader.shared.restore { _ in }
+    }
+
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self

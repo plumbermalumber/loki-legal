@@ -7,15 +7,45 @@ struct MyWorkView: View {
     let onStartDraft: (Idea) -> Void
 
     @State private var draft = DraftStore.load()
+    @State private var query = ""
+    @State private var filter: Filter?
+    @State private var sort: Sort = .newest
+    @State private var shown = 10
+
+    enum Filter: String, CaseIterable, Identifiable {
+        case arguments = "Arguments", bills = "Bills", inProgress = "In progress", hidden = "Taken down"
+        var id: String { rawValue }
+        func matches(_ p: Post) -> Bool {
+            switch self {
+            case .arguments: p.kind != .bill
+            case .bills: p.kind == .bill
+            case .inProgress: p.inProgress
+            case .hidden: p.unpublished
+            }
+        }
+    }
+
+    enum Sort: String, CaseIterable, Identifiable {
+        case newest = "Newest", edited = "Recently edited", sound = "Most sound votes", views = "Most views"
+        var id: String { rawValue }
+    }
 
     private var soundVotes: Int { library.mine.reduce(0) { $0 + $1.soundCount } }
     private var views: Int { library.mine.reduce(0) { $0 + ($1.viewCount ?? 0) } }
 
-    /// Posts with new markups come first.
     private var myPosts: [Post] {
-        library.mine.sorted { a, b in
-            ((a.openMarkupCount ?? 0) > 0 ? 0 : 1, b.createdAt) < ((b.openMarkupCount ?? 0) > 0 ? 0 : 1, a.createdAt)
+        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+        var list = library.mine.filter { p in
+            (filter?.matches(p) ?? true) &&
+            (q.isEmpty || [p.title, p.thesis, p.category, p.lawName].contains { $0.lowercased().contains(q) })
         }
+        switch sort {
+        case .newest: list.sort { $0.createdAt > $1.createdAt }
+        case .edited: list.sort { $0.updatedAt > $1.updatedAt }
+        case .sound: list.sort { ($0.soundCount, $0.createdAt) > ($1.soundCount, $1.createdAt) }
+        case .views: list.sort { ($0.viewCount ?? 0, $0.createdAt) > ($1.viewCount ?? 0, $1.createdAt) }
+        }
+        return list
     }
 
     var body: some View {
@@ -39,7 +69,7 @@ struct MyWorkView: View {
             if !marked.isEmpty {
                 Card {
                     SectionLabel(text: "New markups for you")
-                    ForEach(marked) { post in
+                    ForEach(marked.prefix(5)) { post in
                         NavigationLink(value: post.id) {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
@@ -55,6 +85,10 @@ struct MyWorkView: View {
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                    }
+                    if marked.count > 5 {
+                        Text("And \(marked.count - 5) more below.")
+                            .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
                     }
                     Text("Open the post, then Open the marked-up copy.")
                         .font(LokiFont.ui(12, relativeTo: .caption))
@@ -82,15 +116,79 @@ struct MyWorkView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             } else {
-                LazyVStack(spacing: 12) {
-                    ForEach(myPosts) { post in
-                        NavigationLink(value: post.id) { PostCard(post: post) }
-                            .buttonStyle(.plain)
-                    }
-                }
+                postsList
             }
         }
         .onAppear { draft = DraftStore.load() }
+        .onChange(of: query) { shown = 10 }
+        .onChange(of: filter) { shown = 10 }
+        .onChange(of: sort) { shown = 10 }
+    }
+
+    // MARK: Your posts, compact, a page at a time
+
+    @ViewBuilder private var postsList: some View {
+        let posts = myPosts
+        SectionLabel(text: "Your posts")
+        if library.mine.count > 5 {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").foregroundStyle(Color.lokiMuted).accessibilityHidden(true)
+                TextField("Search your posts", text: $query)
+                    .font(LokiFont.serif(16)).foregroundStyle(Color.lokiInk)
+                    .autocorrectionDisabled()
+                if !query.isEmpty {
+                    Button { query = "" } label: { Image(systemName: "xmark.circle.fill") }
+                        .foregroundStyle(Color.lokiMuted).accessibilityLabel("Clear search")
+                }
+            }
+            .padding(.horizontal, 12)
+            .frame(minHeight: 40)
+            .lokiGlass(Capsule())
+        }
+        HStack(spacing: 8) {
+            ScrollView(.horizontal) {
+                HStack(spacing: 8) {
+                    ForEach(Filter.allCases) { f in
+                        Button { filter = filter == f ? nil : f } label: {
+                            Text(f.rawValue)
+                                .font(LokiFont.ui(13))
+                                .padding(.horizontal, 12)
+                                .frame(minHeight: 32)
+                                .foregroundStyle(filter == f ? Color.lokiAccentInk : Color.lokiInk)
+                                .lokiChip(selected: filter == f)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(filter == f ? .isSelected : [])
+                    }
+                }
+            }
+            .scrollIndicators(.hidden)
+            Menu {
+                Picker("Sort", selection: $sort) {
+                    ForEach(Sort.allCases) { Text($0.rawValue).tag($0) }
+                }
+            } label: {
+                Image(systemName: "arrow.up.arrow.down").frame(width: 40, height: 30)
+            }
+            .buttonStyle(.glass)
+            .accessibilityLabel("Sort: \(sort.rawValue)")
+        }
+        if posts.isEmpty {
+            Text("Nothing matches.")
+                .font(LokiFont.serif(16)).foregroundStyle(Color.lokiMuted)
+                .frame(maxWidth: .infinity).padding(.vertical, 12)
+        } else {
+            VStack(spacing: 0) {
+                ForEach(Array(posts.prefix(shown).enumerated()), id: \.element.id) { index, post in
+                    if index > 0 { Divider().overlay(Color.lokiLine) }
+                    NavigationLink(value: post.id) { WorkRow(post: post) }
+                        .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 14)
+            .lokiSurface()
+            ShowMore(shown: $shown, total: posts.count, page: 10)
+        }
     }
 
     private func stat(_ number: String, _ label: String) -> some View {
@@ -104,6 +202,49 @@ struct MyWorkView: View {
                 .multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// One of your posts, in one or two lines.
+private struct WorkRow: View {
+    let post: Post
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(post.title)
+                    .font(LokiFont.serifBold(16))
+                    .foregroundStyle(Color.lokiInk)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                HStack(spacing: 6) {
+                    Text(post.kind == .bill ? "Bill" : "Argument")
+                    if post.inProgress { Text("· In progress") }
+                    if post.unpublished { Text("· Taken down").foregroundStyle(Color.lokiWarn) }
+                    Text("· \(post.createdAt.formatted(date: .abbreviated, time: .omitted))")
+                }
+                .font(LokiFont.ui(12, relativeTo: .caption))
+                .foregroundStyle(Color.lokiMuted)
+                .lineLimit(1)
+            }
+            Spacer(minLength: 4)
+            VStack(alignment: .trailing, spacing: 3) {
+                if let n = post.openMarkupCount, n > 0 {
+                    Text("\(n) new")
+                        .font(LokiFont.uiBold(11, relativeTo: .caption2))
+                        .foregroundStyle(Color.lokiAccentInk)
+                        .padding(.horizontal, 7).padding(.vertical, 2)
+                        .background(Color.lokiAccent, in: Capsule())
+                }
+                Text("\(post.soundCount) sound · \(post.viewCount ?? 0) views")
+                    .font(LokiFont.ui(11, relativeTo: .caption2))
+                    .foregroundStyle(Color.lokiMuted)
+            }
+            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Color.lokiMuted)
+        }
+        .padding(.vertical, 12)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
     }
 }

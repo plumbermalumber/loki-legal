@@ -170,27 +170,24 @@ final class AppModel {
     // MARK: Notification choices: each channel, each kind
 
     enum Channel: String, CaseIterable, Identifiable {
-        case app, push, email
+        case app, push
         var id: String { rawValue }
         var title: String {
             switch self {
             case .app: "In LOKI"
             case .push: "Lock screen and Notification Center"
-            case .email: "Email"
             }
         }
         var detail: String {
             switch self {
             case .app: "The list behind the bell, inside the app."
             case .push: "Alerts on this iPhone, even when LOKI is closed."
-            case .email: "Sent to the address you sign in with. Off until you turn it on."
             }
         }
         var symbol: String {
             switch self {
             case .app: "bell"
             case .push: "iphone.radiowaves.left.and.right"
-            case .email: "envelope"
             }
         }
     }
@@ -229,9 +226,9 @@ final class AppModel {
 
     var notifyPrefs: [String: [String: Bool]] = [:]
 
-    /// Whether a channel (type "all") or one kind on it is on. Email is off unless chosen.
+    /// Whether a channel (type "all") or one kind on it is on. Everything is on unless turned off.
     func wants(_ channel: Channel, _ type: String) -> Bool {
-        notifyPrefs[channel.rawValue]?[type] ?? (channel != .email)
+        notifyPrefs[channel.rawValue]?[type] ?? true
     }
 
     func isOn(_ channel: Channel, _ type: NotifyType) -> Bool {
@@ -267,7 +264,7 @@ final class AppModel {
 
     /// Every channel off (or back on) at once.
     func setEverything(_ on: Bool) async {
-        for c in Channel.allCases where !(on && c == .email) {
+        for c in Channel.allCases {
             await setNotify(c, "all", on)
         }
     }

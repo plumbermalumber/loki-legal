@@ -239,6 +239,12 @@ struct PostDetailView: View {
                 .lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
+            if post.kind == .bill {
+                BillExportButton(make: { BillPDF.bill(from: post) })
+                    .font(LokiFont.uiBold(15))
+                    .buttonStyle(.glass)
+                    .padding(.top, 4)
+            }
         }
     }
 

@@ -272,7 +272,7 @@ struct MainView: View {
     private var content: some View {
         switch place {
         case .library:
-            LibraryView()
+            LibraryView(resetToken: homeTaps)
         case .write:
             WriteView { id in
                 show(.library)
