@@ -19,7 +19,7 @@ struct ConnectorsCard: View {
     var body: some View {
         Card {
             SectionLabel(text: "Connect an AI app")
-            Text("Use LOKI inside Claude, ChatGPT or Gemini, on your own plan. The AI can search the library, read your posts and ideas, and save ideas and drafts back to you. It can never post, vote, comment or message for you.")
+            Text("Use LOKI inside Claude, ChatGPT or Gemini, on your own plan. The AI can search the library, read your posts and ideas, and save ideas and drafts back to you. It can never post, vote, comment or message for you. Unlike Theodore, these run on that company's servers: what they read leaves this iPhone.")
                 .font(LokiFont.ui(13, relativeTo: .footnote))
                 .foregroundStyle(Color.lokiMuted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -100,6 +100,7 @@ struct CreateConnectorSheet: View {
     @State private var busy = false
     @State private var error: String?
     @State private var copied = false
+    @State private var understood = false
 
     private struct CreateParam: Encodable, Sendable { let p_label: String }
 
@@ -145,8 +146,11 @@ struct CreateConnectorSheet: View {
                             .font(LokiFont.serif(16))
                             .foregroundStyle(Color.lokiInk)
                             .fixedSize(horizontal: false, vertical: true)
+                        leavesPhone
                         ErrorLine(text: error)
                         PrimaryButton(title: "Create link for \(app.rawValue)", busy: busy, action: create)
+                            .disabled(!understood)
+                            .opacity(understood ? 1 : 0.5)
                     }
                 }
                 .padding(20)
@@ -157,6 +161,37 @@ struct CreateConnectorSheet: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
         .tint(Color.lokiAccent)
+    }
+
+    private var company: String {
+        switch app {
+        case .claude: "Anthropic"
+        case .chatgpt: "OpenAI"
+        case .gemini: "Google"
+        case .other: "the company that runs it"
+        }
+    }
+
+    /// One plain warning before anything is shared: this is the opposite of Theodore.
+    private var leavesPhone: some View {
+        Card {
+            Label("This leaves your iPhone", systemImage: "icloud.and.arrow.up")
+                .font(LokiFont.uiBold(17, relativeTo: .headline))
+                .foregroundStyle(Color.lokiWarn)
+            Text("Theodore runs only on this iPhone. \(app.rawValue) doesn't. Once you connect it, anything it reads from LOKI (library posts, your posts, your private ideas and drafts) is sent to \(company) and handled under \(company)'s own privacy and data-retention terms and your plan's settings, not LOKI's. That can include keeping it, and, depending on your plan and settings, using it to improve their models.")
+                .font(LokiFont.serif(16)).foregroundStyle(Color.lokiInk)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("Lawyers: under the ABA's Formal Opinion 512 on generative AI, putting client information into an AI tool can require your client's informed consent first. Keep confidential client details out of ideas and drafts an AI app can read.")
+                .font(LokiFont.ui(14)).foregroundStyle(Color.lokiMuted)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("You can revoke the link anytime. That stops future access; it can't pull back what \(company) already received.")
+                .font(LokiFont.ui(14)).foregroundStyle(Color.lokiMuted)
+                .fixedSize(horizontal: false, vertical: true)
+            Toggle(isOn: $understood) {
+                Text("I understand my LOKI content will go to \(company)")
+                    .font(LokiFont.uiBold(15)).foregroundStyle(Color.lokiInk)
+            }
+        }
     }
 
     private func create() {
@@ -170,6 +205,28 @@ struct CreateConnectorSheet: View {
             } catch {
                 self.error = Friendly.message(error)
             }
+        }
+    }
+}
+
+/// Settings card: Siri and Shortcuts. Off until turned on, and content-free.
+struct SiriCard: View {
+    @AppStorage(SiriAccess.key) private var on = false
+
+    var body: some View {
+        Card {
+            SectionLabel(text: "Siri and Shortcuts")
+            Toggle(isOn: $on) {
+                Text("Let Siri open LOKI")
+                    .font(LokiFont.serif(17))
+                    .foregroundStyle(Color.lokiInk)
+            }
+            Text("Say “Argument of the day in LOKI”, “Start writing in LOKI”, “Open my ideas in LOKI” or “Open LOKI notifications”.")
+                .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
+                .fixedSize(horizontal: false, vertical: true)
+            Text("Siri only opens a place in LOKI. Nothing you write, and nothing you say to Siri, passes into LOKI or back out, and LOKI never adds your posts, drafts, ideas or case details to Spotlight or Siri. Apple handles your voice request under its own privacy terms (on this iPhone, or on its Private Cloud Compute servers, which keep nothing and can be checked by outside researchers).")
+                .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

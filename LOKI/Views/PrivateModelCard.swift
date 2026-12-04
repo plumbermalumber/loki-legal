@@ -32,11 +32,13 @@ struct PrivateModelCard: View {
 
             Card {
                 SectionLabel(text: "How it stays private")
-                bullet("Both models run only on this iPhone. Your drafts, chats and checks never leave it, and nothing is kept.")
-                bullet("Downloading is the only time LOKI goes online for this: it fetches the model's files from Hugging Face, a public library of open models. Nothing about you or your writing is sent.")
-                bullet("The private model is Qwen3, an open-source model from Alibaba's Qwen team under the Apache 2.0 license. Anyone can inspect it.")
+                bullet("Both models run only on this iPhone. Your drafts, chats and checks with Theodore never leave it, and the models don't keep anything.")
+                bullet("Downloading is the only time LOKI goes online for this: it fetches the model's files from Hugging Face, a public library of open models. Nothing about your writing is sent. Like any website, Hugging Face can see your internet address during the download.")
+                bullet("LOKI downloads one exact, fixed version of the model and checks every file against fingerprints (SHA-256 checksums) built into the app. If anything doesn't match, LOKI deletes it and never uses it.")
+                bullet("The private model is Qwen3, an open-source model from Alibaba's Qwen team in China, under the Apache 2.0 license. Anyone can inspect it. If your firm or clients don't allow models from China, keep Apple's model.")
                 bullet("Bigger means better reasoning, not perfect. Theodore can still be wrong; you decide.")
-                bullet("If this iPhone is short on free memory at the moment, Theodore quietly uses Apple's model for that request instead.")
+                bullet("If this iPhone is short on free memory at the moment, Theodore quietly uses Apple's model for that request instead, also on this iPhone. LOKI never sends Theodore's work to Apple's servers (Private Cloud Compute).")
+                bullet("This page covers Theodore only. If you connect Claude, ChatGPT or Gemini (Settings, Connect an AI app), what they read goes to that company.")
             }
         }
         .confirmationDialog("Remove the private model?", isPresented: $confirmRemove, titleVisibility: .visible) {
@@ -68,7 +70,7 @@ struct PrivateModelCard: View {
                     .frame(maxWidth: .infinity, minHeight: 34)
             }
             .buttonStyle(.glassProminent)
-            note("Use Wi-Fi and keep LOKI open until it finishes. It can take several minutes.")
+            note("Use Wi-Fi and keep LOKI open until it finishes. It can take several minutes. If you downloaded it before, LOKI only needs to check the files.")
         case .downloading(let fraction):
             VStack(alignment: .leading, spacing: 8) {
                 ProgressView(value: fraction).tint(Color.lokiAccent)
@@ -82,6 +84,16 @@ struct PrivateModelCard: View {
                 ProgressView()
                 Text("Getting it ready…").font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
             }
+        case .checking:
+            HStack(spacing: 8) {
+                ProgressView()
+                Text("Checking the files are genuine…").font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
+            }
+        case .tampered:
+            note("The downloaded files didn't match the version LOKI expects, so LOKI deleted them and didn't use them. Try again on a trusted Wi-Fi network.")
+            Button("Try again") { brain.download() }
+                .font(LokiFont.uiBold(15))
+                .buttonStyle(.glass)
         case .ready:
             Button(role: .destructive) { confirmRemove = true } label: {
                 Text("Remove the private model").font(LokiFont.uiBold(14))

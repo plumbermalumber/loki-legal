@@ -14,12 +14,23 @@ final class Router {
     var openInbox = false
     var showArgumentOfTheDay = false
     var showLabels = false
+    var openWrite = false
+    var openIdeas = false
 
-    /// Handles loki-legal://post/<id> links. Returns false for anything else.
+    /// Handles loki-legal:// links: post/<id> from shares and the widget, and the places Siri
+    /// opens (today, write, ideas, inbox). Returns false for anything else.
     func handle(_ url: URL) -> Bool {
-        guard url.scheme == "loki-legal", url.host == "post",
-              let id = UUID(uuidString: url.lastPathComponent) else { return false }
-        openPost = id
+        guard url.scheme == "loki-legal" else { return false }
+        switch url.host {
+        case "post":
+            guard let id = UUID(uuidString: url.lastPathComponent) else { return false }
+            openPost = id
+        case "today": showArgumentOfTheDay = true
+        case "write": openWrite = true
+        case "ideas": openIdeas = true
+        case "inbox": openInbox = true
+        default: return false
+        }
         return true
     }
 

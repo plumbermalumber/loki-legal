@@ -91,6 +91,8 @@ struct MainView: View {
         .onChange(of: router.openPost) { handleRouter() }
         .onChange(of: router.openInbox) { handleRouter() }
         .onChange(of: router.showArgumentOfTheDay) { handleRouter() }
+        .onChange(of: router.openWrite) { handleRouter() }
+        .onChange(of: router.openIdeas) { handleRouter() }
         .onChange(of: router.showLabels) {
             if router.showLabels {
                 router.showLabels = false
@@ -132,6 +134,18 @@ struct MainView: View {
         if router.openInbox {
             router.openInbox = false
             sheet = .inbox
+        }
+        if router.openWrite {
+            router.openWrite = false
+            sheet = nil
+            path.removeAll()
+            show(.write)
+        }
+        if router.openIdeas {
+            router.openIdeas = false
+            sheet = nil
+            path.removeAll()
+            show(.mine)
         }
         if router.showArgumentOfTheDay {
             router.showArgumentOfTheDay = false

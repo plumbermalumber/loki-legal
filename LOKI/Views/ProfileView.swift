@@ -24,6 +24,7 @@ struct ProfileView: View {
         case theodore = "Theodore's brain"
         case connectors = "Connect an AI app"
         case account = "Account"
+        case acknowledgments = "Acknowledgments"
 
         var symbol: String {
             switch self {
@@ -35,6 +36,7 @@ struct ProfileView: View {
             case .theodore: "cpu"
             case .connectors: "sparkles"
             case .account: "person.crop.circle"
+            case .acknowledgments: "heart.text.square"
             }
         }
 
@@ -46,8 +48,9 @@ struct ProfileView: View {
             case .accessibility: "Text size, readable font, contrast, motion"
             case .privacy: "AI check, Private mode, blocked people"
             case .theodore: "Apple's model, or LOKI's larger private one"
-            case .connectors: "Claude, ChatGPT and Gemini"
+            case .connectors: "Claude, ChatGPT, Gemini and Siri"
             case .account: "Email, sign out, delete"
+            case .acknowledgments: "Open-source model and code, and their licenses"
             }
         }
     }
@@ -101,10 +104,13 @@ struct ProfileView: View {
                             PrivateModeCard()
                             blockedCard
                         case .theodore: PrivateModelCard()
-                        case .connectors: ConnectorsCard()
+                        case .connectors:
+                            ConnectorsCard()
+                            SiriCard()
                         case .account:
                             accountCard
                             leavingCard
+                        case .acknowledgments: Acknowledgments()
                         }
                         AIFootnote().padding(.top, 4)
                     }
