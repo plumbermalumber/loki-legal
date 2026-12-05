@@ -52,7 +52,7 @@ struct ProfileView: View {
             case .notifications: "What you hear about"
             case .ai: "Theodore's brain, Claude, ChatGPT, Gemini"
             case .privacy: "AI check, Private mode, blocked"
-            case .display: "Text size, contrast, Liquid Glass"
+            case .display: "Theme, text size, contrast"
             case .moderator: "Reports, messages, polls"
             case .acknowledgments: ""
             }
@@ -123,6 +123,7 @@ struct ProfileView: View {
                             PrivateModeCard()
                             blockedCard
                         case .display:
+                            Card { ThemePicker() }
                             AccessibilitySettings()
                             AppearanceSettings()
                         case .moderator:

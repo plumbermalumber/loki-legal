@@ -79,15 +79,15 @@ struct Backdrop: View {
     }
 }
 
-/// A quiet wash of green, brass and Federal blue on paper. It never moves, so it costs no battery.
+/// A quiet wash of the theme's two lights and its accent on the page. It never moves, so it costs no battery.
 struct Wash: View {
-    private static let paper = Color.lokiBackground
-    private static let green = Color.lokiBackground.mix(with: .lokiGreen, by: 0.2)
-    private static let brass = Color.lokiBackground.mix(with: .lokiBrass, by: 0.26)
-    private static let blue = Color.lokiBackground.mix(with: .lokiAccent, by: 0.2)
-    private static let deep = Color.lokiBackground.mix(with: .lokiAccent, by: 0.1)
-
     var body: some View {
+        let t = ThemeStore.shared.theme
+        let paper = t.background
+        let a = paper.mix(with: t.glowA, by: t.glowAStrength)
+        let b = paper.mix(with: t.glowB, by: t.glowBStrength)
+        let blue = paper.mix(with: t.accent, by: t.fresh ? 0.08 : 0.2)
+        let deep = paper.mix(with: t.accent, by: t.fresh ? 0.04 : 0.1)
         MeshGradient(
             width: 3, height: 3,
             points: [
@@ -95,11 +95,14 @@ struct Wash: View {
                 [0, 0.45], [0.6, 0.55], [1, 0.5],
                 [0, 1], [0.45, 1], [1, 1],
             ],
-            colors: [
-                Self.green, Self.brass, Self.paper,
-                Self.deep, Self.paper, Self.blue,
-                Self.brass, Self.paper, Self.deep,
-            ],
+            colors: t.fresh
+                // Fresh themes: one light top left, the other lower right.
+                ? [a, a.mix(with: paper, by: 0.5), paper,
+                   deep, paper, b,
+                   paper, b.mix(with: paper, by: 0.4), b]
+                : [a, b, paper,
+                   deep, paper, blue,
+                   b, paper, deep],
             smoothsColors: true)
             .accessibilityHidden(true)
     }

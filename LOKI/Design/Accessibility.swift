@@ -30,6 +30,8 @@ struct AccessibilityRoot: ViewModifier {
             .transaction { if reduceMotion { $0.disablesAnimations = true } }
             // Fonts and colors read these settings when drawn; redraw when they change.
             .id("\(readable)-\(contrast)-\(leftHanded)")
+            // Some themes are always dark or always light.
+            .preferredColorScheme(ThemeStore.shared.theme.scheme)
     }
 
     private var range: ClosedRange<DynamicTypeSize> {
