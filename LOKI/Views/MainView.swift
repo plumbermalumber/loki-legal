@@ -62,11 +62,13 @@ struct MainView: View {
                     content
                         .id("\(place.rawValue)-\(page.rawValue)-\(writeGeneration)")
                         .transition(reduceMotion ? .opacity : .push(from: forward ? .trailing : .leading))
-                        .simultaneousGesture(swipe)
                     footer
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 28)
+                // Swipe anywhere on the Library, even starting on a button, to turn the page.
+                .contentShape(Rectangle())
+                .simultaneousGesture(swipe)
             }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
@@ -212,6 +214,7 @@ struct MainView: View {
 
     /// Back to the Library, at the top, from anywhere.
     private func goHome() {
+        guard !swiping else { return }
         path.removeAll()
         show(.library)
         turn(to: .home)
@@ -247,8 +250,14 @@ struct MainView: View {
         withAnimation(reduceMotion ? nil : .smooth(duration: 0.38)) { page = p }
     }
 
+    /// Opens a sheet from a button, unless the finger was swiping.
+    private func open(_ s: Sheet) {
+        guard !swiping else { return }
+        sheet = s
+    }
+
     private func show(_ p: Place) {
-        guard p != place else { return }
+        guard p != place, !swiping else { return }
         forward = p.rawValue > place.rawValue
         withAnimation(reduceMotion ? nil : .smooth(duration: 0.38)) { place = p }
     }
@@ -273,7 +282,7 @@ struct MainView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Home")
                 Spacer()
-                Button { sheet = .inbox } label: {
+                Button { open(.inbox) } label: {
                     Image(systemName: inbox.badge > 0 ? "bell.badge" : "bell")
                         .font(.system(size: 17, weight: .medium))
                         .foregroundStyle(inbox.badge > 0 ? Color.lokiAccent : Color.lokiInk)
@@ -295,7 +304,7 @@ struct MainView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(inbox.badge > 0 ? "Inbox, \(inbox.badge) new" : "Inbox")
-                Button { sheet = .profile } label: {
+                Button { open(.profile) } label: {
                     Image(systemName: "gearshape")
                         .font(.system(size: 17, weight: .medium))
                         .foregroundStyle(Color.lokiInk)
@@ -367,7 +376,7 @@ struct MainView: View {
             case .home:
                 LibraryView(resetToken: homeTaps,
                             onOpen: { id in if !swiping { path.append(id) } },
-                            onChallengeMe: { sheet = .challenge })
+                            onChallengeMe: { open(.challenge) })
             }
         case .write:
             WriteView { id in
@@ -402,10 +411,10 @@ struct MainView: View {
         VStack(spacing: 12) {
             Divider().overlay(Color.lokiLine)
             HStack(spacing: 22) {
-                Button("About") { sheet = .about }
-                Button("Privacy & AI") { sheet = .privacy }
-                Button("Guidelines") { sheet = .guidelines }
-                Button("Contact") { sheet = .contact }
+                Button("About") { open(.about) }
+                Button("Privacy & AI") { open(.privacy) }
+                Button("Guidelines") { open(.guidelines) }
+                Button("Contact") { open(.contact) }
             }
             .font(LokiFont.ui(14))
             .frame(minHeight: 44)

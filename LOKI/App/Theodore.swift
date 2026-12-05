@@ -180,6 +180,48 @@ enum Theodore {
         }
     }
 
+    // MARK: Case briefs (from the real opinion text Zelda fetched)
+
+    static let caseInstructions = """
+    You are Theodore, LOKI's writing helper, studying a court opinion with a member. Use ONLY the \
+    opinion text you're given. Never add facts, quotes, holdings or cases that aren't in it. If the \
+    text doesn't answer something, say the excerpt doesn't say. Plain English, short paragraphs. \
+    This is study help, not legal advice.
+    """
+
+    /// The part of the opinion that fits Theodore's memory, and how much of it that is.
+    static func excerpt(_ o: Zelda.Opinion, room: Int) -> (text: String, share: Int) {
+        let full = (o.syllabus.isEmpty ? "" : "[SYLLABUS]\n\(o.syllabus)\n\n") + o.text
+        let cut = String(full.prefix(room))
+        let share = full.isEmpty ? 100 : min(100, Int((Double(cut.count) / Double(full.count) * 100).rounded()))
+        return (cut, o.truncated ? min(share, 99) : share)
+    }
+
+    static func briefCase(_ o: Zelda.Opinion) async throws -> String {
+        let session = Theodore.session(caseInstructions)
+        let part = excerpt(o, room: inputLimit)
+        let prompt = """
+        Write a case brief of \(o.caseName) (\(o.dateFiled.prefix(4))) with these headings, each 1 to 3 \
+        sentences: Facts, Question, Holding, Reasoning, Why it matters. Use only this text:
+
+        \(part.text)
+        """
+        return try await offMain { try await session.respond(to: prompt, options: GenerationOptions(temperature: 0.2, maximumResponseTokens: 600)).content }
+    }
+
+    static func askAboutCase(_ o: Zelda.Opinion, question: String, history: String) async throws -> String {
+        let session = Theodore.session(caseInstructions)
+        let part = excerpt(o, room: max(1500, inputLimit - history.count - question.count))
+        let prompt = """
+        Opinion: \(o.caseName) (\(o.dateFiled.prefix(4)))
+        \(part.text)
+
+        \(history.isEmpty ? "" : "Conversation so far:\n\(history)\n\n")Question: \(question)
+        Answer in under 150 words, using only the opinion text.
+        """
+        return try await offMain { try await session.respond(to: prompt, options: GenerationOptions(temperature: 0.3, maximumResponseTokens: 400)).content }
+    }
+
     // MARK: Explain it simply
 
     static func explainSimply(title: String, thesis: String, body: String) async throws -> String {

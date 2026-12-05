@@ -259,11 +259,14 @@ struct ZeldaPanel: View {
                     if let url = URL(string: m.url), !m.url.isEmpty {
                         Link("\(m.caseName)\(m.dateFiled.count >= 4 ? " (\(m.dateFiled.prefix(4)))" : "") ↗", destination: url)
                             .font(LokiFont.ui(13, relativeTo: .footnote))
+                        if m.url.hasPrefix("https://www.courtlistener.com/opinion/") {
+                            CaseActions(match: m, citation: r.citation.isEmpty ? r.input : r.citation)
+                                .padding(.top, 4)
+                        }
                     }
                 }
             }
         }
-        .accessibilityElement(children: .combine)
     }
 
     private static func look(_ status: String) -> (icon: String, color: Color, text: String) {

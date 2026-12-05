@@ -1,4 +1,5 @@
-// Zelda: checks citations against CourtListener's public database of court opinions.
+// Zelda: checks citations against CourtListener's public database of court opinions,
+// and fetches an opinion's text when a member asks Theodore to brief it.
 // Runs on Supabase, so the CourtListener key never reaches the app.
 //
 // Setup (Supabase dashboard):
@@ -70,6 +71,62 @@ async function checkStatute(line: string): Promise<Result | null> {
   return { input: line, status, citation: label, matches: [{ caseName: label, dateFiled: "", url }] };
 }
 
+// ---- One opinion's text, so Theodore can brief the real thing instead of guessing.
+// Takes a CourtListener case link (as Zelda returned it) and fetches the opinion from CourtListener.
+const MAX_TEXT = 120000;
+
+function stripHTML(html: string): string {
+  return html
+    .replace(/<(script|style)[^>]*>[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<br\s*\/?>|<\/p>|<\/div>|<\/h\d>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&sect;/g, "§").replace(/&para;/g, "¶")
+    .replace(/[ \t]+/g, " ").replace(/\n\s*\n\s*\n+/g, "\n\n").trim();
+}
+
+async function opinion(link: string, token: string): Promise<Response> {
+  // Only CourtListener case links, by number: nothing else is fetched.
+  const m = link.match(/^https:\/\/www\.courtlistener\.com\/opinion\/(\d{1,12})\//);
+  if (!m) return reply({ error: "Zelda can only open CourtListener case links." }, 400);
+  const auth = { headers: { Authorization: `Token ${token}` } };
+  try {
+    const cr = await fetch(`https://www.courtlistener.com/api/rest/v4/clusters/${m[1]}/`, auth);
+    if (cr.status === 429) return reply({ error: "CourtListener is busy. Try again in a minute." }, 429);
+    if (!cr.ok) return reply({ error: "Couldn't open that case on CourtListener." }, 502);
+    const cluster = await cr.json();
+    const subs: string[] = Array.isArray(cluster?.sub_opinions) ? cluster.sub_opinions : [];
+    let text = "";
+    // The lead opinion first; concurrences and dissents after, while there's room.
+    for (const url of subs.slice(0, 4)) {
+      const id = String(url).match(/\/opinions\/(\d{1,12})\//)?.[1];
+      if (!id) continue;
+      const or = await fetch(`https://www.courtlistener.com/api/rest/v4/opinions/${id}/`, auth);
+      if (!or.ok) continue;
+      const o = await or.json();
+      const body = String(o?.plain_text || "").trim() ||
+        stripHTML(String(o?.html_with_citations || o?.html || o?.html_lawbox || o?.html_columbia || o?.xml_harvard || ""));
+      if (!body) continue;
+      const kind = String(o?.type || "");
+      const heading = kind.includes("dissent") ? "DISSENT" : kind.includes("concur") ? "CONCURRENCE" : "OPINION";
+      text += (text ? "\n\n" : "") + `[${heading}]\n` + body;
+      if (text.length > MAX_TEXT) break;
+    }
+    const syllabus = stripHTML(String(cluster?.syllabus || cluster?.summary || ""));
+    if (!text && !syllabus) return reply({ error: "CourtListener doesn't have the text of this one." }, 404);
+    return reply({
+      caseName: String(cluster?.case_name || cluster?.case_name_full || "This case"),
+      dateFiled: String(cluster?.date_filed || ""),
+      syllabus: syllabus.slice(0, 8000),
+      text: text.slice(0, MAX_TEXT),
+      truncated: text.length > MAX_TEXT,
+      url: link,
+    });
+  } catch {
+    return reply({ error: "Couldn't reach CourtListener. Try again later." }, 502);
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers });
   if (req.method !== "POST") return reply({ error: "Use POST." }, 405);
@@ -80,6 +137,7 @@ Deno.serve(async (req) => {
   let citations: string[] = [];
   try {
     const body = await req.json();
+    if (typeof body?.opinion === "string") return await opinion(body.opinion, token);
     if (Array.isArray(body?.citations)) {
       citations = body.citations.map((c: unknown) => String(c).trim()).filter((c: string) => c.length > 0);
     }
