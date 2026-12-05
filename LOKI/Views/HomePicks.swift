@@ -23,7 +23,7 @@ struct SoundWeekCard: View {
                     .foregroundStyle(Color.lokiAccent)
                 }
                 Text(post.title)
-                    .font(LokiFont.serifBold(20, relativeTo: .title3)).foregroundStyle(Color.lokiInk)
+                    .font(LokiFont.serif(20, relativeTo: .title3)).foregroundStyle(Color.lokiInk)
                     .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 Text("\(post.byline) · \(votes) found it sound this week · \(post.category)")
                     .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
@@ -165,7 +165,7 @@ struct PageHeading<Trailing: View>: View {
     var body: some View {
         VStack(spacing: 6) {
             Text(title)
-                .font(LokiFont.serifBold(24, relativeTo: .title2))
+                .font(LokiFont.serif(24, relativeTo: .title2))
                 .foregroundStyle(Color.lokiInk)
                 .accessibilityAddTraits(.isHeader)
             Text(note)

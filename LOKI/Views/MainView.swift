@@ -297,9 +297,8 @@ struct MainView: View {
                     Image(systemName: "house")
                         .font(.system(size: 17, weight: .medium))
                         .foregroundStyle(Color.lokiInk)
-                        .frame(width: 40, height: 40)
-                        .lokiGlass(Circle(), interactive: true)
                         .frame(width: 44, height: 44)
+                        .lokiGlass(Circle(), interactive: true)
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
@@ -309,7 +308,7 @@ struct MainView: View {
                     Image(systemName: inbox.badge > 0 ? "bell.badge" : "bell")
                         .font(.system(size: 17, weight: .medium))
                         .foregroundStyle(inbox.badge > 0 ? Color.lokiAccent : Color.lokiInk)
-                        .frame(width: 40, height: 40)
+                        .frame(width: 44, height: 44)
                         .lokiGlass(Circle(), interactive: true)
                         .overlay(alignment: .topTrailing) {
                             if inbox.badge > 0 {
@@ -322,7 +321,6 @@ struct MainView: View {
                                     .offset(x: 4, y: -4)
                             }
                         }
-                        .frame(width: 44, height: 44)
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
@@ -331,9 +329,8 @@ struct MainView: View {
                     Image(systemName: "gearshape")
                         .font(.system(size: 17, weight: .medium))
                         .foregroundStyle(Color.lokiInk)
-                        .frame(width: 40, height: 40)
-                        .lokiGlass(Circle(), interactive: true)
                         .frame(width: 44, height: 44)
+                        .lokiGlass(Circle(), interactive: true)
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
@@ -386,15 +383,15 @@ struct MainView: View {
                 .tracking(1.6)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-                .foregroundStyle(selected ? Color.lokiAccent : Color.lokiMuted)
+                .foregroundStyle(selected ? Color.lokiOnGreen : Color.lokiMuted)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .background {
                     if selected {
                         Capsule()
                             .fill(.clear)
-                            // The theme's accent (LOKI green in Parchment), strong enough to read on either glass style.
-                            .glassEffect(.regular.tint(Color.lokiAccent.opacity(0.24)).interactive(), in: Capsule())
+                            // The same green as the rule under LOKI, at full strength.
+                            .glassEffect(.regular.tint(Color.lokiGreen).interactive(), in: Capsule())
                             .matchedGeometryEffect(id: "pill", in: pill)
                     }
                 }
@@ -453,7 +450,7 @@ struct MainView: View {
     // MARK: Footer
 
     private var footer: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 8) {
             Divider().overlay(Color.lokiLine)
             HStack(spacing: 22) {
                 Button("About") { open(.about) }
@@ -468,6 +465,7 @@ struct MainView: View {
                 .font(LokiFont.ui(12, relativeTo: .caption))
                 .foregroundStyle(Color.lokiMuted)
         }
-        .padding(.top, 12)
+        // Sits close to the page above it (the stack adds 22 points on its own).
+        .padding(.top, -10)
     }
 }

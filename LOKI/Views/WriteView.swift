@@ -156,7 +156,7 @@ struct WriteView: View {
             .pickerStyle(.segmented)
             Text(bill
                  ? "One bill, one subject. Congress bundles unrelated issues together; LOKI doesn't."
-                 : "Write it so a lawyer could use it. Lead with the thesis; citations are optional.")
+                 : "Make one clear claim, then back it up. Citations help but are optional.")
                 .font(LokiFont.serif(16))
                 .foregroundStyle(Color.lokiInk)
                 .fixedSize(horizontal: false, vertical: true)

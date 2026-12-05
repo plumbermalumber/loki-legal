@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Challenge me: pick the kind of thing you want to argue against, get one at random, and make
+/// Challenge me: pick the kind of thing you want to argue against, get a shuffled list, and make
 /// the case the other way. Either a member's post (your answer is posted publicly, for others
 /// to vote on) or a practice piece Theodore writes, just for fun (never posted).
 struct ChallengeSheet: View {
@@ -24,7 +24,8 @@ struct ChallengeSheet: View {
     @State private var topics: [String] = []
     @State private var kindChoice: KindChoice = .either
     @State private var rating: Library.Rating = .any
-    @State private var picked: Post?
+    @State private var found: [Post] = []
+    @State private var showFound = false
     @State private var nothing = false
 
     // Theodore's practice piece
@@ -39,7 +40,7 @@ struct ChallengeSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    Text("Pick what you'd like to argue against. LOKI finds one at random, and you make the best case the other way.")
+                    Text("Pick what you'd like to argue against. LOKI finds every match, shuffled, and you make the best case the other way.")
                         .font(LokiFont.serif(17)).foregroundStyle(Color.lokiInk)
                         .fixedSize(horizontal: false, vertical: true)
 
@@ -70,15 +71,25 @@ struct ChallengeSheet: View {
                         }
                     }
 
-                    if source == .members { membersArea } else { theodoreArea }
+                    if source == .members {
+                        if nothing {
+                            Text("Nothing fits those choices yet. Try fewer topics or a different rating.")
+                                .font(LokiFont.ui(14)).foregroundStyle(Color.lokiMuted)
+                        }
+                    } else {
+                        theodoreArea
+                    }
                 }
                 .padding(20)
+                .padding(.bottom, 20)
             }
             .lokiBackdrop()
+            // The main button stays in sight at the bottom, whatever you've scrolled to.
+            .safeAreaInset(edge: .bottom) { findBar }
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle("Challenge me")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
             .keyboardDoneButton()
         }
         .onAppear {
@@ -86,43 +97,34 @@ struct ChallengeSheet: View {
                 topics = Legal.current(model.profile?.interests ?? [])
             }
         }
-        .onChange(of: source) { picked = nil; nothing = false; error = nil }
+        .onChange(of: source) { found = []; nothing = false; error = nil }
+        .sheet(isPresented: $showFound) {
+            ChallengeResults(posts: found,
+                             onShuffle: { found.shuffle() },
+                             onRead: { id in showFound = false; dismiss(); onOpen(id) },
+                             onArgue: { post in showFound = false; dismiss(); onArgue(post) })
+        }
     }
 
-    // MARK: A member's post
-
-    @ViewBuilder private var membersArea: some View {
-        PrimaryButton(title: picked == nil ? "Find one" : "Find another") {
-            picked = library.randomPost(groups: Set(topics), kind: kindChoice.kind, rating: rating)
-            nothing = picked == nil
-        }
-        if nothing {
-            Text("Nothing fits those choices yet. Try fewer topics or a different rating.")
-                .font(LokiFont.ui(14)).foregroundStyle(Color.lokiMuted)
-        }
-        if let post = picked {
-            PostCard(post: post)
-            HStack(spacing: 10) {
-                Button {
-                    dismiss()
-                    onOpen(post.id)
-                } label: {
-                    Text("Read it first").font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 34)
+    @ViewBuilder private var findBar: some View {
+        VStack(spacing: 0) {
+            if source == .members {
+                PrimaryButton(title: "Find matches") {
+                    found = library.randomPosts(groups: Set(topics), kind: kindChoice.kind, rating: rating)
+                    nothing = found.isEmpty
+                    showFound = !found.isEmpty
                 }
-                .buttonStyle(.glass)
-                Button {
-                    dismiss()
-                    onArgue(post)
-                } label: {
-                    Text("Argue against it").font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 34)
+            } else if Theodore.isReady {
+                PrimaryButton(title: practice == nil ? "Have Theodore write one" : "Write a different one", busy: working && practice == nil) {
+                    write()
                 }
-                .buttonStyle(.glassProminent)
-                .tint(Color.lokiAccent)
+                .disabled(working)
             }
-            Text("Your answer is posted publicly as its own argument, linked to this one, so readers can vote on it. You can use Theodore for help or write it yourself.")
-                .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
-                .fixedSize(horizontal: false, vertical: true)
         }
+        .padding(.horizontal, 20)
+        .padding(.top, 10)
+        .padding(.bottom, 6)
+        .background(.bar)
     }
 
     // MARK: One Theodore writes
@@ -139,11 +141,6 @@ struct ChallengeSheet: View {
             Text(Theodore.availability.message)
                 .font(LokiFont.ui(14)).foregroundStyle(Color.lokiMuted)
                 .fixedSize(horizontal: false, vertical: true)
-        } else {
-            PrimaryButton(title: practice == nil ? "Have Theodore write one" : "Write a different one", busy: working && practice == nil) {
-                write()
-            }
-            .disabled(working)
         }
         ErrorLine(text: error)
         if let piece = practice {
@@ -230,6 +227,57 @@ struct ChallengeSheet: View {
             }
             working = false
         }
+    }
+}
+
+/// Challenge me's matches, in their own card over the form: scroll through and pick one.
+struct ChallengeResults: View {
+    let posts: [Post]
+    let onShuffle: () -> Void
+    let onRead: (UUID) -> Void
+    let onArgue: (Post) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Your answer is posted publicly as its own argument, linked to the one you pick, so readers can vote on it.")
+                        .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                    ForEach(posts) { post in
+                        VStack(alignment: .leading, spacing: 10) {
+                            PostCard(post: post)
+                            HStack(spacing: 10) {
+                                Button { onRead(post.id) } label: {
+                                    Text("Read it first").font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 34)
+                                }
+                                .buttonStyle(.glass)
+                                Button { onArgue(post) } label: {
+                                    Text("Argue against it").font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 34)
+                                }
+                                .buttonStyle(.glassProminent)
+                                .tint(Color.lokiAccent)
+                            }
+                        }
+                    }
+                }
+                .padding(20)
+            }
+            .lokiBackdrop()
+            .navigationTitle(posts.count == 1 ? "1 match" : "\(posts.count) matches")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Back") { dismiss() } }
+                if posts.count > 1 {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button { withAnimation { onShuffle() } } label: { Image(systemName: "shuffle") }
+                            .accessibilityLabel("Shuffle")
+                    }
+                }
+            }
+        }
+        .presentationDetents([.large])
     }
 }
 

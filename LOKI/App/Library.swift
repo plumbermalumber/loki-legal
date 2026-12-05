@@ -98,6 +98,16 @@ final class Library {
         }.randomElement()
     }
 
+    /// Every post that fits, shuffled (Challenge me shows them all, to scroll through).
+    func randomPosts(groups: Set<String> = [], kind: Post.Kind? = nil, rating: Rating = .any, limit: Int = 30) -> [Post] {
+        Array(posts.filter { p in
+            !p.isMine && !p.hidden && !p.unpublished &&
+            (groups.isEmpty || Legal.matches(Array(groups), category: p.category)) &&
+            (kind == nil || p.kind == kind) &&
+            rating.matches(p)
+        }.shuffled().prefix(limit))
+    }
+
     /// Posts that argue against this one.
     func challenges(of id: UUID) -> [Post] {
         posts.filter { $0.challengesID == id }.sorted { $0.soundCount > $1.soundCount }

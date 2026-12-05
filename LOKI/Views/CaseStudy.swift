@@ -1,12 +1,12 @@
 import SwiftUI
 
-/// Under a case Zelda found: one glass button that splits in two.
-/// Left: Theodore briefs the real opinion (on this iPhone). Right: ask Claude or ChatGPT.
+/// Under a case Zelda found: one glass button that opens into Theodore's tools.
+/// First: break down the court's test (the main one). Then: a full brief, or ask Claude or ChatGPT.
 struct CaseActions: View {
     let match: ZeldaResult.Match
     let citation: String
     @State private var split = false
-    @State private var studying = false
+    @State private var studying: CaseStudySheet.Mode?
     @Environment(\.openURL) private var openURL
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var glass
@@ -14,6 +14,11 @@ struct CaseActions: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             GlassEffectContainer(spacing: 10) {
+              VStack(alignment: .leading, spacing: 10) {
+                if split {
+                    piece("Break down the test", symbol: "list.number", tint: .lokiBrass) { studying = .test }
+                        .glassEffectID("test", in: glass)
+                }
                 HStack(spacing: 10) {
                     if !split {
                         piece("Study this case", symbol: "book.closed") {
@@ -21,7 +26,7 @@ struct CaseActions: View {
                         }
                         .glassEffectID("study", in: glass)
                     } else {
-                        piece("Brief with Theodore", symbol: "sparkles", tint: .lokiBrass) { studying = true }
+                        piece("Full brief", symbol: "sparkles", tint: .lokiBrass) { studying = .brief }
                             .glassEffectID("theodore", in: glass)
                         Menu {
                             Button { ask(claude: true) } label: { Label("Ask Claude", systemImage: "arrow.up.right") }
@@ -34,22 +39,23 @@ struct CaseActions: View {
                         .glassEffectID("other", in: glass)
                     }
                 }
+              }
             }
             if split {
-                Text("Theodore reads the opinion on this iPhone. Other AI apps get the case name and link, under their own privacy terms.")
+                Text("Uses AI. Break down the test: what the court's test is, why it exists, how hard it is to pass, and how the court applied each part. Theodore reads the opinion on this iPhone. Other AI apps get the case name and link, under their own privacy terms.")
                     .font(LokiFont.ui(11, relativeTo: .caption2)).foregroundStyle(Color.lokiMuted)
                     .fixedSize(horizontal: false, vertical: true)
                     .transition(.opacity)
             }
         }
-        .sheet(isPresented: $studying) { CaseStudySheet(match: match) }
+        .sheet(item: $studying) { mode in CaseStudySheet(match: match, mode: mode) }
     }
 
     private var prompt: String {
         let year = match.dateFiled.count >= 4 ? " (\(match.dateFiled.prefix(4)))" : ""
         return """
         Brief this case for me: \(match.caseName)\(year), \(citation). Public record: \(match.url)
-        Use headings: Court and posture, Facts, Question presented, Holding, Reasoning, Rule, Test used (name the test, list each element, and show how the court applied each one), Separate opinions, Why it matters. Tell me if you're unsure of anything, and don't invent quotes.
+        Start by breaking down the test the court used: name it, where it comes from, who has the burden and how hard it is to pass (for example strict scrutiny vs rational basis), why courts use it, then each element: what it asks, why it's there, how the court applied it, and what it found. Then brief it: Court and posture, Facts, Question presented, Holding, Reasoning, Rule, Separate opinions, Why it matters. Explain legal terms in plain English. Tell me if you're unsure of anything, and don't invent quotes.
         """
     }
 
@@ -77,11 +83,14 @@ struct CaseActions: View {
     }
 }
 
-/// Theodore's brief of the real opinion, then questions about it. Nothing is saved.
+/// Theodore's test breakdown or brief of the real opinion, then questions about it. Nothing is saved.
 struct CaseStudySheet: View {
+    enum Mode: String, Identifiable { case test, brief; var id: String { rawValue } }
     let match: ZeldaResult.Match
+    let mode: Mode
     @Environment(\.dismiss) private var dismiss
     @State private var opinion: Zelda.Opinion?
+    @State private var test: String?
     @State private var brief: String?
     @State private var turns: [(q: String, a: String)] = []
     @State private var question = ""
@@ -104,28 +113,37 @@ struct CaseStudySheet: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     ErrorLine(text: error)
-                    if working && brief == nil {
+                    if let test, let opinion { answer("The test, broken down", test, opinion: opinion) }
+                    if let brief, let opinion { answer("Case brief", brief, opinion: opinion) }
+                    if let doing {
                         HStack(spacing: 8) {
                             ProgressView().tint(Color.lokiBrass)
-                            Text(opinion == nil ? "Zelda is getting the opinion…" : "Theodore is writing a full brief. This can take a minute…")
+                            Text(opinion == nil ? "Zelda is getting the opinion…"
+                                 : doing == .test ? "Theodore is taking the test apart. This can take a minute…"
+                                 : "Theodore is writing a full brief. This can take a minute…")
                                 .font(LokiFont.ui(13)).foregroundStyle(Color.lokiMuted)
                         }
+                    } else if opinion != nil && (test == nil || brief == nil) {
+                        Button { Task { await run(test == nil ? .test : .brief) } } label: {
+                            Label(test == nil ? "Break down the test too" : "Write the full brief too", systemImage: "sparkles")
+                                .font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 34)
+                        }
+                        .buttonStyle(.glass)
                     }
-                    if let brief, let opinion { answer("Case brief", brief, opinion: opinion) }
                     ForEach(Array(turns.enumerated()), id: \.offset) { _, t in
                         Text(t.q).font(LokiFont.uiBold(15)).foregroundStyle(Color.lokiInk)
                             .frame(maxWidth: .infinity, alignment: .trailing)
                         if let opinion { answer("Theodore", t.a, opinion: opinion) }
                     }
-                    if brief != nil {
+                    if test != nil || brief != nil {
                         LokiField(label: "Ask about this case", text: $question,
-                                  prompt: "e.g. What test did the court use?", axis: .vertical, lines: 1...4)
+                                  prompt: "e.g. Why strict scrutiny and not rational basis?", axis: .vertical, lines: 1...4)
                         Button { ask() } label: {
                             Text(working ? "Thinking…" : "Ask").font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 34)
                         }
                         .buttonStyle(.glassProminent)
                         .tint(Color.lokiAccent)
-                        .disabled(question.trimmingCharacters(in: .whitespacesAndNewlines).count < 3 || working)
+                        .disabled(question.trimmingCharacters(in: .whitespacesAndNewlines).count < 3 || working || doing != nil)
                     }
                     Text("Study help, not legal advice. Nothing here is saved.")
                         .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
@@ -135,7 +153,7 @@ struct CaseStudySheet: View {
             .lokiBackdrop()
             .scrollDismissesKeyboard(.interactively)
             .keyboardDoneButton()
-            .navigationTitle("Study this case")
+            .navigationTitle(mode == .test ? "The court's test" : "Study this case")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
@@ -165,14 +183,25 @@ struct CaseStudySheet: View {
         .lokiSurface()
     }
 
+    @State private var doing: Mode?
+
     private func start() async {
-        guard Theodore.isReady, brief == nil, !working else { return }
-        working = true
-        defer { working = false }
+        guard Theodore.isReady, opinion == nil, doing == nil else { return }
+        await run(mode)
+    }
+
+    private func run(_ m: Mode) async {
+        guard doing == nil else { return }
+        doing = m
+        error = nil
+        defer { doing = nil }
         do {
-            let o = try await Zelda.opinion(match.url)
-            opinion = o
-            brief = try await Theodore.briefCase(o)
+            let o: Zelda.Opinion
+            if let opinion { o = opinion } else { o = try await Zelda.opinion(match.url); opinion = o }
+            switch m {
+            case .test: test = try await Theodore.breakDownTest(o)
+            case .brief: brief = try await Theodore.briefCase(o)
+            }
         } catch let e as ZeldaError {
             error = e.message
         } catch {

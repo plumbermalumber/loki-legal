@@ -241,7 +241,7 @@ struct ContestedCard: View {
                     .font(LokiFont.uiBold(12, relativeTo: .caption)).tracking(1.4)
                     .foregroundStyle(Color.lokiBrass)
                 Text(post.title)
-                    .font(LokiFont.serifBold(20, relativeTo: .title3)).foregroundStyle(Color.lokiInk)
+                    .font(LokiFont.serif(20, relativeTo: .title3)).foregroundStyle(Color.lokiInk)
                     .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 SplitBar(sound: post.soundCount, unsound: post.unsoundCount)
                 Text("Readers are split. Read it and decide.")

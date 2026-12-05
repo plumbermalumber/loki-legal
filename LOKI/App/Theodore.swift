@@ -275,6 +275,67 @@ enum Theodore {
         return [brief, test, other].map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.joined(separator: "\n\n")
     }
 
+    /// Theodore's main study tool: the court's test, taken apart. What it is, where it comes from,
+    /// how hard it is to pass, why courts use it, then each element: what it asks, why it's there,
+    /// and how this court applied it. Two readings, so each half gets his full attention.
+    static let testInstructions = """
+    You are Theodore, LOKI's study helper. You explain how a court reasoned, for law students and \
+    for people with no legal training. Plain English, short paragraphs, define any legal term the \
+    first time you use it. What this court did and found must come ONLY from the opinion text you're \
+    given: never invent facts, quotes, holdings or cases. You may add widely known general background \
+    about a test (what it is, why it exists), but mark each such sentence "(general background, not \
+    from this opinion)". If you're unsure, say so. This is study help, not legal advice.
+    """
+
+    static func breakDownTest(_ o: Zelda.Opinion) async throws -> String {
+        let year = String(o.dateFiled.prefix(4))
+        let options = GenerationOptions(temperature: 0.2, maximumResponseTokens: 900)
+        let testWords = ["test", "prong", "factor", "element", "standard", "scrutiny", "whether", "must show",
+                         "requires", "balanc", "burden", "compelling", "narrowly", "tailored", "rational basis",
+                         "intermediate", "legitimate", "substantial", "we apply", "we hold"]
+
+        let first = Theodore.session(testInstructions)
+        let firstPrompt = """
+        Explain the legal test the court used in \(o.caseName) (\(year)). Use these headings exactly, \
+        each on its own line in bold like **The test**, then the section:
+        **The test**: its name, and in one sentence the question it asks. If the court used no named \
+        test, say so and name the standard it did apply.
+        **Where it comes from**: the case, constitutional text or statute the opinion ties it to.
+        **How hard it is to pass**: who carries the burden, and how demanding the test is. Compare it \
+        to the levels courts use (for example strict scrutiny needs a compelling interest and a narrowly \
+        tailored law, so most laws fail it; rational basis needs only a legitimate interest, so most pass).
+        **Why courts use it**: what this test protects, and why courts chose it over a looser or \
+        stricter one.
+        The opinion text:
+
+        \(focused(o, room: inputLimit, words: testWords))
+        """
+        let overview = try await offMain { try await first.respond(to: firstPrompt, options: options).content }
+
+        let second = Theodore.session(testInstructions)
+        let secondPrompt = """
+        You already explained the test in \(o.caseName) (\(year)) like this:
+        \(String(overview.prefix(700)))
+
+        Now take it apart. Use these headings exactly, in bold:
+        **Step by step**: number each element, prong or factor. For each one, four short lines:
+        - What it asks
+        - Why it's there
+        - How the court applied it here
+        - What the court found
+        "How the court applied it" and "What the court found" must come only from the opinion text below.
+        **Result**: how the test decided the case.
+        **Where people go wrong**: one or two common misunderstandings of this test.
+        **In plain words**: the whole test and outcome in two sentences.
+        The opinion text:
+
+        \(focused(o, room: max(2000, inputLimit - 900), words: testWords))
+        """
+        let steps = try await offMain { try await second.respond(to: secondPrompt, options: options).content }
+
+        return [overview, steps].map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.joined(separator: "\n\n")
+    }
+
     static func askAboutCase(_ o: Zelda.Opinion, question: String, history: String) async throws -> String {
         let session = Theodore.session(caseInstructions)
         let part = excerpt(o, room: max(1500, inputLimit - history.count - question.count))

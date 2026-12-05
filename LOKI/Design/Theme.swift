@@ -17,6 +17,15 @@ extension Color {
     static var lokiWarn: Color { ThemeStore.shared.theme.warn }
     /// LOKI's green, used sparingly: a faint glow behind the page and the rule under the masthead.
     static var lokiGreen: Color { ThemeStore.shared.theme.green }
+    /// Text that reads on top of lokiGreen: near-black on a light green, near-white on a deep one.
+    static var lokiOnGreen: Color {
+        Color(uiColor: UIColor { traits in
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            UIColor(ThemeStore.shared.theme.green).resolvedColor(with: traits).getRed(&r, green: &g, blue: &b, alpha: &a)
+            let light = 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.5
+            return light ? UIColor(white: 0.07, alpha: 1) : UIColor(white: 0.98, alpha: 1)
+        })
+    }
 
     /// One fixed color, for themes that are always dark or always light.
     init(hex: UInt32) { self.init(uiColor: UIColor(hex: hex)) }

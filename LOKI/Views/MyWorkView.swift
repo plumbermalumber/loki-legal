@@ -27,6 +27,8 @@ struct MyWorkView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             if !draft.isEmpty {
+              VStack(alignment: .leading, spacing: 8) {
+                SectionLabel(text: "Drafts")
                 Button(action: onKeepWriting) {
                     HStack(spacing: 12) {
                         Image(systemName: "pencil.line").foregroundStyle(Color.lokiMuted).accessibilityHidden(true)
@@ -44,6 +46,7 @@ struct MyWorkView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint("Your draft is saved on this iPhone only")
+              }
             }
 
             postsSection

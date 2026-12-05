@@ -337,25 +337,30 @@ struct ImportDocumentCard: View {
     @State private var theodoreBusy = false
 
     var body: some View {
-        Card {
+        // One slim row; it only grows after an import, to show what was filled.
+        VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
-                Image(systemName: "doc.text").font(.system(size: 20)).foregroundStyle(Color.lokiAccent)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Already written it?").font(LokiFont.uiBold(15)).foregroundStyle(Color.lokiInk)
-                    Text("Import a PDF or Word file. LOKI fills in what it can on this iPhone.")
+                Image(systemName: "doc.text").font(.system(size: 17)).foregroundStyle(Color.lokiAccent)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Already written it?").font(LokiFont.uiBold(14)).foregroundStyle(Color.lokiInk)
+                    Text("PDF or Word. Read on this iPhone.")
                         .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .lineLimit(1).minimumScaleFactor(0.85)
                 }
-            }
-            Button { picking = true } label: {
-                HStack(spacing: 8) {
-                    if working { ProgressView().tint(Color.lokiInk) }
-                    Label(working ? "Reading…" : "Import a file", systemImage: "square.and.arrow.down").font(LokiFont.uiBold(15))
+                Spacer(minLength: 6)
+                Button { picking = true } label: {
+                    HStack(spacing: 6) {
+                        if working { ProgressView().controlSize(.small).tint(Color.lokiInk) }
+                        Text(working ? "Reading…" : "Import").font(LokiFont.uiBold(14))
+                    }
+                    .padding(.horizontal, 4)
+                    .frame(minHeight: 30)
                 }
-                .frame(maxWidth: .infinity, minHeight: 34)
+                .buttonStyle(.glass)
+                .disabled(working)
+                .accessibilityLabel("Import a PDF or Word file")
             }
-            .buttonStyle(.glass)
-            .disabled(working)
             ErrorLine(text: error)
             if !filled.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
@@ -386,6 +391,9 @@ struct ImportDocumentCard: View {
                 }
             }
         }
+        .padding(.horizontal, 14).padding(.vertical, 10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .lokiSurface(radius: 16)
         .fileImporter(isPresented: $picking, allowedContentTypes: DocumentText.types + [UTType(filenameExtension: "doc") ?? .data]) { result in
             guard case .success(let url) = result else { return }
             if draft.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { load(url) } else { confirm = url }
