@@ -406,20 +406,15 @@ struct ArgumentOfTheDayCard: View {
                         .foregroundStyle(Color.lokiMuted)
                 }
                 Text(post.title)
-                    .font(LokiFont.display(26, relativeTo: .title2))
+                    .font(LokiFont.display(22, relativeTo: .title3))
                     .foregroundStyle(Color.lokiInk)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(post.thesis)
-                    .font(LokiFont.serif(16))
-                    .foregroundStyle(Color.lokiInk.opacity(0.85))
-                    .lineLimit(3)
-                    .multilineTextAlignment(.leading)
                 Text("\(post.byline) · \(post.soundCount) sound · Read it and vote")
                     .font(LokiFont.ui(12, relativeTo: .caption))
                     .foregroundStyle(Color.lokiMuted)
             }
-            .padding(18)
+            .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .lokiSurface(radius: 16, interactive: true, rim: .lokiBrass)
             .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -434,33 +429,20 @@ struct ArgumentOfTheDayCard: View {
 struct IdeasSection: View {
     let onStartDraft: (Idea) -> Void
     @State private var store = IdeaStore.shared
-    @State private var newIdea = ""
     @State private var shown = 5
 
     var body: some View {
-        Card {
-            SectionLabel(text: "Ideas · \(store.ideas.count)")
-            Text("Private notes. Only you can see them. Add one here, from your Apple Watch, or from a connected AI app.")
-                .font(LokiFont.ui(13, relativeTo: .footnote))
-                .foregroundStyle(Color.lokiMuted)
-                .fixedSize(horizontal: false, vertical: true)
-            HStack(alignment: .bottom, spacing: 8) {
-                LokiField(label: "New idea", text: $newIdea, prompt: "Jot it down", axis: .vertical, lines: 1...4)
-                Button {
-                    let text = newIdea
-                    newIdea = ""
-                    Task { await store.add(text) }
-                } label: {
-                    Image(systemName: "plus").font(.body.weight(.bold)).frame(width: 34, height: 34)
-                }
-                .buttonStyle(.glassProminent)
-                .buttonBorderShape(.circle)
-                .tint(Color.lokiAccent)
-                .disabled(newIdea.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                .accessibilityLabel("Save idea")
-            }
+        let drafts = store.ideas.filter(\.isDraft)
+        Group {
+            if !drafts.isEmpty {
+                Card {
+                    SectionLabel(text: "From your AI apps · \(drafts.count)")
+                    Text("Drafts Claude, ChatGPT or Gemini saved for you. Only you can see them.")
+                        .font(LokiFont.ui(13, relativeTo: .footnote))
+                        .foregroundStyle(Color.lokiMuted)
+                        .fixedSize(horizontal: false, vertical: true)
             if let error = store.error { ErrorLine(text: error) }
-            ForEach(store.ideas.prefix(shown)) { idea in
+            ForEach(drafts.prefix(shown)) { idea in
                 VStack(alignment: .leading, spacing: 6) {
                     if idea.isDraft {
                         HStack(spacing: 6) {
@@ -495,12 +477,14 @@ struct IdeasSection: View {
                 .padding(.vertical, 4)
                 Divider().overlay(Color.lokiLine)
             }
-            if store.ideas.count > shown {
-                Button("Show \(min(5, store.ideas.count - shown)) more of \(store.ideas.count - shown)") { shown += 5 }
+            if drafts.count > shown {
+                Button("Show \(min(5, drafts.count - shown)) more of \(drafts.count - shown)") { shown += 5 }
                     .font(LokiFont.uiBold(14))
             } else if shown > 5 {
                 Button("Show fewer") { shown = 5 }
                     .font(LokiFont.uiBold(14))
+            }
+                }
             }
         }
         .task { await store.load() }

@@ -143,11 +143,13 @@ struct PrivateModelCard: View {
 
     private func choice(title: String, badge: String, detail: String, selected: Bool, enabled: Bool = true,
                         action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        Button { if enabled { action() } } label: {
             HStack(alignment: .top, spacing: 12) {
-                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                // Dashed until a model is downloaded, so it's clear it can't be picked yet.
+                Image(systemName: selected ? "checkmark.circle.fill" : (enabled ? "circle" : "circle.dashed"))
                     .font(.system(size: 20))
-                    .foregroundStyle(selected ? Color.lokiAccent : Color.lokiLine)
+                    .foregroundStyle(selected ? Color.lokiAccent : Color.lokiMuted)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(title).font(LokiFont.uiBold(16, relativeTo: .headline)).foregroundStyle(Color.lokiInk)
@@ -161,8 +163,8 @@ struct PrivateModelCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(!enabled)
         .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityHint(enabled ? "" : "Download it first")
     }
 
     private func note(_ text: String) -> some View {

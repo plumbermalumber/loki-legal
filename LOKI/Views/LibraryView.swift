@@ -1,59 +1,34 @@
 import SwiftUI
 
-/// Browse, search, filter and sort everyone's arguments and bills.
+/// Browse and search everyone's arguments and bills.
 ///
-/// It opens on the Argument of the day with nothing chosen. Picking a topic, Arguments or Bills,
-/// searching, or sorting shows matching posts, a page at a time (no endless scrolling).
-/// Tapping LOKI or Home clears everything and brings the Argument of the day back.
+/// It opens on three picks with nothing chosen. Searching or filtering shows matching posts,
+/// a page at a time (no endless scrolling). Tapping LOKI or Home clears everything.
 struct LibraryView: View {
     @Environment(Library.self) private var library
+    @Environment(AppModel.self) private var model
     /// Changes each time LOKI or Home is tapped.
     var resetToken = 0
     var onOpen: (UUID) -> Void = { _ in }
     var onChallengeMe: () -> Void = {}
 
-    enum TypeFilter: String, CaseIterable, Identifiable {
-        case arguments = "Arguments", bills = "Bills"
-        var id: String { rawValue }
-    }
-
     static let pageSize = 15
+    /// Settings: start searches with the member's interests chosen. On by default.
+    static let interestsKey = "loki.searchWithInterests"
 
-    enum Sort: String, CaseIterable, Identifiable {
-        case newest = "Newest"
-        case mostSound = "Most sound votes"
-        case recentlyEdited = "Recently edited"
-        case mostRefined = "Most refined"
-        case verified = "Community verified only"
-        var id: String { rawValue }
+    @AppStorage(LibraryView.interestsKey) private var searchWithInterests = true
+    @State private var query = LibraryQuery()
+    @State private var shown = LibraryView.pageSize
+    @State private var advanced = false
+    /// Interests are filled in once per search; clearing them is respected until Home is tapped.
+    @State private var interestsOffered = false
+
+    private var interestGroups: Set<String> {
+        Set((model.profile?.interests ?? []).filter { name in Legal.groups.contains { $0.name == name } })
     }
 
-    @State private var query = ""
-    @State private var group: String?
-    @State private var type: TypeFilter?
-    @State private var sort: Sort = .newest
-    @State private var shown = LibraryView.pageSize
-
-    private var filtering: Bool { !query.isEmpty || group != nil || type != nil || sort != .newest }
-
-    private var results: [Post] {
-        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        var list = library.posts.filter { p in
-            (group == nil || p.group == group) &&
-            (type == nil || (type == .bills) == (p.kind == .bill)) &&
-            (q.isEmpty || [p.title, p.thesis, p.category, p.lawName, p.jurisdictionPlace, p.authorName ?? ""]
-                .contains { $0.lowercased().contains(q) })
-        }
-        switch sort {
-        case .newest: list.sort { $0.createdAt > $1.createdAt }
-        case .mostSound: list.sort { ($0.soundCount, $0.createdAt) > ($1.soundCount, $1.createdAt) }
-        case .recentlyEdited: list.sort { $0.updatedAt > $1.updatedAt }
-        case .mostRefined: list.sort { $0.refineScore > $1.refineScore }
-        case .verified:
-            list = list.filter(\.communityVerified)
-            list.sort { $0.soundCount > $1.soundCount }
-        }
-        return list
+    private func results(for q: LibraryQuery) -> [Post] {
+        q.sorted(library.posts.filter(q.matches))
     }
 
     /// The most refined post edited in the last day; if none, the most refined overall.
@@ -67,10 +42,10 @@ struct LibraryView: View {
     }
 
     var body: some View {
-        let results = filtering ? self.results : []
+        let matches = query.isActive ? results(for: query) : []
         VStack(spacing: 14) {
             searchField
-            if hasFilters { filterSummary }
+            if query.hasFilters { filterSummary }
             discoverRow
 
             if let error = library.error {
@@ -79,30 +54,37 @@ struct LibraryView: View {
 
             if !library.loaded {
                 ProgressView().tint(Color.lokiMuted).padding(.vertical, 40)
-            } else if !filtering {
+            } else if !query.isActive {
                 home
-            } else if results.isEmpty {
+            } else if matches.isEmpty {
                 emptyState
             } else {
-                Text("\(results.count) \(results.count == 1 ? "match" : "matches")")
+                Text("\(matches.count) \(matches.count == 1 ? "match" : "matches")")
                     .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 LazyVStack(spacing: 12) {
-                    ForEach(results.prefix(shown)) { post in
+                    ForEach(matches.prefix(shown)) { post in
                         NavigationLink(value: post.id) { PostCard(post: post) }
                             .buttonStyle(.plain)
                     }
                 }
-                ShowMore(shown: $shown, total: results.count, page: Self.pageSize)
+                ShowMore(shown: $shown, total: matches.count, page: Self.pageSize)
             }
         }
         .onChange(of: resetToken) { clear() }
-        .onChange(of: query) { shown = Self.pageSize }
-        .onChange(of: group) { shown = Self.pageSize }
-        .onChange(of: type) { shown = Self.pageSize }
-        .onChange(of: sort) { shown = Self.pageSize }
-        .sensoryFeedback(.selection, trigger: group)
-        .sensoryFeedback(.selection, trigger: type)
+        .onChange(of: query) { old, new in
+            shown = Self.pageSize
+            // The first time someone types, start with their interests (if they want that).
+            if old.text.isEmpty, !new.text.isEmpty, new.groups.isEmpty, !interestsOffered,
+               searchWithInterests, !interestGroups.isEmpty {
+                interestsOffered = true
+                query.groups = interestGroups
+                query.groupsFromInterests = true
+            }
+        }
+        .sheet(isPresented: $advanced) {
+            AdvancedSearchSheet(query: $query) { results(for: $0).count }
+        }
     }
 
     /// Three picks, nothing else, until someone searches or filters.
@@ -123,7 +105,7 @@ struct LibraryView: View {
     private var discoverRow: some View {
         HStack(spacing: 0) {
             Button {
-                let pool = filtering ? results : library.posts
+                let pool = query.isActive ? results(for: query) : library.posts
                 if let post = library.randomPost(from: pool) ?? pool.randomElement() { onOpen(post.id) }
             } label: {
                 Label("Surprise me", systemImage: "shuffle").frame(maxWidth: .infinity, minHeight: 40)
@@ -141,52 +123,67 @@ struct LibraryView: View {
         .disabled(library.posts.isEmpty)
     }
 
-    private var hasFilters: Bool { group != nil || type != nil || sort != .newest }
-
     private func clear() {
-        query = ""; group = nil; type = nil; sort = .newest
+        query = LibraryQuery()
+        interestsOffered = false
         shown = Self.pageSize
     }
 
     /// One quiet line under the search bar saying what's filtered, with a way out.
     private var filterSummary: some View {
         HStack(spacing: 8) {
-            Image(systemName: "line.3.horizontal.decrease").foregroundStyle(Color.lokiMuted).accessibilityHidden(true)
-            Text([type?.rawValue, group, sort == .newest ? nil : sort.rawValue].compactMap { $0 }.joined(separator: " · "))
-                .font(LokiFont.ui(14)).foregroundStyle(Color.lokiInk).lineLimit(1)
+            Button { advanced = true } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "line.3.horizontal.decrease").foregroundStyle(Color.lokiMuted).accessibilityHidden(true)
+                    Text(query.summary)
+                        .font(LokiFont.ui(14)).foregroundStyle(Color.lokiInk).lineLimit(1)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Opens Advanced search")
             Spacer(minLength: 8)
-            Button("Clear") { group = nil; type = nil; sort = .newest }
-                .font(LokiFont.uiBold(14))
+            Button("Clear") {
+                let text = query.text
+                query = LibraryQuery()
+                query.text = text
+            }
+            .font(LokiFont.uiBold(14))
         }
         .padding(.horizontal, 6)
     }
 
-    /// Type, topic and sort, tucked into the search bar.
+    /// Quick choices, plus Advanced search, tucked into the search bar.
     private var filterMenu: some View {
         Menu {
-            Picker("Show", selection: $type) {
-                Text("Arguments and bills").tag(TypeFilter?.none)
-                ForEach(TypeFilter.allCases) { Text($0.rawValue).tag(Optional($0)) }
+            Button("Advanced search", systemImage: "slider.horizontal.3") { advanced = true }
+            Picker("Show", selection: $query.kind) {
+                Text("Arguments and bills").tag(LibraryQuery.Kind?.none)
+                ForEach(LibraryQuery.Kind.allCases) { Text($0.rawValue).tag(Optional($0)) }
             }
-            Menu("Topic: \(group ?? "All")") {
-                Picker("Topic", selection: $group) {
-                    Text("All topics").tag(String?.none)
-                    ForEach(Legal.groups.map { $0.name }, id: \.self) { Text($0).tag(Optional($0)) }
+            Menu("Topic") {
+                Button(query.groups.isEmpty ? "✓ All topics" : "All topics") { query.groups = []; query.groupsFromInterests = false }
+                if !interestGroups.isEmpty {
+                    Button(query.groups == interestGroups ? "✓ My interests" : "My interests") {
+                        query.groups = interestGroups; query.groupsFromInterests = true
+                    }
+                }
+                ForEach(Legal.groups.map { $0.name }, id: \.self) { name in
+                    Button(query.groups == [name] ? "✓ \(name)" : name) { query.groups = [name]; query.groupsFromInterests = false }
                 }
             }
-            Menu("Sort: \(sort.rawValue)") {
-                Picker("Sort", selection: $sort) {
-                    ForEach(Sort.allCases) { Text($0.rawValue).tag($0) }
+            Menu("Sort") {
+                Picker("Sort", selection: $query.sort) {
+                    ForEach(LibraryQuery.Sort.allCases) { Text($0.rawValue).tag($0) }
                 }
             }
         } label: {
-            Image(systemName: hasFilters ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+            Image(systemName: query.hasFilters ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
                 .font(.system(size: 20))
-                .foregroundStyle(hasFilters ? Color.lokiAccent : Color.lokiMuted)
+                .foregroundStyle(query.hasFilters ? Color.lokiAccent : Color.lokiMuted)
                 .frame(width: 36, height: 36)
                 .contentShape(Rectangle())
         }
-        .accessibilityLabel(hasFilters ? "Filters on" : "Filter and sort")
+        .accessibilityLabel(query.hasFilters ? "Filters on" : "Filter, sort and advanced search")
     }
 
     // MARK: Pieces
@@ -194,14 +191,14 @@ struct LibraryView: View {
     private var searchField: some View {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass").foregroundStyle(Color.lokiMuted).accessibilityHidden(true)
-            TextField("Search", text: $query, prompt: Text("Search arguments and bills").foregroundStyle(Color.lokiMuted))
+            TextField("Search", text: $query.text, prompt: Text("Search arguments and bills").foregroundStyle(Color.lokiMuted))
                 .font(LokiFont.serif(17))
                 .foregroundStyle(Color.lokiInk)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .submitLabel(.search)
-            if !query.isEmpty {
-                Button { query = "" } label: { Image(systemName: "xmark.circle.fill") }
+            if !query.text.isEmpty {
+                Button { query.text = "" } label: { Image(systemName: "xmark.circle.fill") }
                     .foregroundStyle(Color.lokiMuted)
                     .accessibilityLabel("Clear search")
             }
@@ -220,10 +217,15 @@ struct LibraryView: View {
                     .font(LokiFont.serif(17)).foregroundStyle(Color.lokiInk)
             } else {
                 SectionLabel(text: "No matches")
-                Text("Nothing fits those filters.")
+                Text(query.groupsFromInterests ? "Nothing in your interests matches. Try every topic." : "Nothing fits that search.")
                     .font(LokiFont.serif(17)).foregroundStyle(Color.lokiInk)
-                Button("Clear filters", action: clear)
-                    .font(LokiFont.uiBold(15))
+                if query.groupsFromInterests {
+                    Button("Search every topic") { query.groups = []; query.groupsFromInterests = false }
+                        .font(LokiFont.uiBold(15))
+                } else {
+                    Button("Clear filters", action: clear)
+                        .font(LokiFont.uiBold(15))
+                }
             }
         }
     }

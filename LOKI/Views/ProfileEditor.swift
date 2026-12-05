@@ -1,9 +1,10 @@
 import SwiftUI
 import Supabase
 
-/// Pen name, role, bio and interests. Used for first-time setup and for editing.
+/// Pen name, role and interests. Used for first-time setup and for editing.
 struct ProfileEditor: View {
     @Binding var draft: Profile
+    @AppStorage(LibraryView.interestsKey) private var searchWithInterests = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -30,8 +31,15 @@ struct ProfileEditor: View {
             }
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("Interests").font(LokiFont.uiBold(14)).foregroundStyle(Color.lokiInk)
-                FlowChips(options: Profile.interestOptions, selected: $draft.interests)
+                Text("Interests").font(LokiFont.uiBold(16)).foregroundStyle(Color.lokiInk)
+                FlowChips(options: Profile.interestOptions, selected: $draft.interests, large: true)
+                Toggle(isOn: $searchWithInterests) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Search my interests first").font(LokiFont.ui(14)).foregroundStyle(Color.lokiInk)
+                        Text("Searches start with these topics chosen. You can always clear them.")
+                            .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
+                    }
+                }
             }
         }
     }
@@ -49,6 +57,7 @@ struct ProfileEditor: View {
 struct FlowChips: View {
     let options: [String]
     @Binding var selected: [String]
+    var large = false
 
     var body: some View {
         WrapLayout(spacing: 8) {
@@ -58,10 +67,10 @@ struct FlowChips: View {
                     if on { selected.removeAll { $0 == option } } else { selected.append(option) }
                 } label: {
                     Text(option)
-                        .font(LokiFont.ui(14))
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .frame(minHeight: 36)
+                        .font(LokiFont.ui(large ? 17 : 14))
+                        .padding(.horizontal, large ? 18 : 12)
+                        .padding(.vertical, large ? 11 : 8)
+                        .frame(minHeight: large ? 46 : 36)
                         .foregroundStyle(on ? Color.lokiAccentInk : Color.lokiInk)
                         .lokiChip(selected: on)
                 }

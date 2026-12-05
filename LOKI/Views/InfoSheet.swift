@@ -224,7 +224,7 @@ struct InfoSheet: View {
                 i("Your votes.", "Totals are public. How you voted is visible only to you. To keep ratings fair, votes count after an account is a week old, and only one account per iPhone counts. For that, Apple's DeviceCheck stores a private yes-or-no mark for this iPhone. It doesn't identify you or your phone to LOKI."),
                 i("Views.", "When you open someone's post, it counts once toward their total. Authors see only the number, never who."),
                 i("Markups.", "Notes you leave on someone's work go only to its author, who sees a code like Reviewer D0FB instead of your name. Markups others leave on your work are visible only to you."),
-                i("Ideas.", "Private notes, including ones you speak into your Apple Watch. Only the text is kept, never audio. Only you can see them."),
+                i("Drafts from AI apps.", "If you connect Claude, ChatGPT or Gemini, drafts they save for you. Only you can see them."),
                 i("Notifications.", "To send them, we store a code from Apple that identifies this iPhone for push messages. It's removed when you sign out or delete your account. You choose what reaches you in LOKI and on your lock screen in Settings, Notifications."),
                 i("The widget.", "The Argument of the day widget reads only the public argument of the day. It knows nothing about you."),
                 i("Feedback.", "What you send through Contact, with the app version, so we can fix problems."),
@@ -242,9 +242,9 @@ struct InfoSheet: View {
                 i("Zelda", "isn't AI. She looks citations up in CourtListener's public court records. Only the citation text is sent, through LOKI's server, so LOKI's key stays private."),
                 i("The conduct check", "runs with Theodore's brain before you post (on your iPhone unless you chose Private Cloud Compute), looks only at the Not allowed list, and keeps nothing. It never blocks you; you decide. You can turn it off in Settings (the gear, top right)."),
                 i("Labels.", "Posts written with AI help say AI-assisted. Posts written without it can say so."),
-                i("Claude, ChatGPT and Gemini,", "only if you connect them. They can read the library and your own posts and ideas, and save ideas and drafts to you, under their own privacy terms. They can never post, vote, comment or message for you."),
+                i("Claude, ChatGPT and Gemini,", "only if you connect them. They can read the library and your own posts and ideas, and save drafts for you, under their own privacy terms. They can never post, vote, comment or message for you."),
                 i("Private mode", "keeps writing entirely on your iPhone: Theodore and the checks run here, and Zelda turns off because she sends citations to CourtListener."),
-                i("Theodore on Apple Watch", "answers on your iPhone. Conversations stay on your devices unless you save one to Ideas.")
+                i("Theodore on Apple Watch", "answers on your iPhone. Conversations aren't saved.")
             ]),
             Part(heading: "On your iPhone", items: [
                 i("Encrypted.", "Drafts, revisions, Theodore chats and ideas waiting to upload are saved in files that iOS encrypts with your passcode. They can't be read while your iPhone is locked, and they're left out of iCloud and computer backups."),
@@ -353,6 +353,11 @@ struct InfoSheet: View {
                 p("We need to empathize with the fact that some people distrust AI, as we all should to a degree. But we should also engage with this new tool and refine it in a way that helps us do more good than harm."),
                 p("So in LOKI, AI is always labeled, optional and reversible: Theodore suggests, Zelda checks public records, and people make every decision.")
             ]),
+            Part(heading: "Made together", intro: "In the spirit of being open about AI, here's who did what.", items: [
+                i("The founder", "had the idea and the name, sets the direction and makes every final decision. Ideas from the founder include Theodore and Zelda, private markups instead of public fights, Challenge me, Surprise me, the most contested post, votes only, open change history, and keeping LOKI simple."),
+                i("Claude, an AI by Anthropic,", "wrote every line of code and the database, suggested how to build each idea, raised risks, costs and privacy concerns, and ran the security checks."),
+                i("Together.", "Most features went back and forth between us, and many changed because one of us pushed back. LOKI keeps evolving that way.")
+            ]),
             Part(heading: "A human experiment", style: .paragraphs, items: [
                 p("This is a human experiment. We hope people will try and engage with this new frontier honestly and with integrity. We understand people might feel hurt because someone took something of theirs. But we ask our community to appreciate the free exchange of ideas in an attempt to make a better experience for us all."),
                 p("You may borrow and reword someone's argument. Copying it word for word is blocked.")
@@ -369,7 +374,7 @@ struct InfoSheet: View {
             Part(heading: "What the labels mean", items: Badge.tips.keys.sorted().map { i($0 + ".", Badge.tips[$0] ?? "") }),
             Part(heading: "This build", items: [
                 i("Alpha 1.", "For testing only. Posts from accounts marked (Test account) are sample content to try the review system on."),
-                i("Ready now:", "writing with Theodore (on Apple's on-device model, Apple's Private Cloud Compute, or a downloaded Qwen or Gemma model), private markups, ratings with verification tiers, Zelda's citation checks, Used in court, Argument of the day, Ideas from Apple Watch and Siri, notifications in LOKI and on the lock screen, bill export with numbered lines, Surprise me, Challenge me (argue against a member's post, or practice on one Theodore writes), the most contested post of the week, community polls and messages from LOKI in Notifications, \"Votes only\" posts, \"Shaped by the community\" change history, Face ID lock, an Argument of the day widget, Liquid Glass appearance, connectors for Claude, ChatGPT and Gemini, and accessibility settings."),
+                i("Ready now:", "writing with Theodore (on Apple's on-device model, Apple's Private Cloud Compute, or a downloaded Qwen or Gemma model), private markups, ratings with verification tiers, Zelda's citation checks, Used in court, Argument of the day, Ask Theodore on Apple Watch and Siri, notifications in LOKI and on the lock screen, bill export with numbered lines, Surprise me, Challenge me (argue against a member's post, or practice on one Theodore writes), the most contested post of the week, community polls and messages from LOKI in Notifications, \"Votes only\" posts, \"Shaped by the community\" change history, Face ID lock, an Argument of the day widget, Liquid Glass appearance, connectors for Claude, ChatGPT and Gemini, and accessibility settings."),
                 i("Coming next:", "A shareable web page for each argument, and the App Store launch.")
             ]),
             Part(heading: "Not legal advice", style: .paragraphs, items: [

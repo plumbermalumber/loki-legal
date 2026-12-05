@@ -15,7 +15,7 @@ struct MainView: View {
             case .library: "Library"
             case .write: "Write"
             case .mine: "My work"
-            case .review: "Review"
+            case .review: "Moderate"
             }
         }
     }

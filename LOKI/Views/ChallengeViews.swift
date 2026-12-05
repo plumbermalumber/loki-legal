@@ -34,7 +34,6 @@ struct ChallengeSheet: View {
     @State private var feedback: String?
     @State private var working = false
     @State private var error: String?
-    @State private var saved = false
 
     var body: some View {
         NavigationStack {
@@ -53,7 +52,7 @@ struct ChallengeSheet: View {
                         SectionLabel(text: "Topics")
                         Text(topics.isEmpty ? "Any topic. Pick some to stay in your field or follow your curiosity." : "Only these topics.")
                             .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
-                        FlowChips(options: Legal.groups.map(\.name), selected: $topics)
+                        FlowChips(options: Legal.groups.map { $0.name }, selected: $topics)
                         SectionLabel(text: "Arguments or bills")
                         Picker("Type", selection: $kindChoice) {
                             ForEach(KindChoice.allCases) { Text($0.rawValue).tag($0) }
@@ -175,16 +174,6 @@ struct ChallengeSheet: View {
                 .buttonStyle(.glassProminent)
                 .tint(Color.lokiAccent)
                 .disabled(rebuttal.trimmingCharacters(in: .whitespacesAndNewlines).count < 20 || working)
-                Button {
-                    Task {
-                        await IdeaStore.shared.add("Practice: arguing against “\(piece.title)”\n\n\(rebuttal)")
-                        saved = true
-                    }
-                } label: {
-                    Text(saved ? "Saved to Ideas" : "Save to Ideas").font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 34)
-                }
-                .buttonStyle(.glass)
-                .disabled(rebuttal.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || saved)
             }
             if working && practice != nil {
                 HStack(spacing: 8) {
@@ -210,7 +199,7 @@ struct ChallengeSheet: View {
     }
 
     private func write() {
-        let groups = topics.isEmpty ? Legal.groups.map(\.name) : topics
+        let groups = topics.isEmpty ? Legal.groups.map { $0.name } : topics
         let group = groups.randomElement() ?? "Constitutional"
         let category = Legal.groups.first { $0.name == group }?.categories.randomElement() ?? group
         let bill = kindChoice == .bills || (kindChoice == .either && Bool.random())
@@ -218,7 +207,6 @@ struct ChallengeSheet: View {
         error = nil
         feedback = nil
         rebuttal = ""
-        saved = false
         Task {
             do {
                 practice = try await Theodore.practicePiece(category: category, bill: bill)

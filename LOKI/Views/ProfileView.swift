@@ -19,28 +19,25 @@ struct ProfileView: View {
     @State private var emailNote: String?
     @State private var lockOn = AppLock.shared.isEnabled
 
+    /// Kept short enough to fit on one screen without scrolling.
     enum Page: String, Hashable, CaseIterable {
-        case edit = "Edit profile"
-        case notifications = "Notifications"
-        case appearance = "Liquid Glass"
-        case accessibility = "Accessibility"
-        case privacy = "Privacy and safety"
-        case theodore = "Theodore's brain"
-        case connectors = "Connect an AI app"
         case account = "Account"
+        case edit = "Profile"
+        case notifications = "Notifications"
+        case ai = "Theodore and AI apps"
+        case privacy = "Privacy and safety"
+        case display = "Display"
         case moderator = "Moderator tools"
         case acknowledgments = "Acknowledgments"
 
         var symbol: String {
             switch self {
+            case .account: "person.crop.circle"
             case .edit: "person.text.rectangle"
             case .notifications: "bell"
-            case .appearance: "drop.halffull"
-            case .accessibility: "accessibility"
+            case .ai: "sparkles"
             case .privacy: "lock.shield"
-            case .theodore: "cpu"
-            case .connectors: "sparkles"
-            case .account: "person.crop.circle"
+            case .display: "textformat.size"
             case .moderator: "shield.lefthalf.filled"
             case .acknowledgments: "heart.text.square"
             }
@@ -48,16 +45,14 @@ struct ProfileView: View {
 
         var detail: String {
             switch self {
-            case .edit: "Pen name, role and interests"
-            case .notifications: "What you hear about, and when"
-            case .appearance: "Matches your iPhone's Clear or Tinted setting"
-            case .accessibility: "Text size, readable font, contrast, motion"
-            case .privacy: "AI check, Private mode, blocked people"
-            case .theodore: "Apple on-device, Apple Private Cloud Compute, or a downloaded model"
-            case .connectors: "Claude, ChatGPT and Gemini"
-            case .account: "Email, Face ID lock, sign out, delete"
-            case .moderator: "Message everyone or one member, run a poll"
-            case .acknowledgments: "Open-source model and code, and their licenses"
+            case .account: "Email, Face ID, sign out"
+            case .edit: "Pen name, role, interests"
+            case .notifications: "What you hear about"
+            case .ai: "Theodore's brain, Claude, ChatGPT, Gemini"
+            case .privacy: "AI check, Private mode, blocked"
+            case .display: "Text size, contrast, Liquid Glass"
+            case .moderator: "Message everyone, run a poll"
+            case .acknowledgments: ""
             }
         }
     }
@@ -79,12 +74,13 @@ struct ProfileView: View {
                                         VStack(alignment: .leading, spacing: 2) {
                                             Text(page.rawValue).font(LokiFont.uiBold(16, relativeTo: .body)).foregroundStyle(Color.lokiInk)
                                             Text(page.detail).font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
+                                                .lineLimit(1)
                                         }
                                         Spacer()
                                         Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.lokiMuted)
                                     }
                                     .padding(.horizontal, 16)
-                                    .frame(minHeight: 58)
+                                    .frame(minHeight: 52)
                                     .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
@@ -93,9 +89,13 @@ struct ProfileView: View {
                         }
                         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                     }
-                    PersuasionNote()
+                    NavigationLink(value: Page.acknowledgments) {
+                        Text("Acknowledgments and licenses").font(LokiFont.ui(13))
+                    }
+                    .foregroundStyle(Color.lokiMuted)
                 }
-                .padding(20)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 8)
             }
             .lokiBackdrop()
             .navigationTitle("Settings")
@@ -104,20 +104,23 @@ struct ProfileView: View {
                 ScrollView {
                     VStack(spacing: 18) {
                         switch page {
+                        case .account:
+                            accountCard
+                            leavingCard
                         case .edit: EditProfilePage()
                         case .notifications: NotificationSettings()
-                        case .appearance: AppearanceSettings()
-                        case .accessibility: AccessibilitySettings()
+                        case .ai:
+                            PrivateModelCard()
+                            ConnectorsCard()
                         case .privacy:
                             screeningCard
                             PrivateModeCard()
                             blockedCard
-                        case .theodore: PrivateModelCard()
-                        case .connectors: ConnectorsCard()
-                        case .account:
-                            accountCard
-                            leavingCard
-                        case .moderator: ModeratorMessages()
+                        case .display:
+                            AccessibilitySettings()
+                            AppearanceSettings()
+                        case .moderator:
+                            ModeratorMessages()
                         case .acknowledgments: Acknowledgments()
                         }
                         AIFootnote().padding(.top, 4)
@@ -143,7 +146,9 @@ struct ProfileView: View {
 
     // MARK: Sections
 
-    private var pages: [Page] { Page.allCases.filter { $0 != .moderator || model.isModerator } }
+    private var pages: [Page] {
+        Page.allCases.filter { $0 != .acknowledgments && ($0 != .moderator || model.isModerator) }
+    }
 
     /// Just who's signed in. LOKI has no profile pictures or bios.
     private var identity: some View {

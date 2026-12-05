@@ -67,15 +67,20 @@ struct WriteView: View {
             VStack(alignment: .leading, spacing: 6) {
                 field("Citations (optional, one per line)", text: $draft.citationsText,
                       prompt: "e.g. Carpenter v. United States, 585 U.S. 296 (2018)", vertical: true, lines: 2...10)
-                if !draft.citations.isEmpty {
-                    ZeldaPanel(citations: draft.citations)
-                        .padding(.vertical, 4)
-                }
                 Toggle(isOn: $draft.attests) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("I checked every citation myself.").font(LokiFont.ui(14)).foregroundStyle(Color.lokiInk)
                         Text("Adds an “Author attests” mark.").font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
                     }
+                }
+                if !draft.citations.isEmpty {
+                    if draft.aiAssisted == true {
+                        Label("AI sometimes invents citations. Have Zelda look them up.", systemImage: "exclamationmark.magnifyingglass")
+                            .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiBrass)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    ZeldaPanel(citations: draft.citations)
+                        .padding(.vertical, 4)
                 }
             }
             postAs

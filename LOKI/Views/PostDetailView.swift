@@ -8,6 +8,7 @@ struct PostDetailView: View {
     @Environment(\.goHome) private var goHome
     @Environment(Inbox.self) private var inbox
     @State private var messaging = false
+    @State private var reporting = false
     @State private var showingAuthor: UUID?
     @State private var confirmUnpublish = false
 
@@ -80,6 +81,17 @@ struct PostDetailView: View {
                         }
                         if !thread.history.isEmpty { historySection(post) }
                         ErrorLine(text: threadError ?? thread.error)
+                        if !post.isMine && !post.hidden && !post.unpublished {
+                            Button { reporting = true } label: {
+                                Label(post.myFlagged ? "You reported this" : "Report a problem", systemImage: "flag")
+                                    .font(LokiFont.ui(14))
+                                    .frame(maxWidth: .infinity, minHeight: 44)
+                            }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(Color.lokiMuted)
+                            .disabled(post.myFlagged)
+                            .accessibilityHint("For threats, private details and other guideline problems. Not for disagreeing.")
+                        }
                         PersuasionNote()
                     }
                     .padding(20)
@@ -114,6 +126,9 @@ struct PostDetailView: View {
                                         onBlocked: { dismiss() })
                         }
                     }
+                }
+                .sheet(isPresented: $reporting) {
+                    FlagSheet(target: .post(post.id)).environment(library)
                 }
                 .sheet(isPresented: $messaging) {
                     RequestChatSheet(toName: post.anonymous ? "the author" : (post.authorName ?? "the author"),

@@ -1,11 +1,13 @@
 import SwiftUI
 
-/// LOKI on Apple Watch: tap, speak an idea, and it lands in My work on your iPhone.
+/// LOKI on Apple Watch: speak to Theodore. He runs on your iPhone.
 @main
 struct LOKIWatchApp: App {
     var body: some Scene {
         WindowGroup {
-            IdeaCaptureView()
+            NavigationStack {
+                TheodoreWatchView()
+            }
         }
     }
 }
