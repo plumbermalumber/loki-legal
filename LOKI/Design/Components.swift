@@ -9,12 +9,15 @@ struct Masthead: View {
         VStack(spacing: 4) {
             Text("LOKI")
                 .font(LokiFont.display(compact ? 34 : 52))
-                .tracking(compact ? 6 : 10)
+                .tracking((compact ? 6 : 10) + (ThemeStore.shared.theme.future ? 3 : 0))
                 .foregroundStyle(Color.lokiInk)
             // A thin green rule: LOKI's second color, kept quiet.
             Rectangle()
-                .fill(Color.lokiGreen)
-                .frame(width: compact ? 72 : 110, height: 1.5)
+                .fill(ThemeStore.shared.theme.future
+                      ? AnyShapeStyle(LinearGradient(colors: [ThemeStore.shared.theme.glowA, ThemeStore.shared.theme.glowB],
+                                                     startPoint: .leading, endPoint: .trailing))
+                      : AnyShapeStyle(Color.lokiGreen))
+                .frame(width: compact ? 72 : 110, height: ThemeStore.shared.theme.future ? 2 : 1.5)
                 .accessibilityHidden(true)
             if !compact {
                 Text("Lawyering, Opinions, Knowledge, Insight")

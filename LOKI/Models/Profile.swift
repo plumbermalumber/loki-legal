@@ -23,7 +23,8 @@ struct Profile: Codable, Equatable, Sendable {
 
     /// Shown wherever roles appear.
     static let roleDisclaimer = "Roles are self-described. LOKI doesn't verify them, so someone may say they're a lawyer without being one. We ask everyone to be honest."
-    static let interestOptions = ["Constitutional", "Criminal", "Civil Rights", "Government", "Civil & Property", "Other"]
+    /// The database allows up to 40 interests: whole areas of law or specific topics.
+    static let interestLimit = 40
 
     static let penNameRange = 2...40
     static let bioLimit = 280

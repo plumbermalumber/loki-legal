@@ -4,6 +4,7 @@ import FoundationModels
 import Supabase
 
 /// Totals from public posts and counted votes. Never anyone's individual votes.
+/// Plain counting on LOKI's server: no AI.
 struct Trends: Decodable, Sendable {
     struct Topic: Decodable, Sendable, Identifiable {
         let category: String
@@ -21,18 +22,28 @@ struct Trends: Decodable, Sendable {
         let sound: Int
         let unsound: Int
     }
+    struct Area: Identifiable {
+        let name: String
+        let posts: Int
+        let sound: Int
+        let unsound: Int
+        let topics: [Topic]
+        var id: String { name }
+    }
 
     let generatedAt: String
     let posts: Int
     let bills: Int
     let votes: Int
     let newThisWeek: Int
+    /// Members who posted or voted. Missing until the database has build 29's update.
+    let people: Int?
     let topics: [Topic]
     let commonGround: [PostStat]
     let divided: [PostStat]
 
     enum CodingKeys: String, CodingKey {
-        case posts, bills, votes, topics, divided
+        case posts, bills, votes, topics, divided, people
         case generatedAt = "generated_at", newThisWeek = "new_this_week", commonGround = "common_ground"
     }
 
@@ -40,158 +51,148 @@ struct Trends: Decodable, Sendable {
         try await supabase.rpc("trends").execute().value
     }
 
-    /// Topics rolled up into LOKI's topic groups.
-    var groups: [(name: String, posts: Int, sound: Int, unsound: Int)] {
-        var g: [String: (Int, Int, Int)] = [:]
-        for t in topics {
-            let name = Legal.group(of: t.category)
-            let old = g[name] ?? (0, 0, 0)
-            g[name] = (old.0 + t.posts, old.1 + t.sound, old.2 + t.unsound)
-        }
-        return g.map { (name: $0.key, posts: $0.value.0, sound: $0.value.1, unsound: $0.value.2) }
+    /// Topics rolled up into LOKI's areas of law, busiest first.
+    var groups: [Area] {
+        Dictionary(grouping: topics) { Legal.group(of: $0.category) }
+            .map { name, list in
+                Area(name: name, posts: list.reduce(0) { $0 + $1.posts },
+                      sound: list.reduce(0) { $0 + $1.sound }, unsound: list.reduce(0) { $0 + $1.unsound },
+                      topics: list.sorted { $0.posts > $1.posts })
+            }
             .sorted { ($0.posts, $0.name) > ($1.posts, $1.name) }
     }
 
     /// A spreadsheet-friendly copy of everything on the page.
-    func csv(summary: String?) -> String {
+    func csv(read: TrendsRead?) -> String {
         func q(_ s: String) -> String { "\"" + s.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }
         var rows = ["LOKI Trends,\(q(generatedAt))",
-                    "Totals from public posts and counted votes. No individual votes.",
+                    "Totals from public posts and counted votes. No individual votes. Counted by LOKI's server, not AI.",
                     "",
-                    "Posts,Bills,Votes,New this week",
-                    "\(posts),\(bills),\(votes),\(newThisWeek)",
+                    "Posts,Bills,Votes,People taking part,New posts this week",
+                    "\(posts),\(bills),\(votes),\(people.map(String.init) ?? ""),\(newThisWeek)",
                     "",
-                    "Topic,Group,Posts,New this week,Sound votes,Not sound votes"]
+                    "Topic,Area,Posts,New this week,Sound votes,Not sound votes"]
         rows += topics.map { "\(q($0.category)),\(q(Legal.group(of: $0.category))),\($0.posts),\($0.newThisWeek),\($0.sound),\($0.unsound)" }
         rows += ["", "Common ground (80%+ sound, 5+ votes)", "Title,Topic,Sound,Not sound"]
         rows += commonGround.map { "\(q($0.title)),\(q($0.category)),\($0.sound),\($0.unsound)" }
         rows += ["", "Most divided (5+ votes)", "Title,Topic,Sound,Not sound"]
         rows += divided.map { "\(q($0.title)),\(q($0.category)),\($0.sound),\($0.unsound)" }
-        if let summary { rows += ["", "Theodore's read (AI-written; may be wrong)", q(summary)] }
+        if let read {
+            rows += ["", "Theodore's read (AI-written; may be wrong)", "Looked at: \(q(read.focus))"]
+            if !read.question.isEmpty { rows.append("Question: \(q(read.question))") }
+            rows.append(q(read.text))
+        }
         return rows.joined(separator: "\n")
     }
 }
 
-extension Theodore {
-    /// A short, neutral reading of the totals. Uses only the numbers and titles it's given.
-    static func readTrends(_ t: Trends) async throws -> String {
-        let session = Theodore.session("""
-        You are Theodore, LOKI's helper, reading community totals. Use only the data given. Don't take \\
-        sides on any issue, don't guess at reasons you can't see, and keep it plain and short.
-        """)
-        let agree = t.commonGround.map { "- \($0.title) [\($0.category)] \($0.sound) sound / \($0.unsound) not" }.joined(separator: "\n")
-        let split = t.divided.map { "- \($0.title) [\($0.category)] \($0.sound) sound / \($0.unsound) not" }.joined(separator: "\n")
-        let busy = t.groups.prefix(6).map { "\($0.name): \($0.posts) posts" }.joined(separator: ", ")
-        let prompt = """
-        In under 150 words: where members find common ground, where they are split, and one pattern \
-        worth noticing across topics.
+/// The last Trends loaded, so the tab opens instantly. Fetched in the background when LOKI opens.
+@MainActor
+enum TrendsCache {
+    static var last: Trends?
+}
 
-        Most posts by topic group: \(busy)
-        Common ground:
-        \(agree.isEmpty ? "(none yet)" : agree)
-        Most divided:
-        \(split.isEmpty ? "(none yet)" : split)
+/// Theodore's reading of the numbers, with what he looked at.
+struct TrendsRead: Sendable {
+    let focus: String
+    let question: String
+    let text: String
+}
+
+extension Theodore {
+    /// A short, neutral reading of the data it's given. Nothing else.
+    static func readTrends(focus: String, data: String, question: String) async throws -> String {
+        let session = Theodore.session("""
+        You are Theodore, LOKI's helper, reading community totals. Use only the data given. Don't take \
+        sides on any issue, don't guess at reasons you can't see, and keep it plain and short. If the \
+        data is too thin to say much, say so.
+        """)
+        let ask = question.isEmpty
+            ? "Where do members find common ground, where are they split, and what's one pattern worth noticing?"
+            : question
+        let prompt = """
+        Looking at: \(focus)
+        In under 150 words, answer: \(ask)
+
+        Data:
+        \(data)
         """
         return try await offMain { try await session.respond(to: prompt, options: GenerationOptions(temperature: 0.3, maximumResponseTokens: 320)).content }
     }
 }
 
-/// The Trends tab.
+/// The Trends tab: public numbers for everyone.
 struct TrendsView: View {
     var onOpen: (UUID) -> Void = { _ in }
-    @State private var trends: Trends?
+    @Environment(Library.self) private var library
+    @Environment(AppModel.self) private var model
+    @State private var trends: Trends? = TrendsCache.last
     @State private var error: String?
-    @State private var summary: String?
-    @State private var reading = false
+    @State private var theodoreReady = false
+    @State private var openAreas: Set<String> = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Trends").font(LokiFont.serifBold(26)).foregroundStyle(Color.lokiInk)
-                Text("What the community writes about, agrees on and splits over. From public posts and counted votes, never anyone's individual vote.")
-                    .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            PageHeading(title: "Trends",
+                        note: "What LOKI members write about, where they agree, and where they split. Counted from public posts and votes. No one's individual vote is ever shown.")
             ErrorLine(text: error)
             if let t = trends {
                 totals(t)
-                theodore(t)
                 list("Common ground", "80% or more found these sound, with at least 5 votes.", t.commonGround, tint: .lokiOK)
                 list("Most divided", "The closest splits, with at least 5 votes.", t.divided, tint: .lokiBrass)
                 topics(t)
-                ShareLink(item: CSVFile(text: t.csv(summary: summary)),
+                TheodoreTrendsCard(trends: t, ready: theodoreReady)
+                ShareLink(item: CSVFile(text: t.csv(read: nil)),
                           preview: SharePreview("LOKI Trends.csv")) {
                     Label("Export the data (CSV)", systemImage: "square.and.arrow.up")
                         .font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 34)
                 }
                 .buttonStyle(.glass)
-                Text("Opens in Numbers, Excel or Google Sheets. You can turn this tab off in Settings, Display.")
+                Text("The numbers are counted by LOKI's server, not AI. Anything Theodore writes is labeled. Opens in Numbers, Excel or Google Sheets. You can turn this tab off in Settings, Display.")
                     .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
+                    .fixedSize(horizontal: false, vertical: true)
             } else if error == nil {
                 ProgressView().tint(Color.lokiMuted).frame(maxWidth: .infinity).padding(.vertical, 40)
             }
         }
+        .task {
+            // Asking whether Theodore is available can be slow, so it's done off the main thread.
+            theodoreReady = await Task.detached(priority: .utility) { Theodore.isReady }.value
+        }
         .task { await load() }
-        .refreshable { await load() }
     }
 
     private func load() async {
-        do { trends = try await Trends.load(); error = nil }
-        catch { self.error = "Trends couldn't load. If this keeps happening, the database needs the latest update." }
+        do {
+            let fresh = try await Trends.load()
+            trends = fresh
+            TrendsCache.last = fresh
+            error = nil
+        } catch {
+            if trends == nil { self.error = "Trends couldn't load. If this keeps happening, the database needs the latest update." }
+        }
     }
 
     private func totals(_ t: Trends) -> some View {
         HStack(spacing: 10) {
-            tile("\(t.posts)", "posts")
-            tile("\(t.bills)", "bills")
-            tile("\(t.votes)", "votes")
-            tile("\(t.newThisWeek)", "this week")
+            tile(t.posts, "posts")
+            tile(t.bills, "bills")
+            tile(t.votes, "votes")
+            if let people = t.people { tile(people, "taking part") } else { tile(t.topics.count, "topics") }
         }
     }
 
-    private func tile(_ value: String, _ label: String) -> some View {
+    private func tile(_ value: Int, _ label: String) -> some View {
         VStack(spacing: 2) {
-            Text(value).font(LokiFont.serifBold(22)).foregroundStyle(Color.lokiInk)
+            Text(value.formatted()).font(LokiFont.serifBold(22)).foregroundStyle(Color.lokiInk)
                 .lineLimit(1).minimumScaleFactor(0.6)
+                .contentTransition(.numericText())
             Text(label).font(LokiFont.ui(11, relativeTo: .caption2)).foregroundStyle(Color.lokiMuted)
+                .lineLimit(1).minimumScaleFactor(0.8)
         }
         .frame(maxWidth: .infinity, minHeight: 64)
         .lokiSurface(radius: 12)
         .accessibilityElement(children: .combine)
-    }
-
-    @ViewBuilder private func theodore(_ t: Trends) -> some View {
-        if let summary {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Label("Theodore's read", systemImage: "sparkles").font(LokiFont.uiBold(14)).foregroundStyle(Color.lokiBrass)
-                    Spacer()
-                    Badge(label: "AI-written", symbol: "✦", tint: .lokiBrass)
-                }
-                Text(summary).font(LokiFont.serif(16)).foregroundStyle(Color.lokiInk)
-                    .fixedSize(horizontal: false, vertical: true)
-                Text("From the totals on this page only. May be wrong; you decide.")
-                    .font(LokiFont.ui(11, relativeTo: .caption2)).foregroundStyle(Color.lokiMuted)
-            }
-            .padding(14)
-            .lokiSurface()
-        } else if Theodore.isReady {
-            Button {
-                reading = true
-                Task {
-                    do { summary = try await Theodore.readTrends(t) } catch { self.error = Theodore.friendly(error) }
-                    reading = false
-                }
-            } label: {
-                HStack(spacing: 8) {
-                    if reading { ProgressView().tint(Color.lokiBrass) }
-                    Label("Where do people overlap? Ask Theodore", systemImage: "sparkles").font(LokiFont.uiBold(14))
-                }
-                .frame(maxWidth: .infinity, minHeight: 34)
-            }
-            .buttonStyle(.glass)
-            .disabled(reading)
-        }
     }
 
     @ViewBuilder private func list(_ title: String, _ note: String, _ items: [Trends.PostStat], tint: Color) -> some View {
@@ -220,36 +221,250 @@ struct TrendsView: View {
         .lokiSurface()
     }
 
+    /// Each area of law, busiest first. Tap one to see its topics. Your interests are starred.
     private func topics(_ t: Trends) -> some View {
         let groups = t.groups
         let most = max(groups.first?.posts ?? 1, 1)
-        return VStack(alignment: .leading, spacing: 10) {
+        let interests = model.profile?.interests ?? []
+        return VStack(alignment: .leading, spacing: 12) {
             SectionLabel(text: "Topics")
-            Text("Posts in each topic group. The number on the right is the share of votes that said sound.")
+            Text("Posts in each area of law, and the share of votes that said sound. Tap an area to see its topics. ★ marks your interests.")
                 .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
                 .fixedSize(horizontal: false, vertical: true)
-            ForEach(groups, id: \.name) { g in
-                let votes = g.sound + g.unsound
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        Text(g.name).font(LokiFont.ui(14)).foregroundStyle(Color.lokiInk)
-                        Spacer()
-                        Text(votes == 0 ? "no votes" : "\(Int((Double(g.sound) / Double(votes) * 100).rounded()))% sound")
-                            .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
+            ForEach(groups) { g in
+                let open = openAreas.contains(g.name)
+                VStack(alignment: .leading, spacing: 6) {
+                    Button {
+                        withAnimation(.smooth(duration: 0.25)) {
+                            if open { openAreas.remove(g.name) } else { openAreas.insert(g.name) }
+                        }
+                    } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack {
+                                Text((interests.contains(g.name) ? "★ " : "") + g.name)
+                                    .font(LokiFont.uiBold(14)).foregroundStyle(Color.lokiInk)
+                                Image(systemName: "chevron.down")
+                                    .font(.caption2.weight(.semibold)).foregroundStyle(Color.lokiMuted)
+                                    .rotationEffect(.degrees(open ? 180 : 0))
+                                Spacer()
+                                Text(share(g.sound, g.unsound)).font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
+                            }
+                            bar(g.posts, of: most)
+                            Text("\(g.posts) \(g.posts == 1 ? "post" : "posts")")
+                                .font(LokiFont.ui(11, relativeTo: .caption2)).foregroundStyle(Color.lokiMuted)
+                        }
+                        .contentShape(Rectangle())
                     }
-                    GeometryReader { geo in
-                        Capsule().fill(Color.lokiAccent.opacity(0.75))
-                            .frame(width: max(6, geo.size.width * CGFloat(g.posts) / CGFloat(most)), height: 6)
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityHint(open ? "Hides the topics" : "Shows the topics")
+                    if open {
+                        VStack(alignment: .leading, spacing: 8) {
+                            ForEach(g.topics) { topic in
+                                HStack {
+                                    Text((Legal.matches(interests, category: topic.category) ? "★ " : "") + topic.category)
+                                        .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiInk)
+                                    Spacer()
+                                    Text("\(topic.posts) · \(share(topic.sound, topic.unsound))")
+                                        .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
+                                }
+                                .accessibilityElement(children: .combine)
+                            }
+                        }
+                        .padding(.leading, 12)
+                        .transition(.opacity)
                     }
-                    .frame(height: 6)
-                    Text("\(g.posts) \(g.posts == 1 ? "post" : "posts")")
-                        .font(LokiFont.ui(11, relativeTo: .caption2)).foregroundStyle(Color.lokiMuted)
                 }
-                .accessibilityElement(children: .combine)
             }
         }
         .padding(14)
         .lokiSurface()
+    }
+
+    private func share(_ sound: Int, _ unsound: Int) -> String {
+        let votes = sound + unsound
+        return votes == 0 ? "no votes" : "\(Int((Double(sound) / Double(votes) * 100).rounded()))% sound"
+    }
+
+    private func bar(_ value: Int, of most: Int) -> some View {
+        GeometryReader { geo in
+            Capsule().fill(Color.lokiAccent.opacity(0.75))
+                .frame(width: max(6, geo.size.width * CGFloat(value) / CGFloat(most)), height: 6)
+        }
+        .frame(height: 6)
+    }
+}
+
+/// Ask Theodore about the numbers: you choose what he looks at, and can ask your own question.
+/// Runs with Theodore's brain (usually on this iPhone). Labeled AI-written.
+struct TheodoreTrendsCard: View {
+    let trends: Trends
+    let ready: Bool
+    @Environment(Library.self) private var library
+    @Environment(AppModel.self) private var model
+
+    enum Focus: Hashable {
+        case overall, agree, split, interests, area(String)
+        var label: String {
+            switch self {
+            case .overall: "Everything"
+            case .agree: "Common ground"
+            case .split: "Splits"
+            case .interests: "My interests"
+            case .area(let g): g
+            }
+        }
+    }
+
+    @State private var focus: Focus = .overall
+    @State private var question = ""
+    @State private var read: TrendsRead?
+    @State private var working = false
+    @State private var error: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label("Ask Theodore about the numbers", systemImage: "sparkles")
+                    .font(LokiFont.uiBold(15)).foregroundStyle(Color.lokiBrass)
+                Spacer()
+                Badge(label: "Uses AI", symbol: "✦", tint: .lokiBrass)
+            }
+            if !ready {
+                Text("Theodore needs Apple Intelligence or LOKI's private model (Settings, Theodore and AI apps). The numbers above don't use AI.")
+                    .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text("1. What should he look at?").font(LokiFont.uiBold(13, relativeTo: .footnote)).foregroundStyle(Color.lokiInk)
+                WrapLayout(spacing: 6) {
+                    ForEach(choices, id: \.self) { f in
+                        Button { focus = f } label: {
+                            Text(f.label)
+                                .font(LokiFont.ui(13))
+                                .padding(.horizontal, 10).padding(.vertical, 6)
+                                .frame(minHeight: 32)
+                                .foregroundStyle(focus == f ? Color.lokiAccentInk : Color.lokiInk)
+                                .lokiChip(selected: focus == f)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(focus == f ? .isSelected : [])
+                    }
+                }
+                Text("2. Anything specific? (optional)").font(LokiFont.uiBold(13, relativeTo: .footnote)).foregroundStyle(Color.lokiInk)
+                LokiField(label: "Your question", text: $question,
+                          prompt: "e.g. Which topics get the most agreement?", axis: .vertical, lines: 1...3)
+                Text("He reads only \(summary(of: focus)). Titles and vote counts, nothing private.")
+                    .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button { ask() } label: {
+                    HStack(spacing: 8) {
+                        if working { ProgressView().tint(Color.lokiAccentInk) }
+                        Text(working ? "Reading…" : "Ask Theodore").font(LokiFont.uiBold(15))
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 34)
+                }
+                .buttonStyle(.glassProminent)
+                .tint(Color.lokiAccent)
+                .disabled(working)
+                ErrorLine(text: error)
+            }
+            if let read {
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text("Theodore's read").font(LokiFont.uiBold(14)).foregroundStyle(Color.lokiBrass)
+                        Spacer()
+                        Badge(label: "AI-written", symbol: "✦", tint: .lokiBrass)
+                    }
+                    Text(read.text).font(LokiFont.serif(16)).foregroundStyle(Color.lokiInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
+                    Text("Looked at: \(read.focus). May be wrong; check the numbers.")
+                        .font(LokiFont.ui(11, relativeTo: .caption2)).foregroundStyle(Color.lokiMuted)
+                    ShareLink(item: CSVFile(text: trends.csv(read: read)), preview: SharePreview("LOKI Trends.csv")) {
+                        Label("Export with Theodore's read", systemImage: "square.and.arrow.up").font(LokiFont.ui(13))
+                    }
+                }
+                .padding(12)
+                .lokiSurface(radius: 12)
+            }
+        }
+        .padding(14)
+        .lokiSurface(rim: .lokiBrass)
+    }
+
+    private var interests: [String] { model.profile?.interests ?? [] }
+
+    private var choices: [Focus] {
+        var list: [Focus] = [.overall, .agree, .split]
+        if !interests.isEmpty { list.append(.interests) }
+        list += trends.groups.map { .area($0.name) }
+        return list
+    }
+
+    private func summary(of f: Focus) -> String {
+        switch f {
+        case .overall: "the totals, every area of law, common ground and splits"
+        case .agree: "the common ground list and how sound each area votes"
+        case .split: "the most divided list"
+        case .interests: "posts in your interests"
+        case .area(let g): "posts in \(g)"
+        }
+    }
+
+    private func line(_ title: String, _ category: String, _ s: Int, _ u: Int) -> String {
+        "- \(title) [\(category)] \(s) sound / \(u) not"
+    }
+
+    /// Only the slice the member chose.
+    private func data(for f: Focus) -> String {
+        switch f {
+        case .overall:
+            let areas = trends.groups.map { "\($0.name): \($0.posts) posts, \($0.sound) sound / \($0.unsound) not" }
+            return (["Totals: \(trends.posts) posts, \(trends.bills) bills, \(trends.votes) votes", "Areas:"] + areas
+                    + ["Common ground:"] + trends.commonGround.map { line($0.title, $0.category, $0.sound, $0.unsound) }
+                    + ["Most divided:"] + trends.divided.map { line($0.title, $0.category, $0.sound, $0.unsound) })
+                .joined(separator: "\n")
+        case .agree:
+            let areas = trends.groups.map { "\($0.name): \($0.sound) sound / \($0.unsound) not" }
+            return (["Common ground:"] + trends.commonGround.map { line($0.title, $0.category, $0.sound, $0.unsound) }
+                    + ["Votes by area:"] + areas).joined(separator: "\n")
+        case .split:
+            return (["Most divided:"] + trends.divided.map { line($0.title, $0.category, $0.sound, $0.unsound) }).joined(separator: "\n")
+        case .interests:
+            return posts { Legal.matches(interests, category: $0.category) }
+        case .area(let g):
+            return posts { $0.group == g }
+        }
+    }
+
+    /// From public posts in the Library: the most agreed and most split in that slice.
+    private func posts(_ keep: (Post) -> Bool) -> String {
+        let pool = library.posts.filter { keep($0) && !$0.hidden && !$0.unpublished }
+        let voted = pool.filter { $0.totalVotes >= 3 }
+        let agreed = voted.sorted { Double($0.soundCount) / Double($0.totalVotes) > Double($1.soundCount) / Double($1.totalVotes) }.prefix(8)
+        let split = voted.sorted { abs($0.soundCount - $0.unsoundCount) * 1000 / $0.totalVotes < abs($1.soundCount - $1.unsoundCount) * 1000 / $1.totalVotes }.prefix(8)
+        let byTopic = Dictionary(grouping: pool, by: \.category).map { "\($0.key): \($0.value.count) posts" }.sorted()
+        return (["\(pool.count) posts, \(voted.count) with 3 or more votes.", "By topic:"] + byTopic
+                + ["Most agreed:"] + agreed.map { line($0.title, $0.category, $0.soundCount, $0.unsoundCount) }
+                + ["Most split:"] + split.map { line($0.title, $0.category, $0.soundCount, $0.unsoundCount) })
+            .joined(separator: "\n")
+    }
+
+    private func ask() {
+        let f = focus
+        let q = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        let d = data(for: f)
+        working = true
+        error = nil
+        Task {
+            do {
+                let text = try await Theodore.readTrends(focus: f.label, data: d, question: q)
+                read = TrendsRead(focus: f.label, question: q, text: text)
+            } catch {
+                self.error = Theodore.friendly(error)
+            }
+            working = false
+        }
     }
 }
 

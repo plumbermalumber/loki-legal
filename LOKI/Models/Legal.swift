@@ -15,6 +15,23 @@ enum Legal {
         groups.first { $0.categories.contains(category) }?.name ?? "Other"
     }
 
+    /// Topics a member can pick as interests (everything except "Other" and "Not sure").
+    static func interestTopics(in group: String) -> [String] {
+        (groups.first { $0.name == group }?.categories ?? []).filter { $0 != "Other" && $0 != "Not sure" }
+    }
+
+    /// The topic groups someone's interests touch: groups they picked, plus the group of each topic they picked.
+    static func interestGroups(_ interests: [String]) -> Set<String> {
+        Set(interests.compactMap { i in
+            groups.contains { $0.name == i } ? i : groups.first { $0.categories.contains(i) }?.name
+        })
+    }
+
+    /// True when a post's topic is one of someone's interests (a whole group, or that exact topic).
+    static func matches(_ interests: [String], category: String) -> Bool {
+        interests.contains(category) || interests.contains(group(of: category))
+    }
+
     static let states: [String] = ["Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware", "District of Columbia", "Florida", "Georgia", "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland", "Massachusetts", "Michigan", "Minnesota", "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey", "New Mexico", "New York", "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon", "Pennsylvania", "Puerto Rico", "Rhode Island", "South Carolina", "South Dakota", "Tennessee", "Texas", "Utah", "Vermont", "Virginia", "Washington", "West Virginia", "Wisconsin", "Wyoming"]
 
     static let federalCourts: [String] = ["Nationwide", "1st Circuit", "2nd Circuit", "3rd Circuit", "4th Circuit", "5th Circuit", "6th Circuit", "7th Circuit", "8th Circuit", "9th Circuit", "10th Circuit", "11th Circuit", "D.C. Circuit", "Federal Circuit"]

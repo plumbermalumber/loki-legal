@@ -28,7 +28,16 @@ struct LokiSurface: ViewModifier {
             let tint = Color.lokiSurface.opacity(0.12)
             content
                 .glassEffect(interactive ? .regular.tint(tint).interactive() : .regular.tint(tint), in: shape)
-                .overlay { if let rim { shape.stroke(rim.opacity(0.55), lineWidth: 1.2) } }
+                .overlay {
+                    if let rim {
+                        shape.stroke(rim.opacity(0.55), lineWidth: 1.2)
+                    } else if ThemeStore.shared.theme.future {
+                        // Futuristic themes: a thin edge of the theme's two lights.
+                        let t = ThemeStore.shared.theme
+                        shape.stroke(LinearGradient(colors: [t.glowA.opacity(0.5), t.glowB.opacity(0.5)],
+                                                    startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+                    }
+                }
         }
     }
 }
@@ -79,10 +88,28 @@ struct Backdrop: View {
     }
 }
 
-/// A quiet wash of the theme's two lights and its accent on the page. It never moves, so it costs no battery.
+/// A quiet wash of the theme's two lights and its accent on the page. It stays still, except in
+/// futuristic themes, where the light drifts slowly (never with Reduce Motion or Low Power Mode).
 struct Wash: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
+        if ThemeStore.shared.theme.future && !reduceMotion && !ProcessInfo.processInfo.isLowPowerModeEnabled {
+            TimelineView(.animation(minimumInterval: 1.0 / 15)) { context in
+                mesh(drift: context.date.timeIntervalSinceReferenceDate)
+            }
+        } else {
+            mesh(drift: nil)
+        }
+    }
+
+    @ViewBuilder
+    private func mesh(drift: Double?) -> some View {
         let t = ThemeStore.shared.theme
+        // The middle point circles slowly (about once a minute) when drifting.
+        let d = drift.map { $0 * 2 * .pi / 60 } ?? 0
+        let mx = Float(0.6 + (drift == nil ? 0 : 0.12 * cos(d)))
+        let my = Float(0.55 + (drift == nil ? 0 : 0.1 * sin(d)))
         let paper = t.background
         let a = paper.mix(with: t.glowA, by: t.glowAStrength)
         let b = paper.mix(with: t.glowB, by: t.glowBStrength)
@@ -92,13 +119,13 @@ struct Wash: View {
             width: 3, height: 3,
             points: [
                 [0, 0], [0.55, 0], [1, 0],
-                [0, 0.45], [0.6, 0.55], [1, 0.5],
+                [0, 0.45], [mx, my], [1, 0.5],
                 [0, 1], [0.45, 1], [1, 1],
             ],
             colors: t.fresh
                 // Fresh themes: one light top left, the other lower right.
                 ? [a, a.mix(with: paper, by: 0.5), paper,
-                   deep, paper, b,
+                   deep, t.future ? paper.mix(with: t.glowB, by: t.glowBStrength * 0.6) : paper, b,
                    paper, b.mix(with: paper, by: 0.4), b]
                 : [a, b, paper,
                    deep, paper, blue,

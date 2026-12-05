@@ -22,23 +22,14 @@ struct LibraryView: View {
     @State private var advanced = false
     /// Interests are filled in once per search; clearing them is respected until Home is tapped.
     @State private var interestsOffered = false
+    @State private var soundList = false
 
     private var interestGroups: Set<String> {
-        Set((model.profile?.interests ?? []).filter { name in Legal.groups.contains { $0.name == name } })
+        Legal.interestGroups(model.profile?.interests ?? [])
     }
 
     private func results(for q: LibraryQuery) -> [Post] {
         q.sorted(library.posts.filter(q.matches))
-    }
-
-    /// The most refined post edited in the last day; if none, the most refined overall.
-    private var refinedToday: (post: Post, today: Bool)? {
-        let taken = [library.argumentOfTheDay, library.contested]
-        let pool = library.posts.filter { $0.refineScore > 0 && !taken.contains($0.id) }
-        let dayAgo = Date().addingTimeInterval(-86_400)
-        if let p = pool.filter({ $0.updatedAt > dayAgo }).max(by: { $0.refineScore < $1.refineScore }) { return (p, true) }
-        if let p = pool.max(by: { $0.refineScore < $1.refineScore }) { return (p, false) }
-        return nil
     }
 
     var body: some View {
@@ -82,6 +73,14 @@ struct LibraryView: View {
                 query.groupsFromInterests = true
             }
         }
+        .sheet(isPresented: $soundList) {
+            SoundWeekView { id in
+                soundList = false
+                onOpen(id)
+            }
+            .environment(library)
+            .environment(model)
+        }
         .sheet(isPresented: $advanced) {
             AdvancedSearchSheet(query: $query) { results(for: $0).count }
         }
@@ -95,8 +94,8 @@ struct LibraryView: View {
         if let id = library.contested, id != library.argumentOfTheDay, let split = library.post(id) {
             ContestedCard(post: split)
         }
-        if let pick = refinedToday {
-            RefinedCard(post: pick.post, today: pick.today)
+        if let id = library.soundPick, let pick = library.post(id) {
+            SoundWeekCard(post: pick, votes: library.soundWeek.first { $0.id == id }?.sound ?? 0) { soundList = true }
         }
         if library.posts.isEmpty { emptyState }
     }
@@ -231,18 +230,18 @@ struct LibraryView: View {
     }
 }
 
-/// This week's most evenly split post: the hardest one to call.
+/// Today's close split: the hardest one to call. A new one each day.
 struct ContestedCard: View {
     let post: Post
 
     var body: some View {
         NavigationLink(value: post.id) {
             VStack(alignment: .leading, spacing: 8) {
-                Text("MOST CONTESTED THIS WEEK")
+                Text("MOST CONTESTED OF THE DAY")
                     .font(LokiFont.uiBold(12, relativeTo: .caption)).tracking(1.4)
                     .foregroundStyle(Color.lokiBrass)
                 Text(post.title)
-                    .font(LokiFont.display(22, relativeTo: .title3)).foregroundStyle(Color.lokiInk)
+                    .font(LokiFont.serifBold(20, relativeTo: .title3)).foregroundStyle(Color.lokiInk)
                     .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 SplitBar(sound: post.soundCount, unsound: post.unsoundCount)
                 Text("Readers are split. Read it and decide.")
@@ -307,32 +306,6 @@ struct ShowMore: View {
             }
             .padding(.top, 4)
         }
-    }
-}
-
-/// The post the community improved most: today if anything was refined today.
-private struct RefinedCard: View {
-    let post: Post
-    let today: Bool
-
-    var body: some View {
-        NavigationLink(value: post.id) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(today ? "MOST REFINED TODAY" : "MOST REFINED")
-                    .font(LokiFont.uiBold(12, relativeTo: .caption)).tracking(1.4)
-                    .foregroundStyle(Color.lokiBrass)
-                Text(post.title)
-                    .font(LokiFont.display(22, relativeTo: .title3)).foregroundStyle(Color.lokiInk)
-                    .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                Text("Version \(post.version) · \(post.acceptedMarkupCount + post.acceptedEditCount) community suggestions kept · \(post.soundCount) sound")
-                    .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
-            }
-            .padding(16)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .lokiSurface(radius: 16, interactive: true, rim: .lokiBrass)
-            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        }
-        .buttonStyle(.plain)
     }
 }
 

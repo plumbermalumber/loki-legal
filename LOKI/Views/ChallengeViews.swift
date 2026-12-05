@@ -83,7 +83,7 @@ struct ChallengeSheet: View {
         }
         .onAppear {
             if topics.isEmpty {
-                topics = (model.profile?.interests ?? []).filter { name in Legal.groups.contains { $0.name == name } }
+                topics = Legal.interestGroups(model.profile?.interests ?? []).sorted()
             }
         }
         .onChange(of: source) { picked = nil; nothing = false; error = nil }

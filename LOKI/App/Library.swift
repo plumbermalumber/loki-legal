@@ -15,8 +15,17 @@ final class Library {
     var blocks: [BlockEntry] = []
     /// Today's argument of the day, the same for everyone.
     var argumentOfTheDay: UUID?
-    /// This week's most evenly split post, the same for everyone.
+    /// Today's close split, the same for everyone (a new one each day).
     var contested: UUID?
+    /// Posts with the most "sound" votes in the last 7 days, most first.
+    var soundWeek: [SoundCount] = []
+    /// One of this week's most sound posts for the home screen. A new one each time LOKI opens.
+    var soundPick: UUID?
+
+    struct SoundCount: Decodable, Sendable, Identifiable {
+        let id: UUID
+        let sound: Int
+    }
 
     func post(_ id: UUID) -> Post? { posts.first { $0.id == id } }
     var mine: [Post] { posts.filter(\.isMine) }
@@ -31,8 +40,21 @@ final class Library {
             error = nil
             let aotd: UUID? = try? await supabase.rpc("argument_of_the_day").execute().value
             argumentOfTheDay = aotd
-            let split: UUID? = try? await supabase.rpc("contested_of_the_week").execute().value
-            contested = split
+            // Falls back to the weekly pick until the database has the daily one.
+            let today: UUID? = try? await supabase.rpc("contested_of_the_day").execute().value
+            if let today {
+                contested = today
+            } else {
+                let split: UUID? = try? await supabase.rpc("contested_of_the_week").execute().value
+                contested = split
+            }
+            let week: [SoundCount]? = try? await supabase.rpc("most_sound_week").execute().value
+            soundWeek = week ?? []
+            let taken = [argumentOfTheDay, contested]
+            let top = soundWeek.prefix(10).filter { s in !taken.contains(s.id) && post(s.id) != nil }
+            if soundPick == nil || !top.contains(where: { $0.id == soundPick }) {
+                soundPick = top.randomElement()?.id
+            }
             if mine.isEmpty {
                 pendingEdits = []
             } else {

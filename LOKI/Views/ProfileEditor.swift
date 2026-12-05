@@ -33,7 +33,7 @@ struct ProfileEditor: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("Interests").font(LokiFont.uiBold(16)).foregroundStyle(Color.lokiInk)
-                FlowChips(options: Profile.interestOptions, selected: $draft.interests, large: true)
+                InterestPicker(selected: $draft.interests)
                 Toggle(isOn: $searchWithInterests) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Search my interests first").font(LokiFont.ui(14)).foregroundStyle(Color.lokiInk)
@@ -74,6 +74,89 @@ struct FlowChips: View {
                 .accessibilityAddTraits(on ? .isSelected : [])
                 .sensoryFeedback(.selection, trigger: on)
             }
+        }
+    }
+}
+
+/// Interests: a whole area of law, or specific topics inside it. These shape For you, Trends,
+/// Challenge me and search. Anyone can see them on your profile.
+struct InterestPicker: View {
+    @Binding var selected: [String]
+    @State private var open: Set<String> = []
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Pick whole areas, or open one to choose specific topics. \(selected.count) of \(Profile.interestLimit) chosen.")
+                .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
+                .fixedSize(horizontal: false, vertical: true)
+            ForEach(Legal.groups, id: \.name) { g in
+                area(g.name)
+            }
+        }
+    }
+
+    private func area(_ name: String) -> some View {
+        let whole = selected.contains(name)
+        let topics = Legal.interestTopics(in: name)
+        let picked = topics.filter(selected.contains).count
+        let expanded = open.contains(name)
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Button { toggle(name) } label: {
+                    Label(name, systemImage: whole ? "checkmark.circle.fill" : "circle")
+                        .font(LokiFont.uiBold(16))
+                        .foregroundStyle(whole ? Color.lokiAccent : Color.lokiInk)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(name), all topics")
+                .accessibilityAddTraits(whole ? .isSelected : [])
+                Spacer()
+                Button {
+                    withAnimation(.smooth(duration: 0.25)) {
+                        if expanded { open.remove(name) } else { open.insert(name) }
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(picked > 0 ? "\(picked) topics" : "Topics")
+                        Image(systemName: "chevron.down").rotationEffect(.degrees(expanded ? 180 : 0))
+                    }
+                    .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
+                    .frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(expanded ? "Hide \(name) topics" : "Show \(name) topics")
+            }
+            if expanded {
+                WrapLayout(spacing: 8) {
+                    ForEach(topics, id: \.self) { t in
+                        let on = selected.contains(t)
+                        Button { toggle(t) } label: {
+                            Text(t)
+                                .font(LokiFont.ui(14))
+                                .padding(.horizontal, 12).padding(.vertical, 8)
+                                .frame(minHeight: 36)
+                                .foregroundStyle(on ? Color.lokiAccentInk : Color.lokiInk)
+                                .lokiChip(selected: on)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                        .sensoryFeedback(.selection, trigger: on)
+                    }
+                }
+                .padding(.bottom, 6)
+                .transition(.opacity)
+            }
+            if name != Legal.groups.last?.name { Divider().overlay(Color.lokiLine) }
+        }
+    }
+
+    private func toggle(_ item: String) {
+        if let i = selected.firstIndex(of: item) {
+            selected.remove(at: i)
+        } else if selected.count < Profile.interestLimit {
+            selected.append(item)
         }
     }
 }

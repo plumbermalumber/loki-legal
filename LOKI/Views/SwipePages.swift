@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// The Library's three pages. Swipe right for For you, left for Saved. Home sits in the middle.
 enum LibraryPage: Int, CaseIterable, Identifiable {
@@ -16,6 +17,8 @@ enum LibraryPage: Int, CaseIterable, Identifiable {
 /// Three small dots under LOKI that show which page you're on. Each one can be tapped.
 struct PageDots: View {
     @Binding var page: LibraryPage
+    /// False on other tabs: no dot is filled in.
+    var active = true
     var select: (LibraryPage) -> Void
 
     var body: some View {
@@ -23,14 +26,14 @@ struct PageDots: View {
             ForEach(LibraryPage.allCases) { p in
                 Button { select(p) } label: {
                     Circle()
-                        .fill(p == page ? Color.lokiInk : Color.lokiMuted.opacity(0.4))
+                        .fill(active && p == page ? Color.lokiInk : Color.lokiMuted.opacity(0.4))
                         .frame(width: 7, height: 7)
                         .frame(width: 24, height: 24)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(p.title)
-                .accessibilityAddTraits(p == page ? .isSelected : [])
+                .accessibilityAddTraits(active && p == page ? .isSelected : [])
             }
         }
         .accessibilityElement(children: .contain)
@@ -82,13 +85,11 @@ struct ForYouView: View {
 
     private static let count = 6
 
-    private var interests: Set<String> {
-        Set((model.profile?.interests ?? []).filter { name in Legal.groups.contains { $0.name == name } })
-    }
+    private var interests: [String] { model.profile?.interests ?? [] }
 
     private var picks: [Post] {
         let pool = library.posts
-            .filter { !$0.isMine && !$0.hidden && !$0.unpublished && (interests.isEmpty || interests.contains($0.group)) }
+            .filter { !$0.isMine && !$0.hidden && !$0.unpublished && (interests.isEmpty || Legal.matches(interests, category: $0.category)) }
             .sorted { $0.id.uuidString < $1.id.uuidString }
         let day = Int(Date().timeIntervalSince1970 / 86_400)
         var rng = SeededRandom(seed: UInt64(day) &* 1_000_003 &+ UInt64(shuffles))
@@ -97,19 +98,16 @@ struct ForYouView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("For you").font(LokiFont.serifBold(24)).foregroundStyle(Color.lokiInk)
-                Spacer()
+            PageHeading(title: "For you",
+                        note: interests.isEmpty
+                            ? "Picked at random. Add interests in Settings, Profile to see more of what you like."
+                            : "Picked from your interests. New picks every day.") {
                 Button { shuffles += 1 } label: {
                     Label("Shuffle", systemImage: "shuffle").font(LokiFont.uiBold(14))
                 }
                 .buttonStyle(.glass)
+                .padding(.top, 2)
             }
-            Text(interests.isEmpty
-                 ? "Picked at random. Add interests in Settings, Profile to see more of what you like."
-                 : "Picked from your interests. New picks every day.")
-                .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
-                .fixedSize(horizontal: false, vertical: true)
             let list = picks
             if list.isEmpty {
                 Text("Nothing here yet. Check back soon.")
@@ -135,7 +133,7 @@ struct SavedView: View {
     var body: some View {
         let list = saved.ids.compactMap { library.post($0) }
         VStack(alignment: .leading, spacing: 12) {
-            Text("Saved").font(LokiFont.serifBold(24)).foregroundStyle(Color.lokiInk)
+            PageHeading(title: "Saved", note: "Only on this iPhone. Nobody else sees your list.")
             if list.isEmpty {
                 VStack(spacing: 8) {
                     Image(systemName: "star").font(.system(size: 28)).foregroundStyle(Color.lokiBrass)
@@ -145,8 +143,6 @@ struct SavedView: View {
                 }
                 .padding(.vertical, 30).frame(maxWidth: .infinity)
             } else {
-                Text("Only on this iPhone. Nobody else sees your list.")
-                    .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
                 LazyVStack(spacing: 12) {
                     ForEach(list) { post in
                         NavigationLink(value: post.id) { PostCard(post: post) }.buttonStyle(.plain)
@@ -337,5 +333,52 @@ struct SwipeTips: View {
         .lokiGlass(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(note) for \(title)")
+    }
+}
+
+/// A sideways swipe that works anywhere, even starting on a card or button. Once the finger is
+/// clearly moving sideways, the tap underneath is cancelled, so a swipe never opens a post.
+/// Up and down still scroll as usual.
+struct SideSwipe: UIGestureRecognizerRepresentable {
+    var enabled: Bool
+    var began: () -> Void
+    var ended: (_ dx: CGFloat, _ dy: CGFloat) -> Void
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.delegate = context.coordinator
+        pan.cancelsTouchesInView = true
+        pan.isEnabled = enabled
+        return pan
+    }
+
+    func updateUIGestureRecognizer(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        recognizer.isEnabled = enabled
+    }
+
+    func handleUIGestureRecognizerAction(_ recognizer: UIPanGestureRecognizer, context: Context) {
+        switch recognizer.state {
+        case .began:
+            began()
+        case .ended, .cancelled, .failed:
+            let t = recognizer.translation(in: recognizer.view)
+            ended(recognizer.state == .ended ? t.x : 0, t.y)
+        default:
+            break
+        }
+    }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        /// Only starts for a mostly sideways movement.
+        func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
+            guard let pan = g as? UIPanGestureRecognizer else { return false }
+            let v = pan.velocity(in: pan.view)
+            return abs(v.x) > abs(v.y) * 1.3
+        }
+
+        func gestureRecognizer(_ g: UIGestureRecognizer,
+                               shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
     }
 }

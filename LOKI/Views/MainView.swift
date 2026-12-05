@@ -59,12 +59,19 @@ struct MainView: View {
             ScrollView {
                 VStack(spacing: 22) {
                     header.id("top")
-                    // Which Library page you're on. Space is kept on other tabs so nothing jumps.
-                    PageDots(page: $page, select: turn)
-                        .opacity(place == .library ? 1 : 0)
-                        .allowsHitTesting(place == .library)
-                        .accessibilityHidden(place != .library)
-                        .sensoryFeedback(.selection, trigger: page)
+                    // The Library's pages: For you, Home, Saved. Always shown; tapping one from
+                    // another tab goes back to the Library on that page.
+                    PageDots(page: $page, active: place == .library) { p in
+                        guard !swiping else { return }
+                        if place != .library {
+                            path.removeAll()
+                            show(.library)
+                            page = p
+                        } else {
+                            turn(to: p)
+                        }
+                    }
+                    .sensoryFeedback(.selection, trigger: page)
                         .padding(.vertical, -12)
                     nav
                     content
@@ -74,9 +81,11 @@ struct MainView: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 28)
-                // Swipe anywhere on the Library, even starting on a button, to turn the page.
+                // Swipe anywhere, even starting on a card or button, to turn the page.
                 .contentShape(Rectangle())
-                .simultaneousGesture(swipe)
+                .gesture(SideSwipe(enabled: place != .write,
+                                   began: { swiping = true },
+                                   ended: finishSwipe))
             }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
@@ -111,6 +120,8 @@ struct MainView: View {
             await Push.requestPermission()
             Push.scheduleDaily(model.dailyReminder)
             handleRouter()
+            // Trends opens instantly if it's ready ahead of time.
+            if showTrends, let t = try? await Trends.load() { TrendsCache.last = t }
         }
         .confirmationDialog("Replace your draft in progress?", isPresented: Binding(
             get: { pendingDraft != nil }, set: { if !$0 { pendingDraft = nil } }), titleVisibility: .visible) {
@@ -145,6 +156,7 @@ struct MainView: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+            library.soundPick = nil   // a new Most sound this week pick each time you come back
             Task {
                 await library.refresh()
                 await inbox.load()
@@ -235,27 +247,24 @@ struct MainView: View {
         homeTaps += 1
     }
 
-    /// Library pages: swipe right for For you, left for Saved.
-    private var swipe: some Gesture {
-        DragGesture(minimumDistance: 12)
-            .onChanged { v in
-                guard place == .library, !swiping else { return }
-                let dx = abs(v.translation.width), dy = abs(v.translation.height)
-                if dx > 12 && dx > dy { swiping = true }
+    /// Library: swipe right for For you, left for Saved. On Trends, My work or Moderate,
+    /// swipe right to go back to the Library. (Write has no swipe, so selecting text works.)
+    private func finishSwipe(dx: CGFloat, dy: CGFloat) {
+        Task {
+            try? await Task.sleep(for: .milliseconds(300))
+            swiping = false
+        }
+        guard abs(dx) > 60, abs(dx) > abs(dy) * 1.5 else { return }
+        if place == .library {
+            let next = page.rawValue + (dx < 0 ? 1 : -1)
+            if let p = LibraryPage(rawValue: next) { turn(to: p) }
+        } else if place != .write, dx > 0, path.isEmpty {
+            forward = false
+            withAnimation(reduceMotion ? nil : .smooth(duration: 0.38)) {
+                place = .library
+                page = .home
             }
-            .onEnded { v in
-                if swiping {
-                    Task {
-                        try? await Task.sleep(for: .milliseconds(350))
-                        swiping = false
-                    }
-                }
-                guard place == .library else { return }
-                let dx = v.translation.width, dy = v.translation.height
-                guard abs(dx) > 70, abs(dx) > abs(dy) * 2 else { return }
-                let next = page.rawValue + (dx < 0 ? 1 : -1)
-                if let p = LibraryPage(rawValue: next) { turn(to: p) }
-            }
+        }
     }
 
     private func turn(to p: LibraryPage) {
@@ -340,10 +349,11 @@ struct MainView: View {
         GlassEffectContainer(spacing: 6) {
             VStack(spacing: 2) {
                 navButton(.library)
-                HStack(spacing: 4) {
-                    navButton(.write)
-                    navButton(.mine)
-                    if let third { navButton(third) }
+                // Equal columns, so My work sits right under Library and everything stays centered.
+                HStack(spacing: 0) {
+                    navButton(.write).frame(maxWidth: .infinity)
+                    navButton(.mine).frame(maxWidth: .infinity)
+                    if let third { navButton(third).frame(maxWidth: .infinity) }
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -373,8 +383,10 @@ struct MainView: View {
             Text(p.title.uppercased())
                 .font(LokiFont.uiBold(selected ? 15 : 14, relativeTo: .subheadline))
                 .tracking(1.6)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .foregroundStyle(selected ? Color.lokiAccent : Color.lokiMuted)
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .background {
                     if selected {
