@@ -143,6 +143,7 @@ final class AppModel {
         try? await supabase.auth.signOut()
         Vault.wipe()
         AppLock.shared.signedOut()
+        Saved.shared.clear()
         clear()
     }
 

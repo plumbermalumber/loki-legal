@@ -38,6 +38,7 @@ struct MainView: View {
     @State private var pendingDraft: Idea?
     @State private var pendingChallenge: PostDraft?
     @State private var community = Community()
+    @State private var page: LibraryPage = .home
     @Namespace private var pill
 
     var body: some View {
@@ -46,10 +47,18 @@ struct MainView: View {
             ScrollView {
                 VStack(spacing: 22) {
                     header.id("top")
+                    // Which Library page you're on. Space is kept on other tabs so nothing jumps.
+                    PageDots(page: $page, onChange: turn)
+                        .opacity(place == .library ? 1 : 0)
+                        .allowsHitTesting(place == .library)
+                        .accessibilityHidden(place != .library)
+                        .sensoryFeedback(.selection, trigger: page)
+                        .padding(.vertical, -12)
                     nav
                     content
-                        .id("\(place.rawValue)-\(writeGeneration)")
+                        .id("\(place.rawValue)-\(page.rawValue)-\(writeGeneration)")
                         .transition(reduceMotion ? .opacity : .push(from: forward ? .trailing : .leading))
+                        .simultaneousGesture(swipe)
                     footer
                 }
                 .padding(.horizontal, 20)
@@ -195,7 +204,26 @@ struct MainView: View {
     private func goHome() {
         path.removeAll()
         show(.library)
+        turn(to: .home)
         homeTaps += 1
+    }
+
+    /// Library pages: swipe right for For you, left for Saved.
+    private var swipe: some Gesture {
+        DragGesture(minimumDistance: 30)
+            .onEnded { v in
+                guard place == .library else { return }
+                let dx = v.translation.width, dy = v.translation.height
+                guard abs(dx) > 70, abs(dx) > abs(dy) * 2 else { return }
+                let next = page.rawValue + (dx < 0 ? 1 : -1)
+                if let p = LibraryPage(rawValue: next) { turn(to: p) }
+            }
+    }
+
+    private func turn(to p: LibraryPage) {
+        guard p != page else { return }
+        forward = p.rawValue > page.rawValue
+        withAnimation(reduceMotion ? nil : .smooth(duration: 0.38)) { page = p }
     }
 
     private func show(_ p: Place) {
@@ -313,9 +341,14 @@ struct MainView: View {
     private var content: some View {
         switch place {
         case .library:
-            LibraryView(resetToken: homeTaps,
-                        onOpen: { id in path.append(id) },
-                        onChallengeMe: { sheet = .challenge })
+            switch page {
+            case .forYou: ForYouView()
+            case .saved: SavedView()
+            case .home:
+                LibraryView(resetToken: homeTaps,
+                            onOpen: { id in path.append(id) },
+                            onChallengeMe: { sheet = .challenge })
+            }
         case .write:
             WriteView { id in
                 show(.library)

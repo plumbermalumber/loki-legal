@@ -236,7 +236,7 @@ struct ChallengeSheet: View {
 struct ChallengeLinks: View {
     let post: Post
     @Environment(Library.self) private var library
-    @Environment(\.startChallenge) private var startChallenge
+    @State private var practicing = false
 
     var body: some View {
         let answers = library.challenges(of: post.id)
@@ -273,16 +273,17 @@ struct ChallengeLinks: View {
                 }
             }
             if !post.isMine && !post.hidden && !post.unpublished {
-                Button { startChallenge(post) } label: {
+                Button { practicing = true } label: {
                     Label("Argue against it", systemImage: "arrow.left.arrow.right")
                         .font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 34)
                 }
                 .buttonStyle(.glass)
-                Text("Disagree with the whole thing? Write your own post for the other side. It's public and gets voted on. To help the author fix this one instead, mark it up.")
+                Text("Private practice: only you see it. To help the author fix this one, mark it up instead.")
                     .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .sheet(isPresented: $practicing) { ArguePracticeSheet(post: post) }
     }
 }
 

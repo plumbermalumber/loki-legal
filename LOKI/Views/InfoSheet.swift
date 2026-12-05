@@ -251,6 +251,7 @@ struct InfoSheet: View {
                 i("Your sign-in", "is kept in the iPhone's Keychain."),
                 i("Hidden in the app switcher.", "LOKI covers the screen when you leave it, so drafts aren't visible when you swipe between apps."),
                 i("Downloaded models", "are checked against fingerprints built into the app before they're ever used."),
+                i("Your Saved list", "stays on this iPhone, encrypted, and is erased when you sign out. What you write in Argue against it is never saved or posted."),
                 i("Copied connector links", "stay on this iPhone (not shared to your other devices) and clear from the clipboard after 2 minutes.")
             ]),
             Part(heading: "Who helps run LOKI", intro: "We share only what each needs to do its job, and none of them may use it for advertising.", items: [
@@ -354,7 +355,7 @@ struct InfoSheet: View {
                 p("So in LOKI, AI is always labeled, optional and reversible: Theodore suggests, Zelda checks public records, and people make every decision.")
             ]),
             Part(heading: "Made together", intro: "In the spirit of being open about AI, here's who did what.", items: [
-                i("The founder", "had the idea and the name, sets the direction and makes every final decision. Ideas from the founder include Theodore and Zelda, private markups instead of public fights, Challenge me, Surprise me, the most contested post, votes only, open change history, and keeping LOKI simple."),
+                i("The founder", "had the idea and the name, sets the direction and makes every final decision. Ideas from the founder include Theodore and Zelda, the green and gold colors, swipe pages, private markups instead of public fights, Challenge me, Surprise me, the most contested post, votes only, open change history, and keeping LOKI simple."),
                 i("Claude, an AI by Anthropic,", "wrote every line of code and the database, suggested how to build each idea, raised risks, costs and privacy concerns, and ran the security checks."),
                 i("Together.", "Most features went back and forth between us, and many changed because one of us pushed back. LOKI keeps evolving that way.")
             ]),
@@ -374,7 +375,7 @@ struct InfoSheet: View {
             Part(heading: "What the labels mean", items: Badge.tips.keys.sorted().map { i($0 + ".", Badge.tips[$0] ?? "") }),
             Part(heading: "This build", items: [
                 i("Alpha 1.", "For testing only. Posts from accounts marked (Test account) are sample content to try the review system on."),
-                i("Ready now:", "writing with Theodore (on Apple's on-device model, Apple's Private Cloud Compute, or a downloaded Qwen or Gemma model), private markups, ratings with verification tiers, Zelda's citation checks, Used in court, Argument of the day, Ask Theodore on Apple Watch and Siri, notifications in LOKI and on the lock screen, bill export with numbered lines, Surprise me, Challenge me (argue against a member's post, or practice on one Theodore writes), the most contested post of the week, community polls and messages from LOKI in Notifications, \"Votes only\" posts, \"Shaped by the community\" change history, Face ID lock, an Argument of the day widget, Liquid Glass appearance, connectors for Claude, ChatGPT and Gemini, and accessibility settings."),
+                i("Ready now:", "writing with Theodore (on Apple's on-device model, Apple's Private Cloud Compute, or a downloaded Qwen or Gemma model), private markups, ratings with verification tiers, Zelda's citation checks, Used in court, Argument of the day, Ask Theodore on Apple Watch and Siri, notifications in LOKI and on the lock screen, bill export with numbered lines, Surprise me, Challenge me (argue against a member's post, or practice on one Theodore writes), private "Argue against it" practice, For you and Saved pages (swipe from Home), the most contested post of the week, community polls and messages from LOKI in Notifications, \"Votes only\" posts, \"Shaped by the community\" change history, Face ID lock, an Argument of the day widget, Liquid Glass appearance, connectors for Claude, ChatGPT and Gemini, and accessibility settings."),
                 i("Coming next:", "A shareable web page for each argument, and the App Store launch.")
             ]),
             Part(heading: "Not legal advice", style: .paragraphs, items: [

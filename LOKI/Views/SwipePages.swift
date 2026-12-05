@@ -1,0 +1,271 @@
+import SwiftUI
+
+/// The Library's three pages. Swipe right for For you, left for Saved. Home sits in the middle.
+enum LibraryPage: Int, CaseIterable, Identifiable {
+    case forYou, home, saved
+    var id: Int { rawValue }
+    var title: String {
+        switch self {
+        case .forYou: "For you"
+        case .home: "Home"
+        case .saved: "Saved"
+        }
+    }
+}
+
+/// Three small dots under LOKI that show which page you're on. Each one can be tapped.
+struct PageDots: View {
+    @Binding var page: LibraryPage
+    var onChange: (LibraryPage) -> Void
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(LibraryPage.allCases) { p in
+                Button { onChange(p) } label: {
+                    Circle()
+                        .fill(p == page ? Color.lokiInk : Color.lokiMuted.opacity(0.4))
+                        .frame(width: 7, height: 7)
+                        .frame(width: 24, height: 24)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(p.title)
+                .accessibilityAddTraits(p == page ? .isSelected : [])
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Pages")
+    }
+}
+
+/// Posts you starred. Kept only on this iPhone, encrypted, and erased when you sign out.
+@MainActor
+@Observable
+final class Saved {
+    static let shared = Saved()
+    private static let key = "loki.saved"
+    private(set) var ids: [UUID]
+
+    private init() { ids = Vault.load([UUID].self, Self.key) ?? [] }
+
+    func contains(_ id: UUID) -> Bool { ids.contains(id) }
+
+    func toggle(_ id: UUID) {
+        if let i = ids.firstIndex(of: id) { ids.remove(at: i) } else { ids.insert(id, at: 0) }
+        Vault.save(ids, Self.key)
+    }
+
+    func clear() { ids = [] }
+}
+
+/// The star on a post.
+struct SaveButton: View {
+    let id: UUID
+    private var saved: Saved { Saved.shared }
+
+    var body: some View {
+        let on = saved.contains(id)
+        Button { saved.toggle(id) } label: {
+            Image(systemName: on ? "star.fill" : "star")
+                .foregroundStyle(on ? Color.lokiBrass : Color.lokiInk)
+        }
+        .sensoryFeedback(.selection, trigger: on)
+        .accessibilityLabel(on ? "Saved. Tap to remove." : "Save")
+    }
+}
+
+/// Left page: a few picks from your interests. New ones each day, or shuffle anytime.
+struct ForYouView: View {
+    @Environment(Library.self) private var library
+    @Environment(AppModel.self) private var model
+    @State private var shuffles = 0
+
+    private static let count = 6
+
+    private var interests: Set<String> {
+        Set((model.profile?.interests ?? []).filter { name in Legal.groups.contains { $0.name == name } })
+    }
+
+    private var picks: [Post] {
+        let pool = library.posts
+            .filter { !$0.isMine && !$0.hidden && !$0.unpublished && (interests.isEmpty || interests.contains($0.group)) }
+            .sorted { $0.id.uuidString < $1.id.uuidString }
+        let day = Int(Date().timeIntervalSince1970 / 86_400)
+        var rng = SeededRandom(seed: UInt64(day) &* 1_000_003 &+ UInt64(shuffles))
+        return Array(pool.shuffled(using: &rng).prefix(Self.count))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("For you").font(LokiFont.serifBold(24)).foregroundStyle(Color.lokiInk)
+                Spacer()
+                Button { shuffles += 1 } label: {
+                    Label("Shuffle", systemImage: "shuffle").font(LokiFont.uiBold(14))
+                }
+                .buttonStyle(.glass)
+            }
+            Text(interests.isEmpty
+                 ? "Picked at random. Add interests in Settings, Profile to see more of what you like."
+                 : "Picked from your interests. New picks every day.")
+                .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
+                .fixedSize(horizontal: false, vertical: true)
+            let list = picks
+            if list.isEmpty {
+                Text("Nothing here yet. Check back soon.")
+                    .font(LokiFont.serif(16)).foregroundStyle(Color.lokiMuted)
+                    .padding(.vertical, 30).frame(maxWidth: .infinity)
+            } else {
+                LazyVStack(spacing: 12) {
+                    ForEach(list) { post in
+                        NavigationLink(value: post.id) { PostCard(post: post) }.buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+        .animation(.smooth, value: shuffles)
+    }
+}
+
+/// Right page: posts you starred.
+struct SavedView: View {
+    @Environment(Library.self) private var library
+    private var saved: Saved { Saved.shared }
+
+    var body: some View {
+        let list = saved.ids.compactMap { library.post($0) }
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Saved").font(LokiFont.serifBold(24)).foregroundStyle(Color.lokiInk)
+            if list.isEmpty {
+                VStack(spacing: 8) {
+                    Image(systemName: "star").font(.system(size: 28)).foregroundStyle(Color.lokiBrass)
+                    Text("Tap the star on any post to keep it here.")
+                        .font(LokiFont.serif(16)).foregroundStyle(Color.lokiMuted)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(.vertical, 30).frame(maxWidth: .infinity)
+            } else {
+                Text("Only on this iPhone. Nobody else sees your list.")
+                    .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
+                LazyVStack(spacing: 12) {
+                    ForEach(list) { post in
+                        NavigationLink(value: post.id) { PostCard(post: post) }.buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// A repeatable shuffle, so the day's picks stay the same until you tap Shuffle.
+struct SeededRandom: RandomNumberGenerator {
+    private var state: UInt64
+    init(seed: UInt64) { state = seed &+ 0x9E37_79B9_7F4A_7C15 }
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
+}
+
+/// Argue against it: private practice. Write your case the other way and, if you like,
+/// ask Theodore how you did. Nothing is posted or saved.
+struct ArguePracticeSheet: View {
+    let post: Post
+    @Environment(\.dismiss) private var dismiss
+    @State private var answer = ""
+    @State private var feedback: String?
+    @State private var working = false
+    @State private var error: String?
+    @State private var confirmClose = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Label("Private practice", systemImage: "lock")
+                        .font(LokiFont.uiBold(14)).foregroundStyle(Color.lokiAccent)
+                    Text("Make the best case against this. Only you see it. Nothing is posted or saved.")
+                        .font(LokiFont.ui(14)).foregroundStyle(Color.lokiMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(post.title).font(LokiFont.serifBold(18)).foregroundStyle(Color.lokiInk)
+                        if !post.thesis.isEmpty {
+                            Text(post.thesis).font(LokiFont.serif(15)).foregroundStyle(Color.lokiInk.opacity(0.85))
+                        }
+                    }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .lokiSurface()
+
+                    LokiField(label: "Your case against it", text: $answer,
+                              prompt: "Make the strongest argument the other way", axis: .vertical, lines: 6...18)
+
+                    if Theodore.isReady {
+                        Button { judge() } label: {
+                            Label("How did I do?", systemImage: "sparkles")
+                                .font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 34)
+                        }
+                        .buttonStyle(.glassProminent)
+                        .tint(Color.lokiAccent)
+                        .disabled(answer.trimmingCharacters(in: .whitespacesAndNewlines).count < 20 || working)
+                        Text("Optional. Theodore reads it on this iPhone.")
+                            .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
+                    }
+                    if working {
+                        HStack(spacing: 8) {
+                            ProgressView().tint(Color.lokiBrass)
+                            Text("Theodore is reading your answer…").font(LokiFont.ui(13)).foregroundStyle(Color.lokiMuted)
+                        }
+                    }
+                    ErrorLine(text: error)
+                    if let feedback {
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack {
+                                Label("Theodore's take", systemImage: "sparkles").font(LokiFont.uiBold(14)).foregroundStyle(Color.lokiBrass)
+                                Spacer()
+                                Badge(label: "AI-written", symbol: "✦", tint: .lokiBrass)
+                            }
+                            Text(feedback).font(LokiFont.serif(16)).foregroundStyle(Color.lokiInk)
+                                .fixedSize(horizontal: false, vertical: true)
+                            Text("May be wrong. You decide.").font(LokiFont.ui(11, relativeTo: .caption2)).foregroundStyle(Color.lokiMuted)
+                        }
+                        .padding(14)
+                        .lokiSurface()
+                    }
+                }
+                .padding(20)
+            }
+            .lokiBackdrop()
+            .scrollDismissesKeyboard(.interactively)
+            .keyboardDoneButton()
+            .navigationTitle("Argue against it")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { answer.isEmpty ? dismiss() : (confirmClose = true) }
+                }
+            }
+            .confirmationDialog("Close? Your answer isn't saved.", isPresented: $confirmClose, titleVisibility: .visible) {
+                Button("Close", role: .destructive) { dismiss() }
+                Button("Keep writing", role: .cancel) {}
+            }
+        }
+        .interactiveDismissDisabled(!answer.isEmpty)
+    }
+
+    private func judge() {
+        working = true
+        error = nil
+        Task {
+            do {
+                feedback = try await Theodore.judgeRebuttal(title: post.title, text: post.body, rebuttal: answer)
+            } catch {
+                self.error = Theodore.friendly(error)
+            }
+            working = false
+        }
+    }
+}

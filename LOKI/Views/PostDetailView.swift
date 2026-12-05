@@ -114,6 +114,9 @@ struct PostDetailView: View {
                     }
                     if !post.unpublished && !post.hidden {
                         ToolbarItem(placement: .topBarTrailing) {
+                            SaveButton(id: post.id)
+                        }
+                        ToolbarItem(placement: .topBarTrailing) {
                             ShareLink(item: Self.shareText(post), subject: Text(post.title)) {
                                 Image(systemName: "square.and.arrow.up")
                             }
