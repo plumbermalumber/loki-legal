@@ -37,7 +37,7 @@ struct WritingReport: Equatable, Sendable {
     ]
 
     /// Case reporters (585 U.S. 296, 99 F.4th 12, 120 S. Ct. 1) and federal code (18 U.S.C. § 2703).
-    private static let citationPatterns: [NSRegularExpression] = [
+    static let citationPatterns: [NSRegularExpression] = [
         #"\b\d{1,4}\s+(?:U\.\s?S\.|S\.\s?Ct\.|L\.\s?Ed\.(?:\s?2d)?|F\.\s?Supp\.(?:\s?[234]d)?|F\.\s?App'x|F\.(?:\s?(?:2d|3d|4th))?|[A-Z][a-z]{0,6}\.(?:\s?[A-Z][a-z]{0,6}\.){0,2}(?:\s?(?:2d|3d|4th|5th))?)\s+\d{1,5}(?:\s*\([^)]{0,30}\d{4}\))?"#,
         #"\b\d{1,3}\s+(?:U\.S\.C\.|C\.F\.R\.)\s*§{1,2}\s*[\d.]+[a-z0-9()-]*"#
     ].compactMap { try? NSRegularExpression(pattern: $0) }

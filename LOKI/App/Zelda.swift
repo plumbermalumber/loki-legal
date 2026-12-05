@@ -68,4 +68,37 @@ enum Zelda {
             throw ZeldaError(message: "Zelda's server needs the latest update before she can open cases.")
         }
     }
+
+    // MARK: Cite check
+
+    /// One citation checked against several independent public sources.
+    struct Verification: Decodable, Sendable {
+        struct Source: Decodable, Sendable, Identifiable, Hashable {
+            let source: String
+            let status: String   // found, not_found, not_covered, unavailable
+            let name: String
+            let year: String
+            let url: String
+            var id: String { source + url }
+        }
+        let kind: String         // case, statute, regulation, unknown
+        let citation: String
+        let sources: [Source]
+
+        var confirmed: Int { sources.filter { $0.status == "found" }.count }
+        var denied: Int { sources.filter { $0.status == "not_found" }.count }
+    }
+
+    private struct VerifyRequest: Encodable, Sendable { let verify: String }
+
+    static func verify(_ citation: String) async throws -> Verification {
+        do {
+            return try await supabase.functions.invoke("zelda", options: FunctionInvokeOptions(body: VerifyRequest(verify: citation)))
+        } catch FunctionsError.httpError(_, let data) {
+            let message = (try? JSONDecoder().decode(OpinionError.self, from: data))?.error
+            throw ZeldaError(message: message ?? "Zelda couldn't check that right now. Try again later.")
+        } catch is DecodingError {
+            throw ZeldaError(message: "Zelda's server needs the latest update before Cite check works.")
+        }
+    }
 }

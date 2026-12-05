@@ -406,7 +406,7 @@ struct ArgumentOfTheDayCard: View {
                         .foregroundStyle(Color.lokiMuted)
                 }
                 Text(post.title)
-                    .font(LokiFont.serif(20, relativeTo: .title3))
+                    .font(LokiFont.serif(18, relativeTo: .title3))
                     .foregroundStyle(Color.lokiInk)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)

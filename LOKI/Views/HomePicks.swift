@@ -23,7 +23,7 @@ struct SoundWeekCard: View {
                     .foregroundStyle(Color.lokiAccent)
                 }
                 Text(post.title)
-                    .font(LokiFont.serif(20, relativeTo: .title3)).foregroundStyle(Color.lokiInk)
+                    .font(LokiFont.serif(18, relativeTo: .title3)).foregroundStyle(Color.lokiInk)
                     .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 Text("\(post.byline) · \(votes) found it sound this week · \(post.category)")
                     .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
@@ -160,27 +160,37 @@ struct SoundWeekView: View {
 struct PageHeading<Trailing: View>: View {
     let title: String
     let note: String
+    var symbol: String = ""
     @ViewBuilder var trailing: Trailing
 
+    // Same shape, height and spot as the Library's search bar, so swiping between pages feels steady.
     var body: some View {
-        VStack(spacing: 6) {
-            Text(title)
-                .font(LokiFont.serif(24, relativeTo: .title2))
-                .foregroundStyle(Color.lokiInk)
-                .accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                if !symbol.isEmpty {
+                    Image(systemName: symbol).foregroundStyle(Color.lokiMuted).accessibilityHidden(true)
+                }
+                Text(title)
+                    .font(LokiFont.serif(17))
+                    .foregroundStyle(Color.lokiInk)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 8)
+                trailing
+            }
+            .padding(.leading, 14).padding(.trailing, 4)
+            .frame(minHeight: 44)
+            .lokiGlass(Capsule())
             Text(note)
                 .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
-                .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            trailing
+                .padding(.horizontal, 14)
         }
-        .frame(maxWidth: .infinity)
-        .padding(.bottom, 4)
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
 extension PageHeading where Trailing == EmptyView {
-    init(title: String, note: String) {
-        self.init(title: title, note: note) { EmptyView() }
+    init(title: String, note: String, symbol: String = "") {
+        self.init(title: title, note: note, symbol: symbol) { EmptyView() }
     }
 }

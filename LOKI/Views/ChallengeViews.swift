@@ -124,7 +124,12 @@ struct ChallengeSheet: View {
         .padding(.horizontal, 20)
         .padding(.top, 10)
         .padding(.bottom, 6)
-        .background(.bar)
+        // Fades into the page behind it instead of a white band.
+        .background {
+            LinearGradient(colors: [Color.lokiBackground.opacity(0), Color.lokiBackground.opacity(0.9)],
+                           startPoint: .top, endPoint: .center)
+                .ignoresSafeArea()
+        }
     }
 
     // MARK: One Theodore writes

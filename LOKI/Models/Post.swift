@@ -1,7 +1,7 @@
 import Foundation
 
 /// An argument or bill as readers see it (from the database's "library" view).
-struct Post: Identifiable, Hashable, Sendable, Decodable {
+struct Post: Identifiable, Hashable, Sendable, Codable {
     enum Kind: String, Codable, Sendable, CaseIterable {
         case argument, bill
         var label: String { self == .bill ? "Bill" : "Argument" }

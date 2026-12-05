@@ -62,28 +62,6 @@ struct Trends: Decodable, Sendable {
             .sorted { ($0.posts, $0.name) > ($1.posts, $1.name) }
     }
 
-    /// A spreadsheet-friendly copy of everything on the page.
-    func csv(read: TrendsRead?) -> String {
-        func q(_ s: String) -> String { "\"" + s.replacingOccurrences(of: "\"", with: "\"\"") + "\"" }
-        var rows = ["LOKI Trends,\(q(generatedAt))",
-                    "Totals from public posts and counted votes. No individual votes. Counted by LOKI's server, not AI.",
-                    "",
-                    "Posts,Bills,Votes,Lokis taking part (posted or voted),New posts this week",
-                    "\(posts),\(bills),\(votes),\(people.map(String.init) ?? ""),\(newThisWeek)",
-                    "",
-                    "Topic,Area,Posts,New this week,Sound votes,Not sound votes"]
-        rows += topics.map { "\(q($0.category)),\(q(Legal.group(of: $0.category))),\($0.posts),\($0.newThisWeek),\($0.sound),\($0.unsound)" }
-        rows += ["", "Common ground (80%+ sound, 5+ votes)", "Title,Topic,Sound,Not sound"]
-        rows += commonGround.map { "\(q($0.title)),\(q($0.category)),\($0.sound),\($0.unsound)" }
-        rows += ["", "Most divided (5+ votes)", "Title,Topic,Sound,Not sound"]
-        rows += divided.map { "\(q($0.title)),\(q($0.category)),\($0.sound),\($0.unsound)" }
-        if let read {
-            rows += ["", "Theodore's read (AI-written; may be wrong)", "Looked at: \(q(read.focus))"]
-            if !read.question.isEmpty { rows.append("Question: \(q(read.question))") }
-            rows.append(q(read.text))
-        }
-        return rows.joined(separator: "\n")
-    }
 }
 
 /// The last Trends loaded, so the tab opens instantly. Fetched in the background when LOKI opens.
@@ -133,7 +111,7 @@ struct TrendsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            PageHeading(title: "Trends",
+            PageHeading(title: "Trends", symbol: "chart.bar",
                         note: "What LOKI members write about, where they agree, and where they split. Counted from public posts and votes. No one's individual vote is ever shown.")
             ErrorLine(text: error)
             if let t = trends {
@@ -142,13 +120,7 @@ struct TrendsView: View {
                 list("Common ground", "80% or more found these sound, with at least 5 votes.", t.commonGround, tint: .lokiOK)
                 list("Most divided", "The closest splits, with at least 5 votes.", t.divided, tint: .lokiBrass)
                 topics(t)
-                ShareLink(item: CSVFile(text: t.csv(read: nil)),
-                          preview: SharePreview("LOKI Trends.csv")) {
-                    Label("Export the data (CSV)", systemImage: "square.and.arrow.up")
-                        .font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 34)
-                }
-                .buttonStyle(.glass)
-                Text("The numbers are counted by LOKI's server, not AI. Anything Theodore writes is labeled. Opens in Numbers, Excel or Google Sheets. You can turn this tab off in Settings, Display.")
+                Text("The numbers are counted by LOKI's server, not AI. Anything Theodore writes is labeled. Share a chart of Common ground or Most divided with the button by each one. You can turn this tab off in Settings, Display.")
                     .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
                     .fixedSize(horizontal: false, vertical: true)
             } else if error == nil {
@@ -198,7 +170,21 @@ struct TrendsView: View {
 
     @ViewBuilder private func list(_ title: String, _ note: String, _ items: [Trends.PostStat], tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            SectionLabel(text: title)
+            HStack {
+                SectionLabel(text: title)
+                if !items.isEmpty {
+                    // Only this list, as a chart picture. Never the whole app's data.
+                    let chart = TrendChart(title: title, note: note, items: Array(items.prefix(8)), good: tint == .lokiOK)
+                    ShareLink(item: chart, preview: SharePreview("LOKI · \(title)", image: Image(systemName: "chart.bar"))) {
+                        Image(systemName: "square.and.arrow.up")
+                            .font(.system(size: 14, weight: .medium))
+                            .foregroundStyle(Color.lokiAccent)
+                            .frame(width: 32, height: 32)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Share a chart of \(title)")
+                }
+            }
             Text(note).font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
             if items.isEmpty {
                 Text("Not enough votes yet.").font(LokiFont.serif(15)).foregroundStyle(Color.lokiMuted)
@@ -413,8 +399,8 @@ struct TheodoreTrendsCard: View {
                         .textSelection(.enabled)
                     Text("Looked at: \(read.focus). May be wrong; check the numbers.")
                         .font(LokiFont.ui(11, relativeTo: .caption2)).foregroundStyle(Color.lokiMuted)
-                    ShareLink(item: CSVFile(text: trends.csv(read: read)), preview: SharePreview("LOKI Trends.csv")) {
-                        Label("Export with Theodore's read", systemImage: "square.and.arrow.up").font(LokiFont.ui(13))
+                    ShareLink(item: "Theodore's read of LOKI Trends (AI-written, may be wrong)\nLooked at: \(read.focus)\n\n\(read.text)") {
+                        Label("Share Theodore's read", systemImage: "square.and.arrow.up").font(LokiFont.ui(13))
                     }
                 }
                 .padding(12)
@@ -520,14 +506,69 @@ struct TrendBar: View {
     }
 }
 
-/// The export, as a file other apps can open.
-struct CSVFile: Transferable {
-    let text: String
+
+/// One Trends list as a picture to share: titles, a bar each, and the share that said sound.
+/// Fixed parchment colors, so it reads the same anywhere it's posted.
+struct TrendChart: Transferable {
+    let title: String
+    let note: String
+    let items: [Trends.PostStat]
+    let good: Bool
+
     static var transferRepresentation: some TransferRepresentation {
-        FileRepresentation(exportedContentType: .commaSeparatedText) { file in
-            let url = FileManager.default.temporaryDirectory.appendingPathComponent("LOKI Trends.csv")
-            try Data(file.text.utf8).write(to: url, options: .atomic)
-            return SentTransferredFile(url)
+        DataRepresentation(exportedContentType: .png) { chart in
+            await chart.png()
         }
+        .suggestedFileName("LOKI Trends.png")
+    }
+
+    @MainActor func png() -> Data {
+        let renderer = ImageRenderer(content: TrendChartView(chart: self))
+        renderer.scale = 3
+        return renderer.uiImage?.pngData() ?? Data()
+    }
+}
+
+private struct TrendChartView: View {
+    let chart: TrendChart
+    private let ink = Color(red: 0.16, green: 0.15, blue: 0.12)
+    private let muted = Color(red: 0.42, green: 0.39, blue: 0.33)
+    private let paper = Color(red: 0.96, green: 0.93, blue: 0.87)
+    private var bar: Color { chart.good ? Color(red: 0.24, green: 0.48, blue: 0.37) : Color(red: 0.60, green: 0.45, blue: 0.13) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("LOKI").font(LokiFont.display(26, fresh: false)).tracking(4).foregroundStyle(ink)
+                Spacer()
+                Text(Date().formatted(date: .abbreviated, time: .omitted)).font(.system(size: 12)).foregroundStyle(muted)
+            }
+            Text(chart.title.uppercased()).font(.system(size: 13, weight: .bold)).tracking(1.4).foregroundStyle(muted)
+            Text(chart.note).font(.system(size: 12)).foregroundStyle(muted)
+            ForEach(chart.items) { p in
+                let total = max(p.sound + p.unsound, 1)
+                let pct = Int((Double(p.sound) / Double(total) * 100).rounded())
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(p.title).font(.system(size: 14, weight: .semibold)).foregroundStyle(ink).lineLimit(2)
+                        Spacer(minLength: 8)
+                        Text("\(pct)% sound").font(.system(size: 13, weight: .bold)).foregroundStyle(bar)
+                    }
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(muted.opacity(0.25))
+                            Capsule().fill(bar).frame(width: max(4, geo.size.width * CGFloat(p.sound) / CGFloat(total)))
+                        }
+                    }
+                    .frame(height: 8)
+                    Text("\(p.category) · \(p.sound) sound · \(p.unsound) not sound").font(.system(size: 11)).foregroundStyle(muted)
+                }
+            }
+            Text("Counted from public posts and votes on LOKI. No individual votes. Not AI.")
+                .font(.system(size: 10)).foregroundStyle(muted)
+        }
+        .padding(24)
+        .frame(width: 400)
+        .background(paper)
     }
 }

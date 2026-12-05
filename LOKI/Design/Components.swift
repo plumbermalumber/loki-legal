@@ -33,12 +33,13 @@ struct Masthead: View {
 /// Small capital section label, like the prototype's "THE BEST CASE AGAINST".
 struct SectionLabel: View {
     let text: String
+    var centered = false
     var body: some View {
         Text(text.uppercased())
             .font(LokiFont.uiBold(12, relativeTo: .caption))
             .tracking(1.4)
             .foregroundStyle(Color.lokiMuted)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: centered ? .center : .leading)
             .accessibilityAddTraits(.isHeader)
     }
 }

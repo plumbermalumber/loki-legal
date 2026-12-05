@@ -33,6 +33,21 @@ final class AppModel {
         started = true
         guard Config.isConfigured else { phase = .setupNeeded; return }
 
+        // Open straight away with the saved sign-in and profile, so LOKI works offline.
+        // The live check below takes over once there's a connection.
+        if let saved = supabase.auth.currentSession, let cached = ProfileCache.load(saved.user.id) {
+            userID = saved.user.id
+            email = saved.user.email
+            profile = cached
+            phase = .ready
+        }
+        // Never sit on a spinner: if the saved sign-in can't be checked soon, say why.
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(8))
+            guard let self, self.phase == .loading else { return }
+            self.phase = .failed(Friendly.offline)
+        }
+
         for await change in supabase.auth.authStateChanges {
             switch change.event {
             case .initialSession:
@@ -63,7 +78,8 @@ final class AppModel {
         } catch {
             let message = Friendly.message(error)
             if message == Friendly.offline {
-                phase = .failed(message)   // keep the saved sign-in; "Try again" once back online
+                // Keep the saved sign-in. Already open from the saved profile? Stay open.
+                if phase != .ready { phase = .failed(message) }   // "Try again" once back online
             } else {
                 clear()                    // the sign-in is no longer valid
             }
@@ -88,17 +104,27 @@ final class AppModel {
                 .eq("id", value: user.id)
                 .execute().value
             profile = profiles.first
+            if let p = profile { ProfileCache.save(p) }
             settings = rows.first ?? ProfileSettings()
             await loadNotifyPrefs()
             let moderator: Bool? = try? await supabase.rpc("is_moderator").execute().value
             isModerator = moderator ?? false
             phase = profile == nil ? .needsProfile : .ready
         } catch {
+            // Offline with a saved profile: keep LOKI open; it catches up when back online.
+            if phase == .ready, profile != nil, Friendly.message(error) == Friendly.offline { return }
+            if let cached = ProfileCache.load(user.id), Friendly.message(error) == Friendly.offline {
+                profile = cached
+                phase = .ready
+                return
+            }
             phase = .failed(Friendly.message(error))
         }
     }
 
     private func clear() {
+        ProfileCache.clear()
+        LibraryCache.clear()
         userID = nil
         email = nil
         profile = nil
@@ -164,6 +190,7 @@ final class AppModel {
         p.bioAI = false
         try await supabase.from("profiles").upsert(p).execute()
         profile = p
+        ProfileCache.save(p)
         phase = .ready
     }
 
@@ -349,4 +376,21 @@ enum Friendly {
         }
         return "Something went wrong. Please try again."
     }
+}
+
+/// Your profile, kept on this iPhone so LOKI opens without a connection. Removed when you sign out.
+enum ProfileCache {
+    private static let key = "loki.profileCache"
+
+    static func load(_ user: UUID) -> Profile? {
+        guard let data = UserDefaults.standard.data(forKey: key),
+              let p = try? JSONDecoder().decode(Profile.self, from: data), p.id == user else { return nil }
+        return p
+    }
+
+    static func save(_ p: Profile) {
+        if let data = try? JSONEncoder().encode(p) { UserDefaults.standard.set(data, forKey: key) }
+    }
+
+    static func clear() { UserDefaults.standard.removeObject(forKey: key) }
 }

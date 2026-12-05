@@ -96,16 +96,21 @@ struct ForYouView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 14) {
             PageHeading(title: "For you",
                         note: interests.isEmpty
                             ? "Picked at random. Add interests in Settings, Profile to see more of what you like."
-                            : "Picked from your interests. New picks every day.") {
+                            : "Picked from your interests. New picks every day.",
+                        symbol: "sparkles") {
                 Button { shuffles += 1 } label: {
-                    Label("Shuffle", systemImage: "shuffle").font(LokiFont.uiBold(14))
+                    Image(systemName: "shuffle")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(Color.lokiInk)
+                        .frame(width: 36, height: 36)
+                        .contentShape(Circle())
                 }
-                .buttonStyle(.glass)
-                .padding(.top, 2)
+                .buttonStyle(.plain)
+                .accessibilityLabel("Shuffle")
             }
             let list = picks
             if list.isEmpty {
@@ -131,8 +136,8 @@ struct SavedView: View {
 
     var body: some View {
         let list = saved.ids.compactMap { library.post($0) }
-        VStack(alignment: .leading, spacing: 12) {
-            PageHeading(title: "Saved", note: "Only on this iPhone. Nobody else sees your list.")
+        VStack(alignment: .leading, spacing: 14) {
+            PageHeading(title: "Saved", note: "Only on this iPhone. Nobody else sees your list.", symbol: "star")
             if list.isEmpty {
                 VStack(spacing: 8) {
                     Image(systemName: "star").font(.system(size: 28)).foregroundStyle(Color.lokiBrass)

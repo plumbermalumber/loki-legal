@@ -116,7 +116,7 @@ struct LibraryView: View {
             }
             .accessibilityHint("Pick something to argue against")
         }
-        .font(LokiFont.uiBold(15))
+        .font(LokiFont.ui(15))
         .foregroundStyle(Color.lokiInk)
         .buttonStyle(.plain)
         .disabled(library.posts.isEmpty)
@@ -241,7 +241,7 @@ struct ContestedCard: View {
                     .font(LokiFont.uiBold(12, relativeTo: .caption)).tracking(1.4)
                     .foregroundStyle(Color.lokiBrass)
                 Text(post.title)
-                    .font(LokiFont.serif(20, relativeTo: .title3)).foregroundStyle(Color.lokiInk)
+                    .font(LokiFont.serif(18, relativeTo: .title3)).foregroundStyle(Color.lokiInk)
                     .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 SplitBar(sound: post.soundCount, unsound: post.unsoundCount)
                 Text("Readers are split. Read it and decide.")

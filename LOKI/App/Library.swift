@@ -21,6 +21,8 @@ final class Library {
     var soundWeek: [SoundCount] = []
     /// One of this week's most sound posts for the home screen. A new one each time LOKI opens.
     var soundPick: UUID?
+    /// Set when LOKI comes back to the front: the next refresh swaps in a new pick, without a blank moment.
+    var newSoundPick = false
 
     struct SoundCount: Decodable, Sendable, Identifiable {
         let id: UUID
@@ -31,6 +33,15 @@ final class Library {
     var mine: [Post] { posts.filter(\.isMine) }
 
     func refresh() async {
+        // Offline, or still loading: show what LOKI saw last time, so it never opens blank.
+        if posts.isEmpty, let saved = LibraryCache.load() {
+            posts = saved.posts
+            argumentOfTheDay = saved.argumentOfTheDay
+            contested = saved.contested
+            soundWeek = saved.soundWeek.map { SoundCount(id: $0, sound: 0) }
+            if soundPick == nil { soundPick = saved.soundPick }
+            loaded = true
+        }
         do {
             posts = try await supabase
                 .from("library").select()
@@ -52,9 +63,13 @@ final class Library {
             soundWeek = week ?? []
             let taken = [argumentOfTheDay, contested]
             let top = soundWeek.prefix(10).filter { s in !taken.contains(s.id) && post(s.id) != nil }
-            if soundPick == nil || !top.contains(where: { $0.id == soundPick }) {
-                soundPick = top.randomElement()?.id
+            if newSoundPick || soundPick == nil || !top.contains(where: { $0.id == soundPick }) {
+                let others = top.filter { $0.id != soundPick }
+                soundPick = (others.randomElement() ?? top.randomElement())?.id
+                newSoundPick = false
             }
+            LibraryCache.save(.init(posts: posts, argumentOfTheDay: argumentOfTheDay, contested: contested,
+                                    soundWeek: soundWeek.map(\.id), soundPick: soundPick))
             if mine.isEmpty {
                 pendingEdits = []
             } else {
@@ -370,4 +385,32 @@ final class ReviewQueue {
         _ = try? await supabase.rpc("mark_feedback_handled", params: FeedbackID(p_id: id)).execute()
         feedback.removeAll { $0.id == id }
     }
+}
+
+/// The last Library LOKI loaded, kept on this iPhone so the app opens offline.
+/// Only public posts and today's picks; removed when you sign out.
+enum LibraryCache {
+    struct Saved: Codable {
+        var posts: [Post]
+        var argumentOfTheDay: UUID?
+        var contested: UUID?
+        var soundWeek: [UUID]
+        var soundPick: UUID?
+    }
+
+    private static var url: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("library.json")
+    }
+
+    static func load() -> Saved? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(Saved.self, from: data)
+    }
+
+    static func save(_ saved: Saved) {
+        guard let data = try? JSONEncoder().encode(saved) else { return }
+        try? data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+
+    static func clear() { try? FileManager.default.removeItem(at: url) }
 }

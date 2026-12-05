@@ -22,7 +22,7 @@ struct MainView: View {
     }
 
     enum Sheet: String, Identifiable {
-        case profile, privacy, about, guidelines, inbox, contact, labels, challenge
+        case profile, privacy, about, guidelines, inbox, contact, labels, challenge, citeCheck
         var id: String { rawValue }
     }
 
@@ -156,7 +156,7 @@ struct MainView: View {
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
-            library.soundPick = nil   // a new Most sound this week pick each time you come back
+            library.newSoundPick = true   // a new Most sound this week pick each time you come back, swapped in place
             Task {
                 await library.refresh()
                 await inbox.load()
@@ -176,6 +176,8 @@ struct MainView: View {
             case .guidelines: InfoSheet(page: .guidelines)
             case .contact: ContactView().environment(library)
             case .labels: InfoSheet(page: .labels)
+            case .citeCheck:
+                CiteCheckSheet()
             case .challenge:
                 ChallengeSheet(onOpen: { id in path.removeAll(); path.append(id) },
                                onArgue: startChallenge)
@@ -303,6 +305,18 @@ struct MainView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Home")
+                // Zelda's Cite check: is a citation written right, and is it real?
+                Button { open(.citeCheck) } label: {
+                    Image(systemName: "text.viewfinder")
+                        .font(.system(size: 17, weight: .medium))
+                        .foregroundStyle(Color.lokiInk)
+                        .frame(width: 44, height: 44)
+                        .lokiGlass(Circle(), interactive: true)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Cite check with Zelda")
+                .accessibilityHint("Scan or type a citation to check it's written right and real")
                 Spacer()
                 Button { open(.inbox) } label: {
                     Image(systemName: inbox.badge > 0 ? "bell.badge" : "bell")
@@ -388,10 +402,10 @@ struct MainView: View {
                 .padding(.vertical, 8)
                 .background {
                     if selected {
+                        // Solid LOKI green, the same as the rule under LOKI, with light text.
+                        // (A tinted glass pill washed the word out.)
                         Capsule()
-                            .fill(.clear)
-                            // The same green as the rule under LOKI, at full strength.
-                            .glassEffect(.regular.tint(Color.lokiGreen).interactive(), in: Capsule())
+                            .fill(Color.lokiGreen)
                             .matchedGeometryEffect(id: "pill", in: pill)
                     }
                 }

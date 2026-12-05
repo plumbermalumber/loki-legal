@@ -28,7 +28,7 @@ struct MyWorkView: View {
         VStack(alignment: .leading, spacing: 18) {
             if !draft.isEmpty {
               VStack(alignment: .leading, spacing: 8) {
-                SectionLabel(text: "Drafts")
+                SectionLabel(text: "Drafts", centered: true)
                 Button(action: onKeepWriting) {
                     HStack(spacing: 12) {
                         Image(systemName: "pencil.line").foregroundStyle(Color.lokiMuted).accessibilityHidden(true)
@@ -60,13 +60,15 @@ struct MyWorkView: View {
     // MARK: Your posts: one card, a page at a time
 
     @ViewBuilder private var postsSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            SectionLabel(text: "Your posts")
+        VStack(alignment: .center, spacing: 8) {
+            SectionLabel(text: "Your posts", centered: true)
             if !library.mine.isEmpty {
                 Text("\(library.mine.count) \(library.mine.count == 1 ? "post" : "posts") · \(views) \(views == 1 ? "view" : "views") · \(soundVotes) sound \(soundVotes == 1 ? "vote" : "votes")")
                     .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
+                    .multilineTextAlignment(.center)
             }
         }
+        .frame(maxWidth: .infinity)
         if !library.loaded {
             ProgressView().tint(Color.lokiMuted).frame(maxWidth: .infinity).padding(.vertical, 30)
         } else if library.mine.isEmpty {

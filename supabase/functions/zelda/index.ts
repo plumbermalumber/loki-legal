@@ -1,5 +1,6 @@
 // Zelda: checks citations against CourtListener's public database of court opinions,
-// and fetches an opinion's text when a member asks Theodore to brief it.
+// fetches an opinion's text when a member asks Theodore to brief it, and runs Cite check
+// (one citation against several independent public sources).
 // Runs on Supabase, so the CourtListener key never reaches the app.
 //
 // Setup (Supabase dashboard):
@@ -127,6 +128,137 @@ async function opinion(link: string, token: string): Promise<Response> {
   }
 }
 
+// ---- Cite check: one citation, checked against as many independent public sources as fit it.
+// Cases: CourtListener, Harvard's Caselaw Access Project, and (for U.S. Reports) Justia and Cornell LII.
+// Statutes: GovInfo, the House's U.S. Code site, and Cornell LII. Regulations: eCFR, GovInfo, Cornell LII.
+type Source = { source: string; status: string; name: string; year: string; url: string };
+
+async function page(url: string, missingWords: string[] = []): Promise<{ status: string; html: string }> {
+  try {
+    const r = await fetch(url, { redirect: "follow", headers: { "User-Agent": "LOKI citation check" }, signal: AbortSignal.timeout(9000) });
+    if (r.status === 404 || r.status === 410) return { status: "not_found", html: "" };
+    if (!r.ok) return { status: "unavailable", html: "" };
+    const html = (await r.text()).slice(0, 300000);
+    const low = html.toLowerCase();
+    const missing = ["page not found", "document not found", "no results", "does not exist", ...missingWords].some((w) => low.includes(w));
+    return { status: missing ? "not_found" : "found", html };
+  } catch {
+    return { status: "unavailable", html: "" };
+  }
+}
+
+function titleOf(html: string): string {
+  const t = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "";
+  return stripHTML(t).replace(/\s*[|:–-]\s*(Justia|LII|Legal Information Institute|US Law).*$/i, "").trim().slice(0, 160);
+}
+
+const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+let capReporters: any[] | null = null;
+
+async function capSource(vol: string, reporter: string, pageNo: string): Promise<Source> {
+  const base: Source = { source: "Caselaw Access Project (Harvard)", status: "unavailable", name: "", year: "", url: "https://case.law" };
+  try {
+    if (!capReporters) {
+      const r = await fetch("https://static.case.law/ReportersMetadata.json", { signal: AbortSignal.timeout(9000) });
+      if (!r.ok) return base;
+      capReporters = await r.json();
+    }
+    const want = squash(reporter);
+    const rep = (capReporters ?? []).find((x: any) => squash(String(x?.short_name ?? x?.abbreviation ?? "")) === want);
+    if (!rep?.slug) return { ...base, status: "not_covered" };
+    const r = await fetch(`https://static.case.law/${rep.slug}/${vol}/CasesMetadata.json`, { signal: AbortSignal.timeout(9000) });
+    if (r.status === 404 || r.status === 403) return { ...base, status: "not_covered" };
+    if (!r.ok) return base;
+    const cases: any[] = await r.json();
+    const cite = squash(`${vol} ${reporter} ${pageNo}`);
+    const hit = cases.find((c) => String(c?.first_page) === pageNo ||
+      (Array.isArray(c?.citations) && c.citations.some((x: any) => squash(String(x?.cite ?? "")) === cite)));
+    if (!hit) return { ...base, status: "not_found", url: `https://static.case.law/${rep.slug}/${vol}/` };
+    return {
+      ...base, status: "found",
+      name: String(hit?.name_abbreviation ?? hit?.name ?? ""),
+      year: String(hit?.decision_date ?? "").slice(0, 4),
+      url: hit?.frontend_url ? String(hit.frontend_url) : `https://static.case.law/${rep.slug}/${vol}/`,
+    };
+  } catch {
+    return base;
+  }
+}
+
+async function verify(raw: string, token: string): Promise<Response> {
+  const line = raw.trim().slice(0, 300);
+  const sources: Source[] = [];
+  const u = line.match(USC);
+  const c = u ? null : line.match(CFR);
+  const kase = line.match(/(\d{1,4})\s+([A-Za-z][A-Za-z0-9.'\s]{0,20}?)\s+(\d{1,5})(?![A-Za-z0-9])/);
+
+  if (u) {
+    const [t, sec] = [u[1], u[2]];
+    const g = await page(`https://www.govinfo.gov/link/uscode/${t}/${sec}?link-type=html`);
+    sources.push({ source: "GovInfo (U.S. Government Publishing Office)", status: g.status, name: `${t} U.S.C. § ${sec}`, year: "", url: `https://www.govinfo.gov/link/uscode/${t}/${sec}?link-type=html` });
+    const hUrl = `https://uscode.house.gov/view.xhtml?req=granuleid:USC-prelim-title${t}-section${sec}&num=0&edition=prelim`;
+    const h = await page(hUrl, ["not found", "invalid request"]);
+    sources.push({ source: "U.S. House, Office of the Law Revision Counsel", status: h.status, name: h.status === "found" ? titleOf(h.html) : "", year: "", url: hUrl });
+    const lUrl = `https://www.law.cornell.edu/uscode/text/${t}/${sec}`;
+    const l = await page(lUrl);
+    sources.push({ source: "Cornell Legal Information Institute", status: l.status, name: l.status === "found" ? titleOf(l.html) : "", year: "", url: lUrl });
+    return reply({ kind: "statute", citation: `${t} U.S.C. § ${sec}`, sources });
+  }
+  if (c) {
+    const [t, part, sec] = [c[1], c[2], c[3]];
+    const label = sec ? `${t} C.F.R. § ${part}.${sec}` : `${t} C.F.R. Part ${part}`;
+    const eUrl = sec ? `https://www.ecfr.gov/current/title-${t}/section-${part}.${sec}` : `https://www.ecfr.gov/current/title-${t}/part-${part}`;
+    const e = await page(eUrl);
+    sources.push({ source: "eCFR (Office of the Federal Register)", status: e.status, name: label, year: "", url: eUrl });
+    const gUrl = sec ? `https://www.govinfo.gov/link/cfr/${t}/${part}?sectionnum=${sec}&year=mostrecent&link-type=html`
+                     : `https://www.govinfo.gov/link/cfr/${t}/${part}?year=mostrecent&link-type=html`;
+    const g = await page(gUrl);
+    sources.push({ source: "GovInfo (U.S. Government Publishing Office)", status: g.status, name: label, year: "", url: gUrl });
+    const lUrl = sec ? `https://www.law.cornell.edu/cfr/text/${t}/${part}.${sec}` : `https://www.law.cornell.edu/cfr/text/${t}/part-${part}`;
+    const l = await page(lUrl);
+    sources.push({ source: "Cornell Legal Information Institute", status: l.status, name: l.status === "found" ? titleOf(l.html) : "", year: "", url: lUrl });
+    return reply({ kind: "regulation", citation: label, sources });
+  }
+  if (kase) {
+    const [vol, reporter, pg] = [kase[1], kase[2].trim(), kase[3]];
+    const cite = `${vol} ${reporter} ${pg}`;
+    // 1. CourtListener
+    let cl: Source = { source: "CourtListener (Free Law Project)", status: "unavailable", name: "", year: "", url: "https://www.courtlistener.com" };
+    try {
+      const r = await fetch(LOOKUP, {
+        method: "POST",
+        headers: { Authorization: `Token ${token}`, "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ text: cite }),
+        signal: AbortSignal.timeout(12000),
+      });
+      if (r.ok) {
+        const found: any[] = await r.json();
+        const f = Array.isArray(found) ? found[0] : null;
+        const st = f ? label(Number(f?.status)) : "not_found";
+        const k = Array.isArray(f?.clusters) ? f.clusters[0] : null;
+        cl = { ...cl,
+          status: st === "found" || st === "ambiguous" ? "found" : st === "busy" ? "unavailable" : "not_found",
+          name: String(k?.case_name ?? ""), year: String(k?.date_filed ?? "").slice(0, 4),
+          url: k?.absolute_url ? `https://www.courtlistener.com${k.absolute_url}` : cl.url };
+      }
+    } catch { /* stays unavailable */ }
+    sources.push(cl);
+    // 2. Harvard's Caselaw Access Project (published cases through 2018)
+    sources.push(await capSource(vol, reporter, pg));
+    // 3 and 4. Supreme Court cases in U.S. Reports: Justia and Cornell LII
+    if (squash(reporter) === "us") {
+      const jUrl = `https://supreme.justia.com/cases/federal/us/${vol}/${pg}/`;
+      const j = await page(jUrl);
+      sources.push({ source: "Justia", status: j.status, name: j.status === "found" ? titleOf(j.html) : "", year: "", url: jUrl });
+      const lUrl = `https://www.law.cornell.edu/supremecourt/text/${vol}/${pg}`;
+      const l = await page(lUrl);
+      sources.push({ source: "Cornell Legal Information Institute", status: l.status === "not_found" ? "not_covered" : l.status, name: l.status === "found" ? titleOf(l.html) : "", year: "", url: lUrl });
+    }
+    return reply({ kind: "case", citation: cite, sources });
+  }
+  return reply({ kind: "unknown", citation: line, sources: [] });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers });
   if (req.method !== "POST") return reply({ error: "Use POST." }, 405);
@@ -138,6 +270,7 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json();
     if (typeof body?.opinion === "string") return await opinion(body.opinion, token);
+    if (typeof body?.verify === "string") return await verify(body.verify, token);
     if (Array.isArray(body?.citations)) {
       citations = body.citations.map((c: unknown) => String(c).trim()).filter((c: string) => c.length > 0);
     }
