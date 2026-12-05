@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 import CoreText
 
-/// LOKI's palette: parchment, iron-gall ink, Federal blue and brass. Same tokens as the prototype.
+/// LOKI's palette: parchment, iron-gall ink, Federal blue, brass and a touch of green. Same tokens as the prototype.
 extension Color {
     static let lokiBackground = Color(light: 0xF2EBDC, dark: 0x1B1915)
     static let lokiSurface    = Color(light: 0xFAF6EC, dark: 0x232019)
@@ -14,6 +14,8 @@ extension Color {
     static let lokiBrass      = Color(light: 0x9A7A34, dark: 0xCDAD63)
     static let lokiOK         = Color(light: 0x4B6A3A, dark: 0x9DBD86)
     static let lokiWarn       = Color(light: 0x8F6313, dark: 0xD8AD5B)
+    /// LOKI's green, used sparingly: a faint glow behind the page and the rule under the masthead.
+    static let lokiGreen      = Color(light: 0x3E7A5E, dark: 0x7FB69B)
 
     /// A color with stronger versions for the Higher contrast setting (or iPhone's Increase Contrast).
     init(light: UInt32, dark: UInt32, highLight: UInt32, highDark: UInt32) {

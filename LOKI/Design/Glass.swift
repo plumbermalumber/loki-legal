@@ -79,9 +79,10 @@ struct Backdrop: View {
     }
 }
 
-/// A quiet wash of brass and Federal blue on paper. It never moves, so it costs no battery.
+/// A quiet wash of green, brass and Federal blue on paper. It never moves, so it costs no battery.
 struct Wash: View {
     private static let paper = Color.lokiBackground
+    private static let green = Color.lokiBackground.mix(with: .lokiGreen, by: 0.2)
     private static let brass = Color.lokiBackground.mix(with: .lokiBrass, by: 0.26)
     private static let blue = Color.lokiBackground.mix(with: .lokiAccent, by: 0.2)
     private static let deep = Color.lokiBackground.mix(with: .lokiAccent, by: 0.1)
@@ -95,7 +96,7 @@ struct Wash: View {
                 [0, 1], [0.45, 1], [1, 1],
             ],
             colors: [
-                Self.paper, Self.brass, Self.paper,
+                Self.green, Self.brass, Self.paper,
                 Self.deep, Self.paper, Self.blue,
                 Self.brass, Self.paper, Self.deep,
             ],

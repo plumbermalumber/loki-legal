@@ -11,6 +11,11 @@ struct Masthead: View {
                 .font(LokiFont.display(compact ? 34 : 52))
                 .tracking(compact ? 6 : 10)
                 .foregroundStyle(Color.lokiInk)
+            // A thin green rule: LOKI's second color, kept quiet.
+            Rectangle()
+                .fill(Color.lokiGreen)
+                .frame(width: compact ? 72 : 110, height: 1.5)
+                .accessibilityHidden(true)
             if !compact {
                 Text("Lawyering, Opinions, Knowledge, Insight")
                     .font(LokiFont.serifItalic(15, relativeTo: .subheadline))
