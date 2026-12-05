@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import FoundationModels
 import Supabase
 
 /// Totals from public posts and counted votes. Never anyone's individual votes.
@@ -205,7 +206,7 @@ struct TrendsView: View {
                     VStack(alignment: .leading, spacing: 5) {
                         Text(p.title).font(LokiFont.serifBold(16)).foregroundStyle(Color.lokiInk)
                             .multilineTextAlignment(.leading)
-                        SplitBar(sound: p.sound, unsound: p.unsound, tint: tint)
+                        TrendBar(sound: p.sound, unsound: p.unsound, tint: tint)
                         Text("\(p.category) · \(p.sound) sound · \(p.unsound) not sound")
                             .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
                     }
@@ -253,7 +254,7 @@ struct TrendsView: View {
 }
 
 /// Sound against not sound, as one thin bar.
-struct SplitBar: View {
+struct TrendBar: View {
     let sound: Int
     let unsound: Int
     var tint: Color = .lokiOK
