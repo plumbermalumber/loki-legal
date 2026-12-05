@@ -39,10 +39,15 @@ struct MainView: View {
     @State private var pendingChallenge: PostDraft?
     @State private var community = Community()
     @State private var page: LibraryPage = .home
+    /// True during a sideways swipe, so lifting a finger on a card turns the page instead of opening the card.
+    @State private var swiping = false
     @Namespace private var pill
 
     var body: some View {
-        NavigationStack(path: $path) {
+        NavigationStack(path: Binding(get: { path }, set: { new in
+            if swiping && new.count > path.count { return }
+            path = new
+        })) {
             ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: 22) {
@@ -210,8 +215,19 @@ struct MainView: View {
 
     /// Library pages: swipe right for For you, left for Saved.
     private var swipe: some Gesture {
-        DragGesture(minimumDistance: 30)
+        DragGesture(minimumDistance: 12)
+            .onChanged { v in
+                guard place == .library, !swiping else { return }
+                let dx = abs(v.translation.width), dy = abs(v.translation.height)
+                if dx > 12 && dx > dy { swiping = true }
+            }
             .onEnded { v in
+                if swiping {
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(350))
+                        swiping = false
+                    }
+                }
                 guard place == .library else { return }
                 let dx = v.translation.width, dy = v.translation.height
                 guard abs(dx) > 70, abs(dx) > abs(dy) * 2 else { return }
@@ -346,7 +362,7 @@ struct MainView: View {
             case .saved: SavedView()
             case .home:
                 LibraryView(resetToken: homeTaps,
-                            onOpen: { id in path.append(id) },
+                            onOpen: { id in if !swiping { path.append(id) } },
                             onChallengeMe: { sheet = .challenge })
             }
         case .write:

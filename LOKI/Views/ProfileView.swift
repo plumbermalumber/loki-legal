@@ -96,7 +96,11 @@ struct ProfileView: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)
+                .padding(.bottom, 40)
             }
+            // Sits in the middle of the screen (a little above), not stuck to the top.
+            .defaultScrollAnchor(.center)
+            .scrollBounceBehavior(.basedOnSize)
             .lokiBackdrop()
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
