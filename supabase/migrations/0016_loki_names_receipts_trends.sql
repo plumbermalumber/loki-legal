@@ -62,6 +62,7 @@ create table if not exists private.receipt_key (
 );
 insert into private.receipt_key (key) values (extensions.gen_random_bytes(32)) on conflict (id) do nothing;
 revoke all on private.receipt_key from public, anon, authenticated;
+alter table private.receipt_key enable row level security;
 
 create table if not exists public.post_receipts (
   id         uuid primary key default gen_random_uuid(),
