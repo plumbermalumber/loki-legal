@@ -21,7 +21,7 @@ struct MainView: View {
     }
 
     enum Sheet: String, Identifiable {
-        case profile, privacy, about, guidelines, inbox, contact, labels
+        case profile, privacy, about, guidelines, inbox, contact, labels, challenge
         var id: String { rawValue }
     }
 
@@ -33,7 +33,11 @@ struct MainView: View {
     @State private var inbox = Inbox()
     @State private var router = Router.shared
     @State private var homeTaps = 0
+    /// Bumped when a new draft is started from elsewhere, so Write reloads it.
+    @State private var writeGeneration = 0
     @State private var pendingDraft: Idea?
+    @State private var pendingChallenge: PostDraft?
+    @State private var community = Community()
     @Namespace private var pill
 
     var body: some View {
@@ -44,7 +48,7 @@ struct MainView: View {
                     header.id("top")
                     nav
                     content
-                        .id(place)
+                        .id("\(place.rawValue)-\(writeGeneration)")
                         .transition(reduceMotion ? .opacity : .push(from: forward ? .trailing : .leading))
                     footer
                 }
@@ -68,7 +72,9 @@ struct MainView: View {
         }
         .environment(library)
         .environment(inbox)
+        .environment(community)
         .environment(\.goHome, goHome)
+        .environment(\.startChallenge, startChallenge)
         .task {
             await library.refresh()
             await inbox.load()
@@ -87,6 +93,16 @@ struct MainView: View {
             Button("Keep my draft", role: .cancel) { pendingDraft = nil }
         } message: {
             Text("You're already writing something. Replacing it can't be undone.")
+        }
+        .confirmationDialog("Replace your draft in progress?", isPresented: Binding(
+            get: { pendingChallenge != nil }, set: { if !$0 { pendingChallenge = nil } }), titleVisibility: .visible) {
+            Button("Replace it", role: .destructive) {
+                if let d = pendingChallenge { beginWriting(d) }
+                pendingChallenge = nil
+            }
+            Button("Keep my draft", role: .cancel) { pendingChallenge = nil }
+        } message: {
+            Text("You're already writing something. Starting a challenge replaces it, and that can't be undone.")
         }
         .onChange(of: router.openPost) { handleRouter() }
         .onChange(of: router.openInbox) { handleRouter() }
@@ -113,12 +129,17 @@ struct MainView: View {
             case .guidelines: InfoSheet(page: .guidelines)
             case .contact: ContactView().environment(library)
             case .labels: InfoSheet(page: .labels)
+            case .challenge:
+                ChallengeSheet(onOpen: { id in path.removeAll(); path.append(id) },
+                               onArgue: startChallenge)
+                    .environment(library)
             case .inbox:
                 InboxView { id in
                     path.removeAll()
                     path.append(id)
                 }
                 .environment(inbox)
+                .environment(community)
             }
         }
     }
@@ -153,6 +174,21 @@ struct MainView: View {
             goHome()
             if let id = library.argumentOfTheDay { path.append(id) }
         }
+    }
+
+    /// Write an argument against a post (Challenge me). Asks before replacing a draft.
+    private func startChallenge(_ post: Post) {
+        let d = PostDraft.challenging(post)
+        sheet = nil
+        if DraftStore.load().isEmpty { beginWriting(d) } else { pendingChallenge = d }
+    }
+
+    private func beginWriting(_ d: PostDraft) {
+        DraftStore.save(d)
+        writeGeneration += 1
+        path.removeAll()
+        show(.write)
+        homeTaps += 1
     }
 
     /// Back to the Library, at the top, from anywhere.
@@ -272,7 +308,9 @@ struct MainView: View {
     private var content: some View {
         switch place {
         case .library:
-            LibraryView(resetToken: homeTaps)
+            LibraryView(resetToken: homeTaps,
+                        onOpen: { id in path.append(id) },
+                        onChallengeMe: { sheet = .challenge })
         case .write:
             WriteView { id in
                 show(.library)

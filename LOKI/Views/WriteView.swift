@@ -36,6 +36,7 @@ struct WriteView: View {
                     .foregroundStyle(Color.lokiAccent)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if editing == nil, draft.challenges != nil { challengeBanner }
             if editing == nil { intro }
             aiChoice
             if draft.aiAssisted == true {
@@ -87,6 +88,26 @@ struct WriteView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
+            Toggle(isOn: $draft.votesOnly) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Votes only").font(LokiFont.ui(14)).foregroundStyle(Color.lokiInk)
+                    Text("Readers can vote sound or not sound, but can't mark it up or suggest edits.")
+                        .font(LokiFont.ui(12, relativeTo: .caption))
+                        .foregroundStyle(Color.lokiMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            if !draft.votesOnly {
+                Toggle(isOn: $draft.showChanges) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Show the suggestions I keep").font(LokiFont.ui(14)).foregroundStyle(Color.lokiInk)
+                        Text("On by default, so readers can see how the community shaped your work. Reviewers stay anonymous. We always try to be transparent; you can turn this off.")
+                            .font(LokiFont.ui(12, relativeTo: .caption))
+                            .foregroundStyle(Color.lokiMuted)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
             privilegeNote
             submitArea
         }
@@ -98,6 +119,24 @@ struct WriteView: View {
     }
 
     // MARK: Sections
+
+    private var challengeBanner: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Challenge", systemImage: "arrow.left.arrow.right")
+                .font(LokiFont.uiBold(13, relativeTo: .footnote)).foregroundStyle(Color.lokiAccent)
+            Text("You're arguing against “\(draft.challengesTitle)”. Make the strongest case the other way; it's posted as its own argument, linked to theirs, for readers to vote on.")
+                .font(LokiFont.serif(16)).foregroundStyle(Color.lokiInk)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Write it as a regular post instead") {
+                draft.challenges = nil
+                draft.challengesTitle = ""
+            }
+            .font(LokiFont.ui(13))
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .lokiSurface(rim: .lokiAccent)
+    }
 
     private var intro: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -401,6 +440,10 @@ struct WriteView: View {
     private func submit() {
         if let problem = draft.problem {
             error = problem
+            return
+        }
+        if let original = library.copiedFrom(draft) {
+            error = "This matches “\(original)” almost word for word. Put it in your own words, or vote on and mark up theirs instead."
             return
         }
         busy = true

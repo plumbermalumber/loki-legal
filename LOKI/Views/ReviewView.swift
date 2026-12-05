@@ -13,6 +13,7 @@ struct ReviewView: View {
                 .font(LokiFont.serif(16))
                 .foregroundStyle(Color.lokiInk)
                 .fixedSize(horizontal: false, vertical: true)
+            ModeratorMessages()
             ErrorLine(text: queue.error)
             if !queue.loaded {
                 ProgressView().tint(Color.lokiMuted).frame(maxWidth: .infinity).padding(.vertical, 30)

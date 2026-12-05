@@ -497,3 +497,13 @@ begin
 end $$;
 
 commit;
+
+-- Two evenly split posts, so "Most contested this week" has something to show.
+update public.votes v set sound = (rn % 2 = 0)
+from (select user_id, post_id, row_number() over (partition by post_id order by user_id) as rn
+      from public.votes
+      where post_id in (select id from public.posts
+                        where title in ('Driver''s License Fairness Act',
+                                        'Tax-foreclosure surplus should be refunded automatically'))
+        and user_id in (select id from auth.users where email like '%@test.loki.invalid')) s
+where v.user_id = s.user_id and v.post_id = s.post_id;

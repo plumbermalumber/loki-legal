@@ -9,6 +9,8 @@ struct LibraryView: View {
     @Environment(Library.self) private var library
     /// Changes each time LOKI or Home is tapped.
     var resetToken = 0
+    var onOpen: (UUID) -> Void = { _ in }
+    var onChallengeMe: () -> Void = {}
 
     enum TypeFilter: String, CaseIterable, Identifiable {
         case arguments = "Arguments", bills = "Bills"
@@ -70,6 +72,7 @@ struct LibraryView: View {
                 sortMenu
             }
             .sensoryFeedback(.selection, trigger: type)
+            discoverRow
 
             if let error = library.error {
                 ErrorLine(text: error)
@@ -109,6 +112,9 @@ struct LibraryView: View {
         if let id = library.argumentOfTheDay, let today = library.post(id) {
             ArgumentOfTheDayCard(post: today)
         }
+        if let id = library.contested, id != library.argumentOfTheDay, let split = library.post(id) {
+            ContestedCard(post: split)
+        }
         if !refined.isEmpty {
             RefinedShelf(posts: refined)
         }
@@ -122,6 +128,28 @@ struct LibraryView: View {
                 .frame(maxWidth: .infinity)
                 .padding(.top, 4)
         }
+    }
+
+    /// Surprise me (a random post that fits what's chosen) and Challenge me.
+    private var discoverRow: some View {
+        HStack(spacing: 10) {
+            Button {
+                let pool = filtering ? results : library.posts
+                if let post = library.randomPost(from: pool) ?? pool.randomElement() { onOpen(post.id) }
+            } label: {
+                Label("Surprise me", systemImage: "shuffle")
+                    .font(LokiFont.uiBold(14)).frame(maxWidth: .infinity, minHeight: 34)
+            }
+            .buttonStyle(.glass)
+            .accessibilityHint("Opens a random argument or bill that fits what you've chosen")
+            Button(action: onChallengeMe) {
+                Label("Challenge me", systemImage: "figure.fencing")
+                    .font(LokiFont.uiBold(14)).frame(maxWidth: .infinity, minHeight: 34)
+            }
+            .buttonStyle(.glass)
+            .accessibilityHint("Pick something to argue against")
+        }
+        .disabled(library.posts.isEmpty)
     }
 
     private func clear() {
@@ -213,6 +241,60 @@ struct LibraryView: View {
                     .font(LokiFont.uiBold(15))
             }
         }
+    }
+}
+
+/// This week's most evenly split post: the hardest one to call.
+struct ContestedCard: View {
+    let post: Post
+
+    var body: some View {
+        NavigationLink(value: post.id) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("MOST CONTESTED THIS WEEK")
+                    .font(LokiFont.uiBold(12, relativeTo: .caption)).tracking(1.4)
+                    .foregroundStyle(Color.lokiAccent)
+                Text(post.title)
+                    .font(LokiFont.serifBold(19, relativeTo: .headline)).foregroundStyle(Color.lokiInk)
+                    .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                SplitBar(sound: post.soundCount, unsound: post.unsoundCount)
+                Text("Readers are split. Read it, vote, or argue against it.")
+                    .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
+            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .lokiSurface(interactive: true, rim: .lokiAccent)
+            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Sound against not sound, as one bar.
+struct SplitBar: View {
+    let sound: Int
+    let unsound: Int
+
+    var body: some View {
+        let total = max(sound + unsound, 1)
+        VStack(alignment: .leading, spacing: 4) {
+            GeometryReader { g in
+                HStack(spacing: 2) {
+                    Capsule().fill(Color.lokiOK).frame(width: max(4, g.size.width * CGFloat(sound) / CGFloat(total)))
+                    Capsule().fill(Color.lokiWarn)
+                }
+            }
+            .frame(height: 8)
+            HStack {
+                Text("\(sound) sound").foregroundStyle(Color.lokiOK)
+                Spacer()
+                Text("\(unsound) not sound").foregroundStyle(Color.lokiWarn)
+            }
+            .font(LokiFont.ui(12, relativeTo: .caption))
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(sound) sound, \(unsound) not sound")
     }
 }
 

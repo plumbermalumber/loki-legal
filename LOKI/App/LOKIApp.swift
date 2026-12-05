@@ -29,10 +29,12 @@ struct LOKIApp: App {
                 // The app switcher shows a snapshot of the last screen. Cover it, so drafts and
                 // chats aren't visible over someone's shoulder.
                 .overlay { if scenePhase != .active { PrivacyCover() } }
+                .overlay { if AppLock.shared.isLocked && model.phase == .ready { LockScreen(lock: AppLock.shared) } }
                 .environment(model)
                 .task { await model.start() }
                 .onChange(of: scenePhase) { _, phase in
                     if phase != .active { Vault.flush() }
+                    if phase == .background { AppLock.shared.lockIfEnabled() }
                 }
                 .onOpenURL { url in
                     // Shared post links open the post; anything else is a sign-in link.

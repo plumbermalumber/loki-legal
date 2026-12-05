@@ -295,6 +295,10 @@ struct InfoSheet: View {
                 i("Spam.", "Advertising, self-promotion, or posts that aren't legal arguments."),
                 i("Bad-faith flagging.", "Flagging an argument just because you disagree with it.")
             ]),
+            Part(heading: "Borrowing ideas", style: .paragraphs, items: [
+                p("Ideas here are meant to be shared, challenged and built on. You may borrow an argument and make it your own in your own words. Copying someone's post word for word is blocked."),
+                p("This is a human experiment. We hope people will try and engage with this new frontier honestly and with integrity. We understand people might feel hurt because someone took something of theirs. But we ask our community to appreciate the free exchange of ideas in an attempt to make a better experience for us all.")
+            ]),
             Part(heading: "Markups", items: [
                 i("Private.", "Your notes go only to the author. Nobody else sees them, and you stay anonymous."),
                 i("Say it straight.", "Bluntness and swearing are fine here."),
@@ -345,7 +349,13 @@ struct InfoSheet: View {
                 p("Disagree without dividing. We moderate conduct, never opinions, and every vote is about whether an argument is sound, not whether you like it.")
             ]),
             Part(heading: "Built with AI, decided by people", style: .paragraphs, items: [
-                p("It's reasonable to be wary of AI. So in LOKI it's always labeled, optional and reversible: Theodore suggests, Zelda checks public records, and people make every decision.")
+                p("Every line of this app was written by AI, at the direction of people. We say so because we always try to be transparent."),
+                p("We need to empathize with the fact that some people distrust AI, as we all should to a degree. But we should also engage with this new tool and refine it in a way that helps us do more good than harm."),
+                p("So in LOKI, AI is always labeled, optional and reversible: Theodore suggests, Zelda checks public records, and people make every decision.")
+            ]),
+            Part(heading: "A human experiment", style: .paragraphs, items: [
+                p("This is a human experiment. We hope people will try and engage with this new frontier honestly and with integrity. We understand people might feel hurt because someone took something of theirs. But we ask our community to appreciate the free exchange of ideas in an attempt to make a better experience for us all."),
+                p("You may borrow and reword someone's argument. Copying it word for word is blocked.")
             ]),
             Part(heading: "How feedback works", style: .paragraphs, items: [
                 p("Readers mark up arguments privately, sentence by sentence. Only the author sees markups, and reviewers stay anonymous. Ratings stay public, so the best work rises.")
@@ -359,8 +369,8 @@ struct InfoSheet: View {
             Part(heading: "What the labels mean", items: Badge.tips.keys.sorted().map { i($0 + ".", Badge.tips[$0] ?? "") }),
             Part(heading: "This build", items: [
                 i("Alpha 1.", "For testing only. Posts from accounts marked (Test account) are sample content to try the review system on."),
-                i("Ready now:", "writing with Theodore (on Apple's on-device model, Apple's Private Cloud Compute, or a downloaded Qwen or Gemma model), private markups, ratings with verification tiers, Zelda's citation checks, Used in court, Argument of the day, Ideas from Apple Watch and Siri, notifications in LOKI and on the lock screen, bill export with numbered lines, an Argument of the day widget, Liquid Glass appearance, connectors for Claude, ChatGPT and Gemini, and accessibility settings."),
-                i("Coming next:", "Sign in with Apple, a shareable web page for each argument, and the App Store launch.")
+                i("Ready now:", "writing with Theodore (on Apple's on-device model, Apple's Private Cloud Compute, or a downloaded Qwen or Gemma model), private markups, ratings with verification tiers, Zelda's citation checks, Used in court, Argument of the day, Ideas from Apple Watch and Siri, notifications in LOKI and on the lock screen, bill export with numbered lines, Surprise me, Challenge me (argue against a member's post, or practice on one Theodore writes), the most contested post of the week, community polls and messages from LOKI in Notifications, "Votes only" posts, "Shaped by the community" change history, Face ID lock, an Argument of the day widget, Liquid Glass appearance, connectors for Claude, ChatGPT and Gemini, and accessibility settings."),
+                i("Coming next:", "A shareable web page for each argument, and the App Store launch.")
             ]),
             Part(heading: "Not legal advice", style: .paragraphs, items: [
                 p("Nothing in LOKI is legal advice. A \"sound\" vote means the community found an argument persuasive, not that a court will.")

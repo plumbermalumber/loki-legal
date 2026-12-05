@@ -77,11 +77,12 @@ struct InboxView: View {
     // MARK: Notifications
 
     enum Filter: String, CaseIterable, Identifiable {
-        case all = "All", markups = "Markups", votes = "Thumbs up", milestones = "Milestones", daily = "Argument of the day"
+        case all = "All", community = "From LOKI", markups = "Markups", votes = "Thumbs up", milestones = "Milestones", daily = "Argument of the day"
         var id: String { rawValue }
         var group: String? {
             switch self {
             case .all: nil
+            case .community: "community"
             case .markups: "markups"
             case .votes: "votes"
             case .milestones: "milestones"
@@ -107,6 +108,9 @@ struct InboxView: View {
 
     @ViewBuilder
     private var notifications: some View {
+        if filter == .all || filter == .community {
+            PollsSection()
+        }
         ScrollView(.horizontal, showsIndicators: false) {
             GlassEffectContainer(spacing: 8) {
                 HStack(spacing: 8) {
@@ -153,6 +157,7 @@ struct InboxView: View {
         case .votes: "When readers find your post sound, you'll see a thumbs up here. Voters stay anonymous."
         case .milestones: "Reaching a verified tier, or being used in court, shows here."
         case .daily: "Each morning's Argument of the day shows here, if you've chosen it."
+        case .community: "Announcements from LOKI's moderators, and polls asking the community what to build next, show here."
         }
     }
 

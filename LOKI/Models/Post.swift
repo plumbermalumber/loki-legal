@@ -52,6 +52,15 @@ struct Post: Identifiable, Hashable, Sendable, Decodable {
     var tierPaused: Bool
     /// Only filled in for the author.
     var openMarkupCount: Int?
+    /// When this post argues against another one (Challenge me).
+    var challengesID: UUID?
+    var challengesTitle: String?
+    /// How many posts argue against this one.
+    var challengeCount: Int
+    /// The author asked for votes only: no markups or suggested edits.
+    var votesOnly: Bool
+    /// The author shows the community suggestions they kept (on unless turned off).
+    var showChanges: Bool
 
     enum CodingKeys: String, CodingKey {
         case id, kind, title, category, thesis, body, citations, anonymous, version
@@ -87,6 +96,11 @@ struct Post: Identifiable, Hashable, Sendable, Decodable {
         case waitingVoteCount = "waiting_vote_count"
         case tierPaused = "tier_paused"
         case openMarkupCount = "open_markup_count"
+        case challengesID = "challenges_id"
+        case challengesTitle = "challenges_title"
+        case challengeCount = "challenge_count"
+        case votesOnly = "votes_only"
+        case showChanges = "show_changes"
     }
 
     init(from decoder: Decoder) throws {
@@ -132,6 +146,11 @@ struct Post: Identifiable, Hashable, Sendable, Decodable {
         waitingVoteCount = c.value(.waitingVoteCount, 0)
         tierPaused = c.value(.tierPaused, false)
         openMarkupCount = c.optional(.openMarkupCount)
+        challengesID = c.optional(.challengesID)
+        challengesTitle = c.optional(.challengesTitle)
+        challengeCount = c.value(.challengeCount, 0)
+        votesOnly = c.value(.votesOnly, false)
+        showChanges = c.value(.showChanges, true)
     }
 
     private static func date(_ c: KeyedDecodingContainer<CodingKeys>, _ key: CodingKeys) -> Date {
@@ -208,12 +227,18 @@ struct PostDraft: Codable, Equatable, Sendable {
     var inProgress = false
     /// Theodore helped with this draft, so it must stay AI-assisted.
     var theodoreUsed = false
+    /// The post this one argues against (from Challenge me), set once when posting.
+    var challenges: UUID?
+    var challengesTitle = ""
+    var votesOnly = false
+    var showChanges = true
 
     init() {}
 
     enum CodingKeys: String, CodingKey {
         case kind, aiAssisted, title, category, level, court, state, city, nation, lawType, lawName
         case thesis, body, citationsText, anonymous, attests, singleSubject, inProgress, theodoreUsed
+        case challenges, challengesTitle, votesOnly, showChanges
     }
 
     /// Reads drafts saved by earlier versions of the app, filling in anything new.
@@ -238,6 +263,10 @@ struct PostDraft: Codable, Equatable, Sendable {
         singleSubject = c.value(.singleSubject, false)
         inProgress = c.value(.inProgress, false)
         theodoreUsed = c.value(.theodoreUsed, false)
+        challenges = c.optional(.challenges)
+        challengesTitle = c.value(.challengesTitle, "")
+        votesOnly = c.value(.votesOnly, false)
+        showChanges = c.value(.showChanges, true)
     }
 
     /// Start from a published post, for revising it.
@@ -269,6 +298,29 @@ struct PostDraft: Codable, Equatable, Sendable {
         attests = post.authorAttests
         singleSubject = post.singleSubject
         inProgress = post.inProgress
+        votesOnly = post.votesOnly
+        showChanges = post.showChanges
+    }
+
+    /// A new argument against a post, ready to write (Challenge me).
+    static func challenging(_ post: Post) -> PostDraft {
+        var d = PostDraft()
+        d.kind = .argument
+        d.challenges = post.id
+        d.challengesTitle = post.title
+        d.title = "Against: " + post.title
+        d.category = post.category
+        d.level = post.jurisdictionLevel
+        switch post.jurisdictionLevel {
+        case "Federal": d.court = post.jurisdictionPlace
+        case "State": d.state = post.jurisdictionPlace
+        case "Tribal": d.nation = post.jurisdictionPlace
+        case "Local": d.city = post.jurisdictionPlace
+        default: break
+        }
+        d.lawType = post.lawType
+        d.lawName = post.lawName
+        return d
     }
 
     var isEmpty: Bool {
@@ -321,6 +373,7 @@ struct PostPayload: Encodable, Sendable {
         case kind, title, category, thesis, body, citations, anonymous
         case jurisdiction_level, jurisdiction_place, law_type, law_name
         case ai_assisted, author_attests, single_subject, in_progress
+        case challenges, votes_only, show_changes
     }
 
     func encode(to encoder: Encoder) throws {
@@ -341,6 +394,9 @@ struct PostPayload: Encodable, Sendable {
         try c.encode(draft.anonymous, forKey: .anonymous)
         try c.encode(draft.kind == .bill, forKey: .single_subject)   // LOKI only takes single-subject bills
         try c.encode(draft.inProgress, forKey: .in_progress)
+        try c.encode(draft.votesOnly, forKey: .votes_only)
+        try c.encode(draft.showChanges, forKey: .show_changes)
+        if includeKind, let challenged = draft.challenges { try c.encode(challenged, forKey: .challenges) }
     }
 }
 

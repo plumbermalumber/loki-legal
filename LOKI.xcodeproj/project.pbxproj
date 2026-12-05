@@ -454,6 +454,7 @@
 				INFOPLIST_FILE = Support/Info.plist;
 				CODE_SIGN_ENTITLEMENTS = Support/LOKI.entitlements;
 				INFOPLIST_KEY_CFBundleDisplayName = LOKI;
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "LOKI uses Face ID only if you turn on the lock, to keep your drafts and ideas private.";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -487,6 +488,7 @@
 				INFOPLIST_FILE = Support/Info.plist;
 				CODE_SIGN_ENTITLEMENTS = Support/LOKI.entitlements;
 				INFOPLIST_KEY_CFBundleDisplayName = LOKI;
+				INFOPLIST_KEY_NSFaceIDUsageDescription = "LOKI uses Face ID only if you turn on the lock, to keep your drafts and ideas private.";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;

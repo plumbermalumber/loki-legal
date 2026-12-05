@@ -15,6 +15,8 @@ final class Library {
     var blocks: [BlockEntry] = []
     /// Today's argument of the day, the same for everyone.
     var argumentOfTheDay: UUID?
+    /// This week's most evenly split post, the same for everyone.
+    var contested: UUID?
 
     func post(_ id: UUID) -> Post? { posts.first { $0.id == id } }
     var mine: [Post] { posts.filter(\.isMine) }
@@ -29,6 +31,8 @@ final class Library {
             error = nil
             let aotd: UUID? = try? await supabase.rpc("argument_of_the_day").execute().value
             argumentOfTheDay = aotd
+            let split: UUID? = try? await supabase.rpc("contested_of_the_week").execute().value
+            contested = split
             if mine.isEmpty {
                 pendingEdits = []
             } else {
@@ -43,6 +47,68 @@ final class Library {
             self.error = Friendly.message(error)
         }
         loaded = true
+    }
+
+    // MARK: Challenge me and Surprise me
+
+    enum Rating: String, CaseIterable, Identifiable {
+        case any = "Any", sound = "Mostly sound", unsound = "Mostly not sound", split = "Split 50/50"
+        var id: String { rawValue }
+        func matches(_ p: Post) -> Bool {
+            let total = p.soundCount + p.unsoundCount
+            switch self {
+            case .any: return true
+            case .sound: return total >= 2 && Double(p.soundCount) / Double(total) >= 0.6
+            case .unsound: return total >= 2 && Double(p.unsoundCount) / Double(total) >= 0.6
+            case .split: return total >= 2 && abs(p.soundCount - p.unsoundCount) * 4 <= total
+            }
+        }
+    }
+
+    /// Someone else's post, picked at random from those that fit.
+    func randomPost(groups: Set<String> = [], kind: Post.Kind? = nil, rating: Rating = .any, from pool: [Post]? = nil) -> Post? {
+        (pool ?? posts).filter { p in
+            !p.isMine && !p.hidden && !p.unpublished &&
+            (groups.isEmpty || groups.contains(p.group)) &&
+            (kind == nil || p.kind == kind) &&
+            rating.matches(p)
+        }.randomElement()
+    }
+
+    /// Posts that argue against this one.
+    func challenges(of id: UUID) -> [Post] {
+        posts.filter { $0.challengesID == id }.sorted { $0.soundCount > $1.soundCount }
+    }
+
+    struct Change: Decodable, Identifiable, Sendable {
+        let original: String?
+        let suggestion: String
+        var id: String { (original ?? "") + suggestion }
+    }
+
+    /// Suggestions the author kept (Shaped by the community).
+    func changes(_ id: UUID) async -> [Change] {
+        (try? await supabase.rpc("post_changes", params: ViewParam(p_post: id)).execute().value) ?? []
+    }
+
+    /// Word-for-word copies of someone else's post are blocked (the server checks too).
+    /// Rewording is always allowed. Returns the title of the post it matches, if any.
+    func copiedFrom(_ draft: PostDraft) -> String? {
+        let mine = Self.shingles(draft.body)
+        guard mine.count >= 40 else { return nil }
+        for p in posts where !p.isMine && p.id != draft.challenges {
+            let theirs = Self.shingles(p.body)
+            guard !theirs.isEmpty else { continue }
+            let shared = mine.intersection(theirs).count
+            if Double(shared) / Double(mine.count) >= 0.8 { return p.title }
+        }
+        return nil
+    }
+
+    private static func shingles(_ text: String) -> Set<String> {
+        let words = text.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init)
+        guard words.count >= 8 else { return [] }
+        return Set((0...(words.count - 8)).map { words[$0..<$0 + 8].joined(separator: " ") })
     }
 
     // MARK: Writing

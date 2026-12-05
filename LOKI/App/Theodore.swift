@@ -124,6 +124,39 @@ enum Theodore {
         return try await offMain { try await session.respond(to: prompt, options: GenerationOptions(temperature: 0.7, maximumResponseTokens: 160)).content }
     }
 
+    // MARK: Challenge me (Theodore writes one, just for fun)
+
+    /// A practice argument or bill for the member to argue against. Never posted.
+    static func practicePiece(category: String, bill: Bool) async throws -> TheodoreDraft {
+        let session = Theodore.session(writingInstructions)
+        let what = bill ? "a single-subject model bill" : "a legal argument"
+        let shape = bill ? "Write the text in sections (SECTION 1. SHORT TITLE., SEC. 2. ...)." : "Thesis first, then reasons, the strongest objection, and an answer to it."
+        let prompt = """
+        Write \(what) about \(category) for a member to practice arguing against. Take a clear, \
+        debatable position that thoughtful people disagree about. \(shape) Use [citation needed] \
+        instead of inventing sources. Keep the text under 350 words.
+        """
+        let options = GenerationOptions(temperature: 0.9, maximumResponseTokens: 900)
+        return try await offMain { try await Theodore.structured(session, prompt, TheodoreDraft.self, options) }
+    }
+
+    /// Friendly feedback on the member's answer to a practice piece.
+    static func judgeRebuttal(title: String, text: String, rebuttal: String) async throws -> String {
+        let session = Theodore.session(writingInstructions)
+        let prompt = """
+        A member is practicing: they argued against the piece below. In under 150 words, say what \
+        their answer does well, the one thing that would make it stronger, and whether it lands. \
+        Be encouraging and honest.
+
+        Piece: \(title)
+        \(String(text.prefix(inputLimit / 2)))
+
+        Their answer:
+        \(String(rebuttal.prefix(inputLimit / 2)))
+        """
+        return try await offMain { try await session.respond(to: prompt, options: GenerationOptions(temperature: 0.6, maximumResponseTokens: 320)).content }
+    }
+
     // MARK: Explain it simply
 
     static func explainSimply(title: String, thesis: String, body: String) async throws -> String {

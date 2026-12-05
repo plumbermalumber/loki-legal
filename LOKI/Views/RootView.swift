@@ -3,6 +3,7 @@ import SwiftUI
 struct RootView: View {
     @Environment(AppModel.self) private var model
     @State private var splash = true
+    @State private var welcome = false
 
     var body: some View {
         ZStack {
@@ -33,6 +34,10 @@ struct RootView: View {
                     }
                 }
             }
+        }
+        .sheet(isPresented: $welcome) { WelcomeSafetySheet() }
+        .onChange(of: model.phase) { _, phase in
+            if phase == .ready, !UserDefaults.standard.bool(forKey: AppLock.offeredKey) { welcome = true }
         }
         .animation(.smooth(duration: 0.35), value: model.phase)
         .tint(Color.lokiAccent)

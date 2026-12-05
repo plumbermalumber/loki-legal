@@ -264,3 +264,17 @@ extension UINavigationController: @retroactive UIGestureRecognizerDelegate {
         viewControllers.count > 1
     }
 }
+
+// MARK: Challenge me
+
+private struct ChallengeKey: EnvironmentKey {
+    static let defaultValue: (Post) -> Void = { _ in }
+}
+
+extension EnvironmentValues {
+    /// Starts writing an argument against a post (Challenge me), from anywhere in the app.
+    var startChallenge: (Post) -> Void {
+        get { self[ChallengeKey.self] }
+        set { self[ChallengeKey.self] = newValue }
+    }
+}

@@ -14,6 +14,10 @@ struct ProfileView: View {
     @State private var confirmSchedule = false
     @State private var leaving = false
     @State private var leaveError: String?
+    @State private var changingEmail = false
+    @State private var newEmail = ""
+    @State private var emailNote: String?
+    @State private var lockOn = AppLock.shared.isEnabled
 
     enum Page: String, Hashable, CaseIterable {
         case edit = "Edit profile"
@@ -223,9 +227,29 @@ struct ProfileView: View {
             } label: {
                 Text("Email").font(LokiFont.uiBold(14)).foregroundStyle(Color.lokiInk)
             }
-            Text("Used only to sign you in. Never shown to anyone, never sold.")
+            Text("Used only to sign you in. Never shown to anyone, never sold. It is the only way into your account, so use one you'll keep.")
                 .font(LokiFont.ui(13, relativeTo: .footnote))
                 .foregroundStyle(Color.lokiMuted)
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Change email") { newEmail = ""; changingEmail = true }
+                .font(LokiFont.uiBold(14))
+            if let emailNote {
+                Text(emailNote)
+                    .font(LokiFont.ui(13, relativeTo: .footnote))
+                    .foregroundStyle(Color.lokiInk)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            if AppLock.shared.isAvailable {
+                Toggle(isOn: Binding(get: { lockOn }, set: { on in
+                    Task { if await AppLock.shared.setEnabled(on) { lockOn = on } }
+                })) {
+                    Text("Lock LOKI with \(AppLock.shared.methodName)")
+                        .font(LokiFont.uiBold(14)).foregroundStyle(Color.lokiInk)
+                }
+                Text("Asks for \(AppLock.shared.methodName) when you open LOKI or come back to it.")
+                    .font(LokiFont.ui(13, relativeTo: .footnote))
+                    .foregroundStyle(Color.lokiMuted)
+            }
             Text("Signing out erases your unpublished draft, revisions and Theodore chats from this iPhone. Your posts and ideas stay in your account.")
                 .font(LokiFont.ui(13, relativeTo: .footnote))
                 .foregroundStyle(Color.lokiMuted)
@@ -236,6 +260,30 @@ struct ProfileView: View {
                 Text("Sign out").font(LokiFont.uiBold(16)).frame(maxWidth: .infinity, minHeight: 34)
             }
             .buttonStyle(.glass)
+        }
+        .alert("Change email", isPresented: $changingEmail) {
+            TextField("New email", text: $newEmail)
+                .textContentType(.emailAddress)
+                .keyboardType(.emailAddress)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Button("Send links") { sendEmailChange() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("We'll email a link to your current address and one to the new address. Open both on this iPhone to finish. Pick an email you'll keep.")
+        }
+    }
+
+    private func sendEmailChange() {
+        let e = newEmail.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard e.contains("@"), e.contains(".") else { emailNote = "That doesn't look like an email address."; return }
+        Task {
+            do {
+                try await model.changeEmail(to: e)
+                emailNote = "Check both inboxes, \(model.email ?? "your current email") and \(e), and open each link on this iPhone. Your email changes once both are opened."
+            } catch {
+                emailNote = Friendly.message(error)
+            }
         }
     }
 

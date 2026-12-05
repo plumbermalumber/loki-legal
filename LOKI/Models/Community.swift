@@ -378,6 +378,7 @@ struct AppNotification: Identifiable, Hashable, Sendable, Decodable {
         case "vote": "votes"
         case "tier", "court": "milestones"
         case "daily": "daily"
+        case "announcement", "mod_message", "poll": "community"
         default: "other"
         }
     }
@@ -395,6 +396,9 @@ struct AppNotification: Identifiable, Hashable, Sendable, Decodable {
         case "court": "building.columns"
         case "chat": "envelope"
         case "moderation": "shield"
+        case "announcement": "megaphone"
+        case "mod_message": "shield.lefthalf.filled"
+        case "poll": "checklist"
         default: "bell"
         }
     }

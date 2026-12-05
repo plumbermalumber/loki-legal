@@ -122,6 +122,12 @@ final class AppModel {
     /// Called when the link in the email opens the app.
     func handleOpenURL(_ url: URL) async {
         guard Config.isConfigured, url.scheme == Self.authCallback.scheme, url.host != "post" else { return }
+        if phase == .ready {
+            // Already signed in: this is an email-change confirmation link.
+            _ = try? await supabase.auth.session(from: url)
+            if let user = try? await supabase.auth.user() { email = user.email }
+            return
+        }
         do {
             _ = try await supabase.auth.session(from: url)
             linkError = nil
@@ -136,7 +142,15 @@ final class AppModel {
         Push.scheduleDaily(false)
         try? await supabase.auth.signOut()
         Vault.wipe()
+        AppLock.shared.signedOut()
         clear()
+    }
+
+    /// Supabase emails a confirmation link to both the old and the new address.
+    /// The change happens once both links are opened.
+    func changeEmail(to newEmail: String) async throws {
+        let e = newEmail.trimmingCharacters(in: .whitespacesAndNewlines)
+        _ = try await supabase.auth.update(user: UserAttributes(email: e), redirectTo: Self.authCallback)
     }
 
     // MARK: Profile

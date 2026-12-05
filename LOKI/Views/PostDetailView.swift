@@ -66,9 +66,16 @@ struct PostDetailView: View {
                             }
                             .buttonStyle(.glass)
                         }
-                        if !post.hidden && (post.isMine || !post.unpublished) {
+                        ChallengeLinks(post: post)
+                        if post.votesOnly && !post.isMine {
+                            Label("Votes only: the author asked for sound or not sound, without markups or suggested edits.", systemImage: "hand.raised")
+                                .font(LokiFont.ui(13, relativeTo: .footnote))
+                                .foregroundStyle(Color.lokiMuted)
+                                .fixedSize(horizontal: false, vertical: true)
+                        } else if !post.hidden && (post.isMine || !post.unpublished) {
                             MarkupSection(post: post)
                         }
+                        if post.acceptedMarkupCount > 0 { ShapedByCommunity(post: post) }
                         CourtUseSection(post: post, thread: thread)
                         if Features.publicForum {
                             counterSection(post)
