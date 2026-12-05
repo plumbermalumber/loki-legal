@@ -28,6 +28,7 @@ struct ProfileView: View {
         case theodore = "Theodore's brain"
         case connectors = "Connect an AI app"
         case account = "Account"
+        case moderator = "Moderator tools"
         case acknowledgments = "Acknowledgments"
 
         var symbol: String {
@@ -40,20 +41,22 @@ struct ProfileView: View {
             case .theodore: "cpu"
             case .connectors: "sparkles"
             case .account: "person.crop.circle"
+            case .moderator: "shield.lefthalf.filled"
             case .acknowledgments: "heart.text.square"
             }
         }
 
         var detail: String {
             switch self {
-            case .edit: "Name, role, bio and interests"
+            case .edit: "Pen name, role and interests"
             case .notifications: "What you hear about, and when"
             case .appearance: "Matches your iPhone's Clear or Tinted setting"
             case .accessibility: "Text size, readable font, contrast, motion"
             case .privacy: "AI check, Private mode, blocked people"
             case .theodore: "Apple on-device, Apple Private Cloud Compute, or a downloaded model"
             case .connectors: "Claude, ChatGPT and Gemini"
-            case .account: "Email, sign out, delete"
+            case .account: "Email, Face ID lock, sign out, delete"
+            case .moderator: "Message everyone or one member, run a poll"
             case .acknowledgments: "Open-source model and code, and their licenses"
             }
         }
@@ -66,7 +69,7 @@ struct ProfileView: View {
                     identity
                     GlassEffectContainer(spacing: 0) {
                         VStack(spacing: 0) {
-                            ForEach(Page.allCases, id: \.self) { page in
+                            ForEach(pages, id: \.self) { page in
                                 NavigationLink(value: page) {
                                     HStack(spacing: 14) {
                                         Image(systemName: page.symbol)
@@ -85,7 +88,7 @@ struct ProfileView: View {
                                     .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
-                                if page != Page.allCases.last { Divider().overlay(Color.lokiLine).padding(.leading, 56) }
+                                if page != pages.last { Divider().overlay(Color.lokiLine).padding(.leading, 56) }
                             }
                         }
                         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -95,6 +98,8 @@ struct ProfileView: View {
                 .padding(20)
             }
             .lokiBackdrop()
+            .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: Page.self) { page in
                 ScrollView {
                     VStack(spacing: 18) {
@@ -112,6 +117,7 @@ struct ProfileView: View {
                         case .account:
                             accountCard
                             leavingCard
+                        case .moderator: ModeratorMessages()
                         case .acknowledgments: Acknowledgments()
                         }
                         AIFootnote().padding(.top, 4)
@@ -137,23 +143,17 @@ struct ProfileView: View {
 
     // MARK: Sections
 
+    private var pages: [Page] { Page.allCases.filter { $0 != .moderator || model.isModerator } }
+
+    /// Just who's signed in. LOKI has no profile pictures or bios.
     private var identity: some View {
-        VStack(spacing: 8) {
-            Seal(initial: model.profile?.initial ?? "?", size: 72, seed: model.userID?.uuidString)
+        VStack(spacing: 4) {
             Text(model.profile?.penName ?? "")
                 .font(LokiFont.serifBold(22, relativeTo: .title2))
                 .foregroundStyle(Color.lokiInk)
             Text(model.profile?.role ?? "")
                 .font(LokiFont.ui(14))
                 .foregroundStyle(Color.lokiMuted)
-            if let bio = model.profile?.bio, !bio.isEmpty {
-                Text(bio)
-                    .font(LokiFont.serif(15))
-                    .foregroundStyle(Color.lokiInk)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(3)
-                    .padding(.top, 2)
-            }
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)

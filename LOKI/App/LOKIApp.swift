@@ -28,13 +28,13 @@ struct LOKIApp: App {
                 .modifier(AccessibilityRoot())
                 // The app switcher shows a snapshot of the last screen. Cover it, so drafts and
                 // chats aren't visible over someone's shoulder.
-                .overlay { if scenePhase != .active { PrivacyCover() } }
-                .overlay { if AppLock.shared.isLocked && model.phase == .ready { LockScreen(lock: AppLock.shared) } }
+                .overlay { if scenePhase != .active && !AppLock.shared.checking { PrivacyCover() } }
                 .environment(model)
                 .task { await model.start() }
                 .onChange(of: scenePhase) { _, phase in
                     if phase != .active { Vault.flush() }
                     if phase == .background { AppLock.shared.lockIfEnabled() }
+                    if phase == .active { Task { await AppLock.shared.autoUnlock() } }
                 }
                 .onOpenURL { url in
                     // Shared post links open the post; anything else is a sign-in link.
@@ -50,8 +50,8 @@ struct LOKIApp: App {
 struct PrivacyCover: View {
     var body: some View {
         ZStack {
+            // Plain on purpose: a logo here flashed between sizes when LOKI opened.
             Color.lokiBackground.ignoresSafeArea()
-            Text("LOKI").font(LokiFont.serif(34)).foregroundStyle(Color.lokiInk)
         }
         .accessibilityHidden(true)
     }

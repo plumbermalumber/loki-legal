@@ -10,8 +10,6 @@ struct InboxView: View {
     @State private var tab: Tab = .notifications
     @State private var path: [UUID] = []
     @State private var router = Router.shared
-    @State private var filter: Filter = .all
-    @State private var showSettings = false
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -37,15 +35,6 @@ struct InboxView: View {
             .navigationDestination(for: UUID.self) { id in ChatView(threadID: id) }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { showSettings = true } label: { Image(systemName: "gearshape") }
-                        .accessibilityLabel("Notification settings")
-                }
-                if tab == .notifications && inbox.unreadNotifications > 0 {
-                    ToolbarItem(placement: .topBarLeading) {
-                        Button("Mark all read") { Task { await inbox.markRead() } }
-                    }
-                }
             }
         }
         .tint(Color.lokiAccent)
@@ -54,16 +43,8 @@ struct InboxView: View {
             openRequestedThread()
         }
         .onChange(of: router.openThread) { openRequestedThread() }
-        .sheet(isPresented: $showSettings) {
-            NavigationStack {
-                ScrollView { NotificationSettings().padding(20) }
-                    .lokiBackdrop()
-                    .navigationTitle("Notification settings")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showSettings = false } } }
-            }
-            .tint(Color.lokiAccent)
-        }
+        // Opening Notifications counts as seeing them: the badge clears when you close it.
+        .onDisappear { if inbox.unreadNotifications > 0 { Task { await inbox.markRead() } } }
     }
 
     private func openRequestedThread() {
@@ -76,96 +57,40 @@ struct InboxView: View {
 
     // MARK: Notifications
 
-    enum Filter: String, CaseIterable, Identifiable {
-        case all = "All", community = "From LOKI", markups = "Markups", votes = "Thumbs up", milestones = "Milestones", daily = "Argument of the day"
-        var id: String { rawValue }
-        var group: String? {
-            switch self {
-            case .all: nil
-            case .community: "community"
-            case .markups: "markups"
-            case .votes: "votes"
-            case .milestones: "milestones"
-            case .daily: "daily"
-            }
-        }
-    }
-
-    private var shown: [AppNotification] {
-        guard let g = filter.group else { return inbox.notifications }
-        return inbox.notifications.filter { $0.group == g }
-    }
-
-    /// Today, This week, Earlier.
+    /// New (unread) first, then everything else. Nothing to sort or filter.
     private var sections: [(String, [AppNotification])] {
-        let cal = Calendar.current
-        let weekAgo = cal.date(byAdding: .day, value: -7, to: .now) ?? .now
-        let today = shown.filter { cal.isDateInToday($0.createdAt) }
-        let week = shown.filter { !cal.isDateInToday($0.createdAt) && $0.createdAt >= weekAgo }
-        let earlier = shown.filter { $0.createdAt < weekAgo }
-        return [("Today", today), ("This week", week), ("Earlier", earlier)].filter { !$0.1.isEmpty }
+        let new = inbox.notifications.filter(\.isUnread)
+        let earlier = Array(inbox.notifications.filter { !$0.isUnread }.prefix(30))
+        return [("New", new), ("Earlier", earlier)].filter { !$0.1.isEmpty }
     }
 
     @ViewBuilder
     private var notifications: some View {
-        if filter == .all || filter == .community {
-            PollsSection()
-        }
-        ScrollView(.horizontal, showsIndicators: false) {
-            GlassEffectContainer(spacing: 8) {
-                HStack(spacing: 8) {
-                    ForEach(Filter.allCases) { f in
-                        Button {
-                            withAnimation(.smooth(duration: 0.2)) { filter = f }
-                        } label: {
-                            Text(f.rawValue)
-                                .font(LokiFont.uiBold(13, relativeTo: .footnote))
-                                .foregroundStyle(filter == f ? Color.lokiAccent : Color.lokiInk)
-                                .padding(.horizontal, 12).padding(.vertical, 7)
-                        }
-                        .buttonStyle(.plain)
-                        .glassEffect(filter == f ? .regular.tint(Color.lokiAccent.opacity(0.16)).interactive() : .regular.interactive(), in: Capsule())
-                        .accessibilityAddTraits(filter == f ? .isSelected : [])
-                    }
-                }
-                .padding(.vertical, 2)
-            }
-        }
-        .scrollClipDisabled()
+        PollsSection()
 
-        if inbox.loaded && shown.isEmpty {
-            Card {
-                SectionLabel(text: filter == .all ? "All caught up" : "Nothing here yet")
-                Text(emptyText)
-                    .font(LokiFont.serif(16)).foregroundStyle(Color.lokiInk)
+        if inbox.loaded && inbox.notifications.isEmpty {
+            VStack(spacing: 8) {
+                Image(systemName: "checkmark.circle").font(.system(size: 30)).foregroundStyle(Color.lokiMuted)
+                    .accessibilityHidden(true)
+                Text("You're all caught up").font(LokiFont.serifBold(18)).foregroundStyle(Color.lokiInk)
+                Text("Markups, votes on your work and news from LOKI show up here. Choose what you hear about in Settings, Notifications.")
+                    .font(LokiFont.ui(14)).foregroundStyle(Color.lokiMuted)
+                    .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 40)
         }
 
         ForEach(sections, id: \.0) { title, items in
-            SectionLabel(text: title).padding(.top, 6)
-            VStack(spacing: 10) {
-                ForEach(items) { n in row(n) }
+            SectionLabel(text: title).padding(.top, 4)
+            VStack(spacing: 0) {
+                ForEach(items) { n in
+                    row(n)
+                    if n.id != items.last?.id { Divider().overlay(Color.lokiLine).padding(.leading, 52) }
+                }
             }
-        }
-    }
-
-    private var emptyText: String {
-        switch filter {
-        case .all: "You'll hear here when someone marks up your work, finds it sound, when it reaches a milestone, and about the Argument of the day. Choose what reaches you with the gear above."
-        case .markups: "When someone reviews your argument or bill, or uses your suggestion, it shows here."
-        case .votes: "When readers find your post sound, you'll see a thumbs up here. Voters stay anonymous."
-        case .milestones: "Reaching a verified tier, or being used in court, shows here."
-        case .daily: "Each morning's Argument of the day shows here, if you've chosen it."
-        case .community: "Announcements from LOKI's moderators, and polls asking the community what to build next, show here."
-        }
-    }
-
-    private func tint(_ n: AppNotification) -> Color {
-        switch n.group {
-        case "votes": .lokiOK
-        case "milestones", "daily": .lokiBrass
-        default: .lokiAccent
+            .lokiSurface(radius: 16)
         }
     }
 
@@ -182,44 +107,35 @@ struct InboxView: View {
         } label: {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: n.symbol)
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(n.isUnread ? tint(n) : Color.lokiMuted)
-                    .frame(width: 36, height: 36)
-                    .background(tint(n).opacity(n.isUnread ? 0.14 : 0.06), in: Circle())
+                    .font(.system(size: 16, weight: .medium))
+                    .foregroundStyle(Color.lokiMuted)
+                    .frame(width: 28, height: 28)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(n.title)
-                        .font(n.isUnread ? LokiFont.uiBold(15) : LokiFont.ui(15))
+                        .font(LokiFont.uiBold(15))
                         .foregroundStyle(Color.lokiInk)
                     Text(n.body)
-                        .font(n.kind == "daily" ? LokiFont.serifBold(16) : LokiFont.serif(15))
-                        .foregroundStyle(Color.lokiInk.opacity(0.88))
+                        .font(LokiFont.serif(15))
+                        .foregroundStyle(Color.lokiInk.opacity(0.85))
+                        .lineLimit(2)
                         .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: 6) {
-                        Text(n.createdAt.formatted(.relative(presentation: .named)))
-                        if n.kind == "daily" { Text("· Tap to read and vote") }
-                    }
-                    .font(LokiFont.ui(12, relativeTo: .caption))
-                    .foregroundStyle(Color.lokiMuted)
+                    Text(n.createdAt.formatted(.relative(presentation: .named)))
+                        .font(LokiFont.ui(12, relativeTo: .caption))
+                        .foregroundStyle(Color.lokiMuted)
                 }
                 Spacer(minLength: 0)
                 if n.isUnread {
-                    Circle().fill(tint(n)).frame(width: 9, height: 9).accessibilityLabel("Unread")
+                    Circle().fill(Color.lokiAccent).frame(width: 9, height: 9)
+                        .padding(.top, 6)
+                        .accessibilityLabel("New")
                 }
             }
-            .padding(12)
+            .padding(14)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .glassEffect(n.isUnread ? .regular.tint(tint(n).opacity(0.08)).interactive() : .regular.interactive(),
-                     in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .contextMenu {
-            if n.isUnread {
-                Button("Mark as read", systemImage: "envelope.open") { Task { await inbox.markRead([n.id]) } }
-            }
-            Button("Notification settings", systemImage: "gearshape") { showSettings = true }
-        }
+        .accessibilityHint(n.postID != nil ? "Opens the post" : "")
     }
 
     // MARK: Messages

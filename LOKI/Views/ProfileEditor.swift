@@ -29,27 +29,6 @@ struct ProfileEditor: View {
                     .foregroundStyle(Color.lokiMuted)
             }
 
-            VStack(alignment: .leading, spacing: 6) {
-                LokiField(label: "Short bio (optional)", text: $draft.bio, prompt: "A line or two about you", axis: .vertical, lines: 2...5)
-                HStack {
-                    Toggle(isOn: $draft.bioAI) {
-                        Text("✦ AI helped write this")
-                            .font(LokiFont.ui(14))
-                            .foregroundStyle(Color.lokiInk)
-                    }
-                    .toggleStyle(.switch)
-                }
-                HStack {
-                    Text(draft.bioAI ? "Your bio will show an AI-assisted label." : "Leave off if you wrote it yourself.")
-                    Spacer()
-                    Text("\(draft.bio.count)/\(Profile.bioLimit)")
-                        .foregroundStyle(draft.bio.count > Profile.bioLimit ? Color.lokiWarn : Color.lokiMuted)
-                        .accessibilityLabel("\(draft.bio.count) of \(Profile.bioLimit) characters")
-                }
-                .font(LokiFont.ui(13, relativeTo: .footnote))
-                .foregroundStyle(Color.lokiMuted)
-            }
-
             VStack(alignment: .leading, spacing: 8) {
                 Text("Interests").font(LokiFont.uiBold(14)).foregroundStyle(Color.lokiInk)
                 FlowChips(options: Profile.interestOptions, selected: $draft.interests)
@@ -61,9 +40,6 @@ struct ProfileEditor: View {
         let name = p.penName.trimmingCharacters(in: .whitespacesAndNewlines)
         if !Profile.penNameRange.contains(name.count) {
             return "Names need \(Profile.penNameRange.lowerBound) to \(Profile.penNameRange.upperBound) characters."
-        }
-        if p.bio.trimmingCharacters(in: .whitespacesAndNewlines).count > Profile.bioLimit {
-            return "Bios can be up to \(Profile.bioLimit) characters."
         }
         return nil
     }

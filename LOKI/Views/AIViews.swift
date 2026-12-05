@@ -213,7 +213,7 @@ struct ZeldaPanel: View {
                 Text("looks up public court records").font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
             }
             if privateMode {
-                Text("Off in Private mode, because checking sends the citation text to CourtListener. Turn Private mode off in your profile to use Zelda.")
+                Text("Off in Private mode, because checking sends the citation text to CourtListener. Turn Private mode off in Settings to use Zelda.")
                     .font(LokiFont.ui(13, relativeTo: .footnote))
                     .foregroundStyle(Color.lokiMuted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -325,7 +325,7 @@ struct ScreenNoteView: View {
                 }
                 .buttonStyle(.glass)
             }
-            Text("Checked by AI \(Theodore.whereLabel). Nothing from the check was saved. You decide; readers can still flag it. You can turn this check off in your profile.")
+            Text("Checked by AI \(Theodore.whereLabel). Nothing from the check was saved. You decide; readers can still flag it. You can turn this check off in Settings (the gear, top right).")
                 .font(LokiFont.ui(12, relativeTo: .caption))
                 .foregroundStyle(Color.lokiMuted)
                 .fixedSize(horizontal: false, vertical: true)

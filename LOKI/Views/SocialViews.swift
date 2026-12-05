@@ -35,7 +35,6 @@ struct AuthorView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     if let profile {
                         VStack(spacing: 8) {
-                            Seal(initial: profile.initial, size: 72, seed: authorID.uuidString)
                             Text(profile.penName).font(LokiFont.serifBold(24, relativeTo: .title2)).foregroundStyle(Color.lokiInk)
                             Text(profile.role).font(LokiFont.ui(14)).foregroundStyle(Color.lokiMuted)
                             if let joined {
@@ -44,13 +43,6 @@ struct AuthorView: View {
                             }
                         }
                         .frame(maxWidth: .infinity)
-                        if !profile.bio.isEmpty {
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(profile.bio).font(LokiFont.serif(17)).foregroundStyle(Color.lokiInk)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                if profile.bioAI { Badge(label: "AI-assisted", symbol: "✦", tint: .lokiBrass) }
-                            }
-                        }
                         if !profile.interests.isEmpty {
                             Text("Interests: " + profile.interests.joined(separator: " · "))
                                 .font(LokiFont.ui(14)).foregroundStyle(Color.lokiMuted)
@@ -448,7 +440,7 @@ struct IdeasSection: View {
     var body: some View {
         Card {
             SectionLabel(text: "Ideas · \(store.ideas.count)")
-            Text("Private notes and drafts. Only you can see them. Speak one into your Apple Watch, type it here, or save one from Claude, ChatGPT or Gemini with your connector.")
+            Text("Private notes. Only you can see them. Add one here, from your Apple Watch, or from a connected AI app.")
                 .font(LokiFont.ui(13, relativeTo: .footnote))
                 .foregroundStyle(Color.lokiMuted)
                 .fixedSize(horizontal: false, vertical: true)

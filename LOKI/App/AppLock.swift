@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import LocalAuthentication
 
 /// Optional Face ID lock. Off until the member turns it on. When on, LOKI locks at launch
@@ -15,12 +16,16 @@ final class AppLock {
         didSet { UserDefaults.standard.set(isEnabled, forKey: Self.enabledKey) }
     }
     private(set) var isLocked: Bool
-    private var checking = false
+    /// Set when LOKI locks; the next time it's on screen, Face ID is asked for once, automatically.
+    private var promptPending: Bool
+    /// True while Face ID is on screen, so the app-switcher cover doesn't hide the app behind it.
+    private(set) var checking = false
 
     private init() {
         let on = UserDefaults.standard.bool(forKey: Self.enabledKey)
         isEnabled = on
         isLocked = on
+        promptPending = on
     }
 
     /// "Face ID", "Touch ID" or "Passcode", for labels.
@@ -41,7 +46,15 @@ final class AppLock {
     }
 
     func lockIfEnabled() {
-        if isEnabled { isLocked = true }
+        if isEnabled { isLocked = true; promptPending = true }
+    }
+
+    /// Called when LOKI comes on screen. Asks for Face ID once; if that's cancelled,
+    /// the Unlock button stays (asking again on every return would loop).
+    func autoUnlock() async {
+        guard isLocked, promptPending, UIApplication.shared.applicationState == .active else { return }
+        promptPending = false
+        await unlock()
     }
 
     /// Asks for Face ID, falling back to the iPhone passcode. Returns true on success.
@@ -59,6 +72,8 @@ final class AppLock {
     /// Turning the lock on asks once, so nobody locks themselves out by mistake.
     func setEnabled(_ on: Bool) async -> Bool {
         if on {
+            checking = true
+            defer { checking = false }
             guard await Self.authenticate(reason: "Turn on the LOKI lock") else { return false }
         }
         isEnabled = on
@@ -83,17 +98,16 @@ final class AppLock {
     }
 }
 
-/// Covers the app while it is locked.
+/// Covers the app while it is locked. Looks like the end of the opening animation,
+/// so launching or returning doesn't jump between two different logos.
 struct LockScreen: View {
     let lock: AppLock
 
     var body: some View {
         ZStack {
-            Color.lokiBackground.ignoresSafeArea()
-            VStack(spacing: 18) {
-                Text("LOKI").font(LokiFont.serif(34)).foregroundStyle(Color.lokiInk)
-                Image(systemName: "lock.fill").font(.system(size: 28)).foregroundStyle(Color.lokiMuted)
-                    .accessibilityHidden(true)
+            StillSplash()
+            VStack {
+                Spacer()
                 Button {
                     Task { await lock.unlock() }
                 } label: {
@@ -101,10 +115,37 @@ struct LockScreen: View {
                         .font(LokiFont.uiBold(16))
                         .frame(minWidth: 220, minHeight: 34)
                 }
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.glass)
+                .padding(.bottom, 60)
             }
         }
-        .task { await lock.unlock() }
+        .task { await lock.autoUnlock() }
+    }
+}
+
+/// The opening screen's last frame, without animation.
+struct StillSplash: View {
+    var body: some View {
+        ZStack {
+            Color.lokiBackground.ignoresSafeArea()
+            RadialGradient(colors: [Color.lokiBrass.opacity(0.14), .clear], center: .center, startRadius: 10, endRadius: 320)
+                .ignoresSafeArea()
+            VStack(spacing: 16) {
+                HStack(spacing: 12) {
+                    ForEach(Array("LOKI".enumerated()), id: \.offset) { _, letter in
+                        Text(String(letter))
+                            .font(LokiFont.display(68, relativeTo: .largeTitle))
+                            .foregroundStyle(Color.lokiInk)
+                    }
+                }
+                Rectangle().fill(Color.lokiBrass).frame(width: 140, height: 1.5)
+                Text("Lawyering, Opinions, Knowledge, Insight")
+                    .font(LokiFont.serifItalic(17, relativeTo: .headline))
+                    .foregroundStyle(Color.lokiMuted)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("LOKI is locked")
     }
 }
 
@@ -124,14 +165,14 @@ struct WelcomeSafetySheet: View {
                     SectionLabel(text: "Your email")
                     Text(model.email ?? "")
                         .font(LokiFont.serif(16)).foregroundStyle(Color.lokiInk)
-                    Text("This email is the only way into your account. Use one you'll keep for years, not a work or school address you might lose. You can change it anytime in Profile, Account.")
+                    Text("This email is the only way into your account. Use one you'll keep for years, not a work or school address you might lose. You can change it anytime in Settings, Account.")
                         .font(LokiFont.ui(14)).foregroundStyle(Color.lokiMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if lock.isAvailable {
                     Card {
                         SectionLabel(text: "Lock LOKI with \(lock.methodName)")
-                        Text("Your drafts, ideas and Theodore chats stay private even if someone else picks up your iPhone. You can turn this off anytime in Profile, Account.")
+                        Text("Your drafts, ideas and Theodore chats stay private even if someone else picks up your iPhone. You can turn this off anytime in Settings, Account.")
                             .font(LokiFont.ui(14)).foregroundStyle(Color.lokiMuted)
                             .fixedSize(horizontal: false, vertical: true)
                         PrimaryButton(title: "Turn on \(lock.methodName)", busy: turningOn) {

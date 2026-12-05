@@ -52,10 +52,6 @@ struct PostDetailView: View {
                         ExplainSimply(post: post)
                         if !post.citations.isEmpty { citations(post) }
                         VoteBar(post: post)
-                        Text("“Sound” means readers found it persuasive. It isn't legal advice, and it may not fit your facts.")
-                            .font(LokiFont.ui(12, relativeTo: .caption))
-                            .foregroundStyle(Color.lokiMuted)
-                            .fixedSize(horizontal: false, vertical: true)
                         if post.isMine {
                             authorTools(post)
                         } else if Features.privateChat && !post.hidden && !post.unpublished {
@@ -68,7 +64,7 @@ struct PostDetailView: View {
                         }
                         ChallengeLinks(post: post)
                         if post.votesOnly && !post.isMine {
-                            Label("Votes only: the author asked for sound or not sound, without markups or suggested edits.", systemImage: "hand.raised")
+                            Label("Votes only: the author asked for votes, not markups.", systemImage: "hand.raised")
                                 .font(LokiFont.ui(13, relativeTo: .footnote))
                                 .foregroundStyle(Color.lokiMuted)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -525,14 +521,12 @@ struct VoteBar: View {
                 .foregroundStyle(Color.lokiMuted)
                 .contentTransition(.numericText())
                 .animation(.smooth, value: post.soundCount + post.unsoundCount * 1000)
-            if post.waitingVoteCount > 0 {
-                Text("Plus \(post.waitingVoteCount) newer vote\(post.waitingVoteCount == 1 ? "" : "s") that will count once those accounts are a week old.")
-                    .font(LokiFont.ui(12, relativeTo: .caption))
-                    .foregroundStyle(Color.lokiMuted)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            Text("Sound means persuasive, not legal advice." + (post.waitingVoteCount > 0 ? " \(post.waitingVoteCount) newer vote\(post.waitingVoteCount == 1 ? "" : "s") will count soon." : ""))
+                .font(LokiFont.ui(12, relativeTo: .caption))
+                .foregroundStyle(Color.lokiMuted)
+                .fixedSize(horizontal: false, vertical: true)
             if post.tierPaused {
-                Label("This post's rating is paused while a moderator checks an unusual wave of votes.", systemImage: "pause.circle")
+                Label("Rating paused while a moderator checks unusual votes.", systemImage: "pause.circle")
                     .font(LokiFont.ui(12, relativeTo: .caption))
                     .foregroundStyle(Color.lokiWarn)
                     .fixedSize(horizontal: false, vertical: true)

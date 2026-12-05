@@ -70,7 +70,7 @@ struct Badge: View {
         "Anonymous": "The author chose not to show their name. Moderators can still see who posted.",
         "Hidden": "Readers flagged this. It's hidden until a moderator checks it against the guidelines.",
         "Edits accepted": "Changes other members suggested that the author used.",
-        "AI-written": "Written by AI to explain the argument in plain English. It may miss nuance.",
+        "AI-written": "Written entirely by AI, not a person. It may be wrong or miss nuance. You decide what to make of it.",
         "Work in progress": "The author is still working on this and welcomes feedback. Expect it to change."
     ]
 }

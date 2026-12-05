@@ -125,7 +125,7 @@ struct ContentMenu: View {
                 }
                 Button("Cancel", role: .cancel) {}
             } message: {
-                Text("You won't see their posts, comments or edits. They aren't told. You can unblock them in your profile.")
+                Text("You won't see their posts, comments or edits. They aren't told. You can unblock them in Settings (the gear, top right).")
             }
             .confirmationDialog("Delete this \(target.noun)?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) { onDelete?() }

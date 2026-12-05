@@ -245,13 +245,13 @@ final class Library {
     var voterNote: String? {
         if voter.counted { return nil }
         if voter.deviceRefused {
-            return "Another LOKI account on this iPhone already votes, so this account's votes are saved but don't count toward tiers."
+            return "Another account on this iPhone already votes, so yours are saved but don't count."
         }
         if voter.daysLeft > 0 {
-            return "Your votes are saved now and start counting toward tiers in \(voter.daysLeft) day\(voter.daysLeft == 1 ? "" : "s"). New accounts wait a week, which keeps ratings fair."
+            return "Your votes count in \(voter.daysLeft) day\(voter.daysLeft == 1 ? "" : "s"). New accounts wait a week, to keep ratings fair."
         }
         if !voter.deviceVerified {
-            return "Your votes start counting once this iPhone is checked. LOKI allows one voting account per iPhone."
+            return "Your votes count once this iPhone is checked. One voting account per iPhone."
         }
         return nil
     }

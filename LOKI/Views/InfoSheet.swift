@@ -228,7 +228,7 @@ struct InfoSheet: View {
                 i("Notifications.", "To send them, we store a code from Apple that identifies this iPhone for push messages. It's removed when you sign out or delete your account. You choose what reaches you in LOKI and on your lock screen in Settings, Notifications."),
                 i("The widget.", "The Argument of the day widget reads only the public argument of the day. It knows nothing about you."),
                 i("Feedback.", "What you send through Contact, with the app version, so we can fix problems."),
-                i("Connector links.", "If you connect Claude, ChatGPT or Gemini, we keep only a fingerprint of each link, plus when it was last used. Revoke a link anytime in your profile."),
+                i("Connector links.", "If you connect Claude, ChatGPT or Gemini, we keep only a fingerprint of each link, plus when it was last used. Revoke a link anytime in Settings (the gear, top right)."),
                 i("Flags and blocks.", "Private. Moderators see flags so they can review them. Nobody else sees who you flagged or blocked, and blocked people aren't told."),
                 i("Drafts.", "Your draft, revisions and Theodore chats stay on your iPhone until you publish. Signing out erases them.")
             ]),
@@ -240,7 +240,7 @@ struct InfoSheet: View {
                 i("Theodore,", "the writing helper, uses the brain you choose in Settings, Theodore's brain. Apple's on-device model (the default) and the open models you can download run only on your iPhone: your drafts and chats never leave it, and the models don't keep anything. If you choose Apple's Private Cloud Compute instead, Theodore's requests go to Apple's servers, which Apple says keep nothing and outside researchers can check. Private mode always keeps him on your iPhone."),
                 i("Explain it simply", "also uses Theodore's brain. Its summaries are labeled AI-written and aren't saved."),
                 i("Zelda", "isn't AI. She looks citations up in CourtListener's public court records. Only the citation text is sent, through LOKI's server, so LOKI's key stays private."),
-                i("The conduct check", "runs with Theodore's brain before you post (on your iPhone unless you chose Private Cloud Compute), looks only at the Not allowed list, and keeps nothing. It never blocks you; you decide. You can turn it off in your profile."),
+                i("The conduct check", "runs with Theodore's brain before you post (on your iPhone unless you chose Private Cloud Compute), looks only at the Not allowed list, and keeps nothing. It never blocks you; you decide. You can turn it off in Settings (the gear, top right)."),
                 i("Labels.", "Posts written with AI help say AI-assisted. Posts written without it can say so."),
                 i("Claude, ChatGPT and Gemini,", "only if you connect them. They can read the library and your own posts and ideas, and save ideas and drafts to you, under their own privacy terms. They can never post, vote, comment or message for you."),
                 i("Private mode", "keeps writing entirely on your iPhone: Theodore and the checks run here, and Zelda turns off because she sends citations to CourtListener."),
@@ -261,7 +261,7 @@ struct InfoSheet: View {
                 i("Claude, ChatGPT and Gemini", "only if you connect them, under their own privacy terms.")
             ]),
             Part(heading: "Leaving", style: .paragraphs, items: [
-                p("Delete your account now, or schedule it for 30 days out, from your profile. Scheduled deletions run on our server even if you never open the app again. Deleting removes your profile, posts and votes.")
+                p("Delete your account now, or schedule it for 30 days out, from Settings. Scheduled deletions run on our server even if you never open the app again. Deleting removes your profile, posts and votes.")
             ]),
             Part(heading: "Where data lives", style: .paragraphs, items: [
                 p("On Supabase servers in the United States, protected by rules that let each person change only their own records.")
@@ -306,7 +306,7 @@ struct InfoSheet: View {
                 i("Authors are in charge.", "They can use a suggestion, resolve a note, or block a reviewer without learning who they are.")
             ]),
             Part(heading: "How review works", style: .numbered, items: [
-                i("A check before posting.", "Theodore's brain (on your iPhone unless you chose Private Cloud Compute) checks each new post against the Not allowed list only, never opinions. If it spots a likely problem, you get a friendly note and decide whether to edit or post. You can turn this off in your profile."),
+                i("A check before posting.", "Theodore's brain (on your iPhone unless you chose Private Cloud Compute) checks each new post against the Not allowed list only, never opinions. If it spots a likely problem, you get a friendly note and decide whether to edit or post. You can turn this off in Settings (the gear, top right)."),
                 i("Flags.", "Anyone can flag a post, and must pick which guideline it breaks."),
                 i("Three flags.", "At 3 flags, the post is hidden until a moderator looks at it. With fewer, it stays up."),
                 i("Review.", "A moderator checks it against these guidelines only, not their own views."),

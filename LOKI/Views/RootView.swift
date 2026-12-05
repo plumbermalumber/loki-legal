@@ -24,6 +24,8 @@ struct RootView: View {
                 FailedView(message: message)
             }
         }
+        // Under the opening animation, so Face ID can be asked for while it plays.
+        .overlay { if AppLock.shared.isLocked && model.phase == .ready { LockScreen(lock: AppLock.shared) } }
         .overlay {
             if splash {
                 SplashView {

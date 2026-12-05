@@ -152,7 +152,7 @@ struct ChallengeSheet: View {
                 HStack {
                     Text(practiceTopic.uppercased()).font(LokiFont.uiBold(11, relativeTo: .caption2)).tracking(0.8).foregroundStyle(Color.lokiMuted)
                     Spacer()
-                    Badge(label: "AI-written", symbol: "✦", tint: .lokiBrass, interactive: false)
+                    Badge(label: "AI-written", symbol: "✦", tint: .lokiBrass)
                 }
                 Text(piece.title).font(LokiFont.serifBold(19)).foregroundStyle(Color.lokiInk)
                 Text(piece.thesis).font(LokiFont.serif(16)).foregroundStyle(Color.lokiInk.opacity(0.85))
@@ -194,10 +194,14 @@ struct ChallengeSheet: View {
             }
             if let feedback {
                 VStack(alignment: .leading, spacing: 6) {
-                    Label("Theodore's take", systemImage: "sparkles").font(LokiFont.uiBold(14)).foregroundStyle(Color.lokiBrass)
+                    HStack {
+                        Label("Theodore's take", systemImage: "sparkles").font(LokiFont.uiBold(14)).foregroundStyle(Color.lokiBrass)
+                        Spacer()
+                        Badge(label: "AI-written", symbol: "✦", tint: .lokiBrass)
+                    }
                     Text(feedback).font(LokiFont.serif(16)).foregroundStyle(Color.lokiInk)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("AI feedback · may be wrong · you decide").font(LokiFont.ui(11, relativeTo: .caption2)).foregroundStyle(Color.lokiMuted)
+                    Text("May be wrong. You decide.").font(LokiFont.ui(11, relativeTo: .caption2)).foregroundStyle(Color.lokiMuted)
                 }
                 .padding(14)
                 .lokiSurface()
@@ -258,8 +262,8 @@ struct ChallengeLinks: View {
                 .buttonStyle(.plain)
                 .foregroundStyle(Color.lokiAccent)
             }
-            if !answers.isEmpty || (!post.isMine && !post.hidden && !post.unpublished) {
-                SectionLabel(text: answers.isEmpty ? "Challenges" : "Challenges · \(answers.count)")
+            if !answers.isEmpty {
+                SectionLabel(text: "Arguments against this · \(answers.count)")
                 ForEach(answers.prefix(5)) { a in
                     NavigationLink(value: a.id) {
                         HStack {
@@ -279,13 +283,16 @@ struct ChallengeLinks: View {
                 if answers.count > 5 {
                     Text("And \(answers.count - 5) more.").font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
                 }
-                if !post.isMine && !post.hidden && !post.unpublished {
-                    Button { startChallenge(post) } label: {
-                        Label("Argue against it", systemImage: "arrow.left.arrow.right")
-                            .font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 34)
-                    }
-                    .buttonStyle(.glass)
+            }
+            if !post.isMine && !post.hidden && !post.unpublished {
+                Button { startChallenge(post) } label: {
+                    Label("Argue against it", systemImage: "arrow.left.arrow.right")
+                        .font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 34)
                 }
+                .buttonStyle(.glass)
+                Text("Disagree with the whole thing? Write your own post for the other side. It's public and gets voted on. To help the author fix this one instead, mark it up.")
+                    .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }

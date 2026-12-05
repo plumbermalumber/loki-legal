@@ -11,7 +11,7 @@ struct PollsSection: View {
             if !polls.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
                     SectionLabel(text: "Have your say")
-                    ForEach(polls.prefix(3)) { poll in
+                    ForEach(polls.prefix(2)) { poll in
                         PollCard(poll: poll) { choice in
                             Task {
                                 do { try await community.vote(poll, choice: choice); error = nil }

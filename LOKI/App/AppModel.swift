@@ -158,7 +158,9 @@ final class AppModel {
     func save(_ updated: Profile) async throws {
         var p = updated
         p.penName = p.penName.trimmingCharacters(in: .whitespacesAndNewlines)
-        p.bio = p.bio.trimmingCharacters(in: .whitespacesAndNewlines)
+        // Bios were removed from LOKI; saving clears any old one.
+        p.bio = ""
+        p.bioAI = false
         try await supabase.from("profiles").upsert(p).execute()
         profile = p
         phase = .ready

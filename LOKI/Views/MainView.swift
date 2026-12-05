@@ -123,7 +123,7 @@ struct MainView: View {
         }
         .sheet(item: $sheet, onDismiss: { Task { await inbox.load() } }) { s in
             switch s {
-            case .profile: ProfileView().environment(library)
+            case .profile: ProfileView().environment(library).environment(community)
             case .privacy: InfoSheet(page: .privacy)
             case .about: InfoSheet(page: .about)
             case .guidelines: InfoSheet(page: .guidelines)
@@ -247,11 +247,16 @@ struct MainView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(inbox.badge > 0 ? "Inbox, \(inbox.badge) new" : "Inbox")
                 Button { sheet = .profile } label: {
-                    Seal(initial: model.profile?.initial ?? "?", size: 40, seed: model.userID?.uuidString)
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 17, weight: .medium))
+                        .foregroundStyle(Color.lokiInk)
+                        .frame(width: 40, height: 40)
+                        .lokiGlass(Circle(), interactive: true)
                         .frame(width: 44, height: 44)
+                        .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Your profile")
+                .accessibilityLabel("Settings")
             }
         }
         .padding(.top, 8)

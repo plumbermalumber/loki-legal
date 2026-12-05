@@ -56,22 +56,21 @@ struct LibraryView: View {
         return list
     }
 
-    private var refined: [Post] {
-        Array(library.posts.filter { $0.refineScore > 0 }.sorted { $0.refineScore > $1.refineScore }.prefix(3))
+    /// The most refined post edited in the last day; if none, the most refined overall.
+    private var refinedToday: (post: Post, today: Bool)? {
+        let taken = [library.argumentOfTheDay, library.contested]
+        let pool = library.posts.filter { $0.refineScore > 0 && !taken.contains($0.id) }
+        let dayAgo = Date().addingTimeInterval(-86_400)
+        if let p = pool.filter({ $0.updatedAt > dayAgo }).max(by: { $0.refineScore < $1.refineScore }) { return (p, true) }
+        if let p = pool.max(by: { $0.refineScore < $1.refineScore }) { return (p, false) }
+        return nil
     }
 
     var body: some View {
         let results = filtering ? self.results : []
         VStack(spacing: 14) {
             searchField
-            groupChips
-            HStack(spacing: 8) {
-                typeChip(.arguments)
-                typeChip(.bills)
-                Spacer(minLength: 0)
-                sortMenu
-            }
-            .sensoryFeedback(.selection, trigger: type)
+            if hasFilters { filterSummary }
             discoverRow
 
             if let error = library.error {
@@ -85,12 +84,9 @@ struct LibraryView: View {
             } else if results.isEmpty {
                 emptyState
             } else {
-                HStack {
-                    Text("\(results.count) \(results.count == 1 ? "match" : "matches")")
-                        .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
-                    Spacer()
-                    Button("Clear", action: clear).font(LokiFont.uiBold(14))
-                }
+                Text("\(results.count) \(results.count == 1 ? "match" : "matches")")
+                    .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 LazyVStack(spacing: 12) {
                     ForEach(results.prefix(shown)) { post in
                         NavigationLink(value: post.id) { PostCard(post: post) }
@@ -105,9 +101,11 @@ struct LibraryView: View {
         .onChange(of: group) { shown = Self.pageSize }
         .onChange(of: type) { shown = Self.pageSize }
         .onChange(of: sort) { shown = Self.pageSize }
+        .sensoryFeedback(.selection, trigger: group)
+        .sensoryFeedback(.selection, trigger: type)
     }
 
-    /// What shows before anything is chosen.
+    /// Three picks, nothing else, until someone searches or filters.
     @ViewBuilder private var home: some View {
         if let id = library.argumentOfTheDay, let today = library.post(id) {
             ArgumentOfTheDayCard(post: today)
@@ -115,50 +113,80 @@ struct LibraryView: View {
         if let id = library.contested, id != library.argumentOfTheDay, let split = library.post(id) {
             ContestedCard(post: split)
         }
-        if !refined.isEmpty {
-            RefinedShelf(posts: refined)
+        if let pick = refinedToday {
+            RefinedCard(post: pick.post, today: pick.today)
         }
-        if library.posts.isEmpty {
-            emptyState
-        } else {
-            Text("Pick a topic, Arguments or Bills, or search, to browse the library.")
-                .font(LokiFont.ui(14, relativeTo: .footnote))
-                .foregroundStyle(Color.lokiMuted)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                .padding(.top, 4)
-        }
+        if library.posts.isEmpty { emptyState }
     }
 
-    /// Surprise me (a random post that fits what's chosen) and Challenge me.
+    /// Surprise me and Challenge me: quiet text buttons, not more ovals.
     private var discoverRow: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 0) {
             Button {
                 let pool = filtering ? results : library.posts
                 if let post = library.randomPost(from: pool) ?? pool.randomElement() { onOpen(post.id) }
             } label: {
-                Label("Surprise me", systemImage: "shuffle")
-                    .font(LokiFont.uiBold(14)).frame(maxWidth: .infinity, minHeight: 34)
+                Label("Surprise me", systemImage: "shuffle").frame(maxWidth: .infinity, minHeight: 40)
             }
-            .buttonStyle(.glass)
-            .accessibilityHint("Opens a random argument or bill that fits what you've chosen")
+            .accessibilityHint("Opens a random argument or bill")
+            Rectangle().fill(Color.lokiMuted.opacity(0.3)).frame(width: 1, height: 22)
             Button(action: onChallengeMe) {
-                Label("Challenge me", systemImage: "figure.fencing")
-                    .font(LokiFont.uiBold(14)).frame(maxWidth: .infinity, minHeight: 34)
+                Label("Challenge me", systemImage: "figure.fencing").frame(maxWidth: .infinity, minHeight: 40)
             }
-            .buttonStyle(.glass)
             .accessibilityHint("Pick something to argue against")
         }
+        .font(LokiFont.uiBold(15))
+        .foregroundStyle(Color.lokiInk)
+        .buttonStyle(.plain)
         .disabled(library.posts.isEmpty)
     }
+
+    private var hasFilters: Bool { group != nil || type != nil || sort != .newest }
 
     private func clear() {
         query = ""; group = nil; type = nil; sort = .newest
         shown = Self.pageSize
     }
 
-    private func typeChip(_ t: TypeFilter) -> some View {
-        chip(t.rawValue, selected: type == t) { type = (type == t) ? nil : t }
+    /// One quiet line under the search bar saying what's filtered, with a way out.
+    private var filterSummary: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "line.3.horizontal.decrease").foregroundStyle(Color.lokiMuted).accessibilityHidden(true)
+            Text([type?.rawValue, group, sort == .newest ? nil : sort.rawValue].compactMap { $0 }.joined(separator: " · "))
+                .font(LokiFont.ui(14)).foregroundStyle(Color.lokiInk).lineLimit(1)
+            Spacer(minLength: 8)
+            Button("Clear") { group = nil; type = nil; sort = .newest }
+                .font(LokiFont.uiBold(14))
+        }
+        .padding(.horizontal, 6)
+    }
+
+    /// Type, topic and sort, tucked into the search bar.
+    private var filterMenu: some View {
+        Menu {
+            Picker("Show", selection: $type) {
+                Text("Arguments and bills").tag(TypeFilter?.none)
+                ForEach(TypeFilter.allCases) { Text($0.rawValue).tag(Optional($0)) }
+            }
+            Menu("Topic: \(group ?? "All")") {
+                Picker("Topic", selection: $group) {
+                    Text("All topics").tag(String?.none)
+                    ForEach(Legal.groups.map { $0.name }, id: \.self) { Text($0).tag(Optional($0)) }
+                }
+            }
+            Menu("Sort: \(sort.rawValue)") {
+                Picker("Sort", selection: $sort) {
+                    ForEach(Sort.allCases) { Text($0.rawValue).tag($0) }
+                }
+            }
+        } label: {
+            Image(systemName: hasFilters ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                .font(.system(size: 20))
+                .foregroundStyle(hasFilters ? Color.lokiAccent : Color.lokiMuted)
+                .frame(width: 36, height: 36)
+                .contentShape(Rectangle())
+        }
+        .accessibilityLabel(hasFilters ? "Filters on" : "Filter and sort")
     }
 
     // MARK: Pieces
@@ -177,54 +205,11 @@ struct LibraryView: View {
                     .foregroundStyle(Color.lokiMuted)
                     .accessibilityLabel("Clear search")
             }
+            filterMenu
         }
-        .padding(.horizontal, 12)
+        .padding(.leading, 12).padding(.trailing, 4)
         .frame(minHeight: 44)
         .lokiGlass(Capsule())
-    }
-
-    private var groupChips: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                ForEach(Legal.groups.map { $0.name }, id: \.self) { name in
-                    chip(name, selected: group == name) { group = (group == name) ? nil : name }
-                }
-            }
-            .padding(.trailing, 24)
-        }
-        .scrollIndicators(.hidden)
-        .mask {
-            // Fade at the right edge hints that the row scrolls.
-            LinearGradient(stops: [.init(color: .black, location: 0.85), .init(color: .clear, location: 1)],
-                           startPoint: .leading, endPoint: .trailing)
-        }
-        .sensoryFeedback(.selection, trigger: group)
-    }
-
-    private func chip(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(LokiFont.ui(14))
-                .padding(.horizontal, 14)
-                .frame(minHeight: 36)
-                .foregroundStyle(selected ? Color.lokiAccentInk : Color.lokiInk)
-                .lokiChip(selected: selected)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-
-    private var sortMenu: some View {
-        Menu {
-            Picker("Sort", selection: $sort) {
-                ForEach(Sort.allCases) { Text($0.rawValue).tag($0) }
-            }
-        } label: {
-            Image(systemName: "arrow.up.arrow.down")
-                .frame(width: 44, height: 32)
-        }
-        .buttonStyle(.glass)
-        .accessibilityLabel("Sort: \(sort.rawValue)")
     }
 
     private var emptyState: some View {
@@ -253,18 +238,18 @@ struct ContestedCard: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text("MOST CONTESTED THIS WEEK")
                     .font(LokiFont.uiBold(12, relativeTo: .caption)).tracking(1.4)
-                    .foregroundStyle(Color.lokiAccent)
+                    .foregroundStyle(Color.lokiBrass)
                 Text(post.title)
-                    .font(LokiFont.serifBold(19, relativeTo: .headline)).foregroundStyle(Color.lokiInk)
+                    .font(LokiFont.display(22, relativeTo: .title3)).foregroundStyle(Color.lokiInk)
                     .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 SplitBar(sound: post.soundCount, unsound: post.unsoundCount)
-                Text("Readers are split. Read it, vote, or argue against it.")
+                Text("Readers are split. Read it and decide.")
                     .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .lokiSurface(interactive: true, rim: .lokiAccent)
-            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .lokiSurface(radius: 16, interactive: true, rim: .lokiBrass)
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
@@ -323,43 +308,29 @@ struct ShowMore: View {
     }
 }
 
-/// The top few arguments by community refinement.
-private struct RefinedShelf: View {
-    let posts: [Post]
+/// The post the community improved most: today if anything was refined today.
+private struct RefinedCard: View {
+    let post: Post
+    let today: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                SectionLabel(text: "Most refined")
-                Badge(label: "Most refined", symbol: "?", tint: .lokiMuted)
-                    .accessibilityLabel("What does Most refined mean?")
+        NavigationLink(value: post.id) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(today ? "MOST REFINED TODAY" : "MOST REFINED")
+                    .font(LokiFont.uiBold(12, relativeTo: .caption)).tracking(1.4)
+                    .foregroundStyle(Color.lokiBrass)
+                Text(post.title)
+                    .font(LokiFont.display(22, relativeTo: .title3)).foregroundStyle(Color.lokiInk)
+                    .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                Text("Version \(post.version) · \(post.acceptedMarkupCount + post.acceptedEditCount) community suggestions kept · \(post.soundCount) sound")
+                    .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
             }
-            ForEach(Array(posts.enumerated()), id: \.element.id) { index, post in
-                NavigationLink(value: post.id) {
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        Text("\(index + 1)")
-                            .font(LokiFont.display(22, relativeTo: .title3))
-                            .foregroundStyle(Color.lokiBrass)
-                            .frame(width: 22)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(post.title)
-                                .font(LokiFont.serifBold(16))
-                                .foregroundStyle(Color.lokiInk)
-                                .multilineTextAlignment(.leading)
-                            Text("\(post.soundCount) sound · version \(post.version)")
-                                .font(LokiFont.ui(12, relativeTo: .caption))
-                                .foregroundStyle(Color.lokiMuted)
-                        }
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.right").font(.footnote).foregroundStyle(Color.lokiMuted)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .lokiSurface(radius: 16, interactive: true, rim: .lokiBrass)
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
-        .padding(16)
-        .lokiSurface(rim: Color.lokiBrass)
+        .buttonStyle(.plain)
     }
 }
 
