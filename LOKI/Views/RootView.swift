@@ -39,7 +39,7 @@ struct RootView: View {
         }
         .sheet(isPresented: $welcome) { WelcomeSafetySheet() }
         .onChange(of: model.phase) { _, phase in
-            if phase == .ready, !UserDefaults.standard.bool(forKey: AppLock.offeredKey) { welcome = true }
+            if phase == .ready, !UserDefaults.standard.bool(forKey: AppLock.offeredKey) || !UserDefaults.standard.bool(forKey: WelcomeSafetySheet.purposeKey) { welcome = true }
         }
         .animation(.smooth(duration: 0.35), value: model.phase)
         .tint(Color.lokiAccent)

@@ -151,6 +151,8 @@ struct StillSplash: View {
 
 /// Shown once after the first sign-in: offer the Face ID lock and remind about the email.
 struct WelcomeSafetySheet: View {
+    /// Set once the member has read what LOKI is for.
+    static let purposeKey = "loki.purposeSeen"
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var turningOn = false
@@ -159,8 +161,20 @@ struct WelcomeSafetySheet: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
+                Text("Welcome to LOKI")
+                    .font(LokiFont.serifBold(28)).foregroundStyle(Color.lokiInk)
+                Card {
+                    SectionLabel(text: "What LOKI is for")
+                    Text("LOKI is a public square for challenging the laws we live under. Lawmakers, attorneys, jailhouse lawyers and private citizens argue, vote and refine ideas together, to build something better.")
+                        .font(LokiFont.serif(17)).foregroundStyle(Color.lokiInk)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text("Everyone here is a Loki with a number, so ideas win on their merits. Disagree hard, stay civil, and nothing here is legal advice.")
+                        .font(LokiFont.ui(14)).foregroundStyle(Color.lokiMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Text("Keep your account yours")
-                    .font(LokiFont.serifBold(26)).foregroundStyle(Color.lokiInk)
+                    .font(LokiFont.serifBold(22)).foregroundStyle(Color.lokiInk)
+                    .padding(.top, 6)
                 Card {
                     SectionLabel(text: "Your email")
                     Text(model.email ?? "")
@@ -184,7 +198,7 @@ struct WelcomeSafetySheet: View {
                         }
                     }
                 }
-                Button("Not now") { finish() }
+                Button(lock.isAvailable ? "Not now" : "Get started") { finish() }
                     .font(LokiFont.uiBold(15))
                     .frame(maxWidth: .infinity)
             }
@@ -196,6 +210,7 @@ struct WelcomeSafetySheet: View {
 
     private func finish() {
         UserDefaults.standard.set(true, forKey: AppLock.offeredKey)
+        UserDefaults.standard.set(true, forKey: Self.purposeKey)
         dismiss()
     }
 }

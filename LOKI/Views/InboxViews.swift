@@ -432,7 +432,7 @@ struct RequestChatSheet: View {
                         .font(LokiFont.serifBold(22, relativeTo: .title2))
                         .foregroundStyle(Color.lokiInk)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("They'll see a chat request with your note and your pen name. Nothing else is shared until they accept. You can send 5 requests a day.")
+                    Text("They'll see a chat request with your note and your Loki number. Nothing else is shared until they accept. You can send 5 requests a day.")
                         .font(LokiFont.ui(14))
                         .foregroundStyle(Color.lokiMuted)
                         .fixedSize(horizontal: false, vertical: true)

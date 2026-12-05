@@ -64,7 +64,7 @@ struct AuthorView: View {
                                 .buttonStyle(.glass)
                             }
                         }
-                        SectionLabel(text: "Posts under this pen name · \(posts.count)")
+                        SectionLabel(text: "Posts by this Loki · \(posts.count)")
                         ForEach(posts) { post in
                             Button { dismiss(); openPost(post.id) } label: { PostCard(post: post) }
                                 .buttonStyle(.plain)

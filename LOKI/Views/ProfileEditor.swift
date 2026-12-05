@@ -1,7 +1,7 @@
 import SwiftUI
 import Supabase
 
-/// Pen name, role and interests. Used for first-time setup and for editing.
+/// Loki number, role and interests. Used for first-time setup and for editing.
 struct ProfileEditor: View {
     @Binding var draft: Profile
     @AppStorage(LibraryView.interestsKey) private var searchWithInterests = true
@@ -9,12 +9,13 @@ struct ProfileEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 6) {
-                LokiField(label: "Your name on LOKI", text: $draft.penName, prompt: "Amicus 1234, or a pen name")
-                    .textInputAutocapitalization(.words)
-                    .textContentType(.nickname)
-                Text("Keep your anonymous Amicus handle (amicus: friend of the court), or choose a pen name. Never your real name unless you want it.")
+                Text("Your name on LOKI").font(LokiFont.uiBold(14)).foregroundStyle(Color.lokiInk)
+                Text(draft.penName.isEmpty ? "Loki …" : draft.penName)
+                    .font(LokiFont.serifBold(20)).foregroundStyle(Color.lokiInk)
+                Text("Everyone here is a Loki with a number. No names, no titles: arguments win on their merits. Need credit for your work? Every post comes with a Certificate of Authorship only you hold.")
                     .font(LokiFont.ui(13, relativeTo: .footnote))
                     .foregroundStyle(Color.lokiMuted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             VStack(alignment: .leading, spacing: 6) {
@@ -44,13 +45,8 @@ struct ProfileEditor: View {
         }
     }
 
-    static func problem(with p: Profile) -> String? {
-        let name = p.penName.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !Profile.penNameRange.contains(name.count) {
-            return "Names need \(Profile.penNameRange.lowerBound) to \(Profile.penNameRange.upperBound) characters."
-        }
-        return nil
-    }
+    /// Names are assigned by LOKI's server, so there's nothing to check here anymore.
+    static func problem(with p: Profile) -> String? { nil }
 }
 
 /// Tappable chips that wrap onto new lines.
@@ -129,7 +125,7 @@ struct ProfileSetupView: View {
                 Masthead(compact: true).padding(.top, 24)
                 Card {
                     SectionLabel(text: "Welcome. Set up your profile")
-                    Text("This is all we ask. No photo, phone number or location. You start with an anonymous handle.")
+                    Text("This is all we ask. No photo, phone number or location.")
                         .font(LokiFont.serif(16))
                         .foregroundStyle(Color.lokiInk)
                     ProfileEditor(draft: $draft)
@@ -148,7 +144,7 @@ struct ProfileSetupView: View {
         .keyboardDoneButton()
         }
         .task {
-            // Start everyone with a fresh anonymous handle they can keep or change.
+            // Show the member their Loki number. The server assigns the final one.
             if draft.penName.isEmpty, let handle: String = try? await supabase.rpc("suggest_handle").execute().value {
                 draft.penName = handle
             }
@@ -158,6 +154,7 @@ struct ProfileSetupView: View {
     private func save() {
         guard let id = model.userID else { return }
         draft.id = id
+        if draft.penName.isEmpty { draft.penName = "Loki" }   // the server gives the real number
         if let problem = ProfileEditor.problem(with: draft) { error = problem; return }
         busy = true; error = nil
         Task {

@@ -160,7 +160,7 @@ struct AdvancedSearchSheet: View {
                     }
                 }
                 Section("Who and when") {
-                    TextField("Pen name", text: $draft.author)
+                    TextField("Loki number", text: $draft.author)
                         .autocorrectionDisabled()
                     Picker("Posted", selection: $draft.since) {
                         ForEach(LibraryQuery.Since.allCases) { Text($0.rawValue).tag($0) }

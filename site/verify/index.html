@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check a LOKI Certificate</title>
+<style>
+  :root { --bg:#F2EBDC; --ink:#2A251F; --muted:#6C6150; --line:#DCD0B8; --accent:#2C4A6E; --ok:#4B6A3A; --warn:#8F6313; --card:#FAF6EC; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1B1915; --ink:#EBE2CD; --muted:#A59A83; --line:#3A352B; --accent:#93B1D5; --ok:#9DBD86; --warn:#D8AD5B; --card:#232019; } }
+  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.5 Georgia, 'Times New Roman', serif; }
+  main { max-width:640px; margin:0 auto; padding:32px 16px 64px; }
+  h1 { font-weight:400; letter-spacing:10px; text-align:center; margin:0; font-size:44px; }
+  .rule { width:80px; height:1.5px; background:#3E7A5E; margin:4px auto 6px; }
+  .sub { text-align:center; color:var(--muted); margin-bottom:28px; }
+  label { display:block; font:600 14px system-ui, sans-serif; margin:14px 0 6px; }
+  input, textarea { width:100%; box-sizing:border-box; padding:12px; border:1px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink); font:14px ui-monospace, Menlo, monospace; }
+  textarea { min-height:140px; font:15px Georgia, serif; }
+  button { margin-top:14px; width:100%; padding:13px; border:0; border-radius:22px; background:var(--accent); color:var(--bg); font:600 16px system-ui, sans-serif; cursor:pointer; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; margin-top:20px; }
+  .ok { color:var(--ok); font-weight:700; } .bad { color:var(--warn); font-weight:700; }
+  .k { color:var(--muted); font:13px system-ui, sans-serif; } .mono { font:13px ui-monospace, Menlo, monospace; word-break:break-all; }
+  .small { font:13px system-ui, sans-serif; color:var(--muted); }
+</style>
+</head><body><main>
+<h1>LOKI</h1><div class="rule"></div>
+<div class="sub">Check a Certificate of Authorship</div>
+
+<label for="r">Receipt</label>
+<input id="r" autocomplete="off" placeholder="e.g. 3f2b9c1e-…">
+<label for="s">Seal</label>
+<input id="s" autocomplete="off" placeholder="the long code on the certificate">
+<button id="check">Check</button>
+<div id="out"></div>
+
+<div class="card" id="textbox" hidden>
+  <div class="k">Optional: confirm the text</div>
+  <p class="small">Paste the appendix from the certificate (title, a blank line, thesis, a blank line, body). This page works out its fingerprint in your browser and compares. The text isn't sent anywhere. Copying from a PDF can add or drop spaces, so if it doesn't match, copy the text from the post in LOKI instead.</p>
+  <textarea id="t"></textarea>
+  <button id="compare">Compare</button>
+  <div id="cmp"></div>
+</div>
+
+<p class="small" style="margin-top:28px">A certificate shows which LOKI account published a text, and when. It doesn't say the argument is right, and LOKI never reveals who is behind a Loki number. Not legal advice.</p>
+</main>
+<script>
+const URL_BASE = "https://rcjcasnlvjqqecdkbdtg.supabase.co";
+const KEY = "sb_publishable_1Cb7PqzaBhxsBH5itrTEVw_5UJ_1On6"; // public key; safe to show
+const $ = (id) => document.getElementById(id);
+let fingerprint = null;
+const q = new URLSearchParams(location.search);
+if (q.get("r")) $("r").value = q.get("r");
+if (q.get("s")) $("s").value = q.get("s");
+
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function when(iso) { const d = new Date(iso); return isNaN(d) ? iso : d.toUTCString().replace("GMT", "UTC"); }
+
+async function check() {
+  const out = $("out");
+  const r = $("r").value.trim(), s = $("s").value.trim();
+  if (!/^[0-9a-f-]{36}$/i.test(r) || !/^[0-9a-f]{64}$/i.test(s)) {
+    out.innerHTML = '<div class="card bad">That receipt or seal doesn\'t look right. Copy both from the certificate.</div>'; return;
+  }
+  out.innerHTML = '<div class="card small">Checking…</div>';
+  try {
+    const res = await fetch(URL_BASE + "/rest/v1/rpc/verify_receipt", {
+      method: "POST",
+      headers: { "apikey": KEY, "Authorization": "Bearer " + KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_id: r, p_signature: s })
+    });
+    const v = await res.json();
+    if (!res.ok || !v.valid) {
+      fingerprint = null; $("textbox").hidden = true;
+      out.innerHTML = '<div class="card"><div class="bad">Not valid.</div><p class="small">LOKI has no sealed record matching this receipt and seal. The certificate may have been changed, or copied wrong.</p></div>';
+      return;
+    }
+    fingerprint = v.sha256;
+    $("textbox").hidden = false;
+    out.innerHTML = `<div class="card">
+      <div class="ok">✓ Genuine. LOKI sealed this record.</div>
+      <p><b>${esc(v.title)}</b></p>
+      <div class="k">Published by</div><div>${v.author ? esc(v.author) : "an anonymous Loki (the author chose to post anonymously)"}</div>
+      <div class="k" style="margin-top:8px">Published</div><div>${esc(when(v.posted_at))}</div>
+      <div class="k" style="margin-top:8px">Version</div><div>${v.version}${v.current_version && v.current_version !== v.version ? ` (the post has since been revised to version ${v.current_version})` : ""}</div>
+      <div class="k" style="margin-top:8px">Fingerprint (SHA-256)</div><div class="mono">${esc(v.sha256)}</div>
+      <div class="k" style="margin-top:8px">Independent timestamp</div><div>${v.independent_timestamp ? "Yes, from FreeTSA.org (details on the certificate)" : "No"}</div>
+      <p class="small">${v.still_public ? "The post is still public on LOKI." : "The post is no longer public on LOKI, but this record of it stands."}</p>
+    </div>`;
+  } catch (e) {
+    out.innerHTML = '<div class="card bad">Couldn\'t reach LOKI. Try again in a minute.</div>';
+  }
+}
+
+async function compare() {
+  const text = $("t").value.replace(/\r\n/g, "\n");
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  const hex = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+  $("cmp").innerHTML = hex === fingerprint
+    ? '<p class="ok">✓ The text matches the sealed fingerprint exactly.</p>'
+    : '<p class="bad">The text doesn\'t match. Even one changed character or space makes a different fingerprint.</p><p class="mono small">' + hex + '</p>';
+}
+
+$("check").addEventListener("click", check);
+$("compare").addEventListener("click", compare);
+if ($("r").value && $("s").value) check();
+</script>
+</body></html>

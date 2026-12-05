@@ -218,7 +218,7 @@ struct InfoSheet: View {
             ]),
             Part(heading: "What we store", items: [
                 i("Your email.", "Used only to send your sign-in link. LOKI never sends notification or marketing emails. Never shown to anyone."),
-                i("Your profile.", "Pen name, role, bio and interests. Anyone can see these."),
+                i("Your profile.", "Your Loki number, role and interests. Anyone can see these."),
                 i("Your settings.", "Your AI screening choice and any scheduled deletion date. Only you can see these."),
                 i("What you post.", "If you post anonymously, readers never see who wrote it. Only moderators can."),
                 i("Your votes.", "Totals are public. How you voted is visible only to you. To keep ratings fair, votes count after an account is a week old, and only one account per iPhone counts. For that, Apple's DeviceCheck stores a private yes-or-no mark for this iPhone. It doesn't identify you or your phone to LOKI."),
@@ -241,6 +241,8 @@ struct InfoSheet: View {
                 i("The writing check", "(word count, reading level, plainer words, long sentences, citations in your text) uses simple rules on your iPhone. It isn't AI and sends nothing. Zelda looks up citations only when you ask."),
                 i("Explain it simply", "also uses Theodore's brain. Its summaries are labeled AI-written and aren't saved."),
                 i("Zelda", "isn't AI. She looks citations up in CourtListener's public court records. Only the citation text is sent, through LOKI's server, so LOKI's key stays private."),
+                i("Certificates of Authorship", "record a fingerprint (SHA-256) of each post's exact text on LOKI's server. Making one sends only that fingerprint, never your text, to FreeTSA.org, an independent timestamp service."),
+                i("Trends", "shows totals from public posts and counted votes, never anyone's individual votes. Theodore's summary of it runs on your iPhone and is labeled AI-written."),
                 i("Study this case", "fetches the court's opinion from CourtListener through LOKI's server, and Theodore reads it on your iPhone. Ask another AI opens Claude or ChatGPT with only the case name, citation and link, under that company's privacy terms."),
                 i("The conduct check", "runs with Theodore's brain before you post (on your iPhone unless you chose Private Cloud Compute), looks only at the Not allowed list, and keeps nothing. It never blocks you; you decide. You can turn it off in Settings (the gear, top right)."),
                 i("Labels.", "Posts written with AI help say AI-assisted. Posts written without it can say so. If the author only accepted spelling or grammar fixes from Theodore, the post says AI proofread."),
@@ -372,7 +374,7 @@ struct InfoSheet: View {
                 p("LOKI is the founder's dog. Theodore and Zelda are the cats.")
             ]),
             Part(heading: "Who's who", style: .paragraphs, items: [
-                p("Everyone starts as an anonymous Amicus. " + Profile.roleDisclaimer)
+                p("Everyone on LOKI is a Loki with a number, like Loki 4821. No names and no titles, so arguments win on their merits. (Yes, a multiverse of Lokis.) Each post comes with a Certificate of Authorship that only its author holds, for when credit matters. " + Profile.roleDisclaimer)
             ]),
             Part(heading: "What the labels mean", items: Badge.tips.keys.sorted().map { i($0 + ".", Badge.tips[$0] ?? "") }),
             Part(heading: "This build", items: [

@@ -102,7 +102,7 @@ struct ModeratorMessages: View {
                 Text("Goes to every member's Notifications and lock screen. Use sparingly.")
                     .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
             case .direct:
-                LokiField(label: "Member's pen name", text: $penName, prompt: "e.g. Amicus 1234")
+                LokiField(label: "Member's Loki number", text: $penName, prompt: "e.g. Loki 1234")
                 LokiField(label: "Title", text: $title, prompt: "e.g. About your post")
                 LokiField(label: "Message", text: $message, prompt: "Kind and clear", axis: .vertical, lines: 3...8)
             case .poll:

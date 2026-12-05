@@ -8,13 +8,15 @@ struct MainView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     enum Place: Int, CaseIterable, Identifiable {
-        case library, write, mine
+        case library, write, mine, trends, review
         var id: Int { rawValue }
         var title: String {
             switch self {
             case .library: "Library"
             case .write: "Write"
             case .mine: "My work"
+            case .trends: "Trends"
+            case .review: "Moderate"
             }
         }
     }
@@ -41,6 +43,12 @@ struct MainView: View {
     /// True during a sideways swipe, so lifting a finger on a card turns the page instead of opening the card.
     @State private var swiping = false
     @Namespace private var pill
+    /// Settings, Display: show or hide the Trends tab.
+    @AppStorage("loki.showTrends") private var showTrends = true
+    /// Settings, Moderate: when on, moderators see Moderate in place of Trends.
+    @AppStorage("loki.moderatorMode") private var moderatorMode = true
+    /// The one-time swipe tips over the Library.
+    @AppStorage("loki.swipeTipsSeen") private var swipeTipsSeen = false
 
     var body: some View {
         NavigationStack(path: Binding(get: { path }, set: { new in
@@ -74,6 +82,12 @@ struct MainView: View {
             .scrollDismissesKeyboard(.interactively)
             .backToTop()
             .refreshable { await library.refresh() }
+            .overlay {
+                if place == .library && !swipeTipsSeen {
+                    SwipeTips { withAnimation(.smooth(duration: 0.3)) { swipeTipsSeen = true } }
+                        .transition(.opacity)
+                }
+            }
             .onChange(of: homeTaps) {
                 withAnimation(reduceMotion ? nil : .smooth) { proxy.scrollTo("top", anchor: .top) }
             }
@@ -329,11 +343,25 @@ struct MainView: View {
                 HStack(spacing: 4) {
                     navButton(.write)
                     navButton(.mine)
+                    if let third { navButton(third) }
                 }
+                .frame(maxWidth: .infinity)
             }
+            .frame(maxWidth: .infinity)
         }
         .frame(maxWidth: .infinity)
+        .onChange(of: third) {
+            // If the tab you're on goes away (turned off in Settings), go back to the Library.
+            if (place == .trends || place == .review) && place != third { place = .library }
+        }
         .sensoryFeedback(.selection, trigger: place)
+    }
+
+    /// The third item under Library: Moderate for moderators in moderator mode,
+    /// otherwise Trends unless it's turned off.
+    private var third: Place? {
+        if model.isModerator && moderatorMode { return .review }
+        return showTrends ? .trends : nil
     }
 
     private func navButton(_ p: Place) -> some View {
@@ -383,6 +411,10 @@ struct MainView: View {
                 show(.library)
                 path.append(id)
             }
+        case .trends:
+            TrendsView { id in if !swiping { path.append(id) } }
+        case .review:
+            ReviewView { id in if !swiping { path.append(id) } }
         case .mine:
             MyWorkView(onKeepWriting: { show(.write) },
                        onStartDraft: { idea in

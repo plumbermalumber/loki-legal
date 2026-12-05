@@ -332,7 +332,7 @@ struct WriteView: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Post as").font(LokiFont.uiBold(14)).foregroundStyle(Color.lokiInk)
             Picker("Post as", selection: $draft.anonymous) {
-                Text("My pen name").tag(false)
+                Text("My Loki number").tag(false)
                 Text("Anonymous").tag(true)
             }
             .pickerStyle(.segmented)

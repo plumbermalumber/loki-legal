@@ -55,6 +55,7 @@ struct PostDetailView: View {
                         VoteBar(post: post)
                         if post.isMine {
                             authorTools(post)
+                            if !post.unpublished && !post.hidden { CertificateButton(post: post) }
                         } else if Features.privateChat && !post.hidden && !post.unpublished {
                             Button { messaging = true } label: {
                                 Label("Message the author", systemImage: "envelope")

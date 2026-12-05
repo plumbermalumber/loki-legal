@@ -269,3 +269,73 @@ struct ArguePracticeSheet: View {
         }
     }
 }
+
+/// Shown once over the Library: quiet floating tips about swiping. Tap anywhere or Got it to close.
+struct SwipeTips: View {
+    var dismiss: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var nudge = false
+
+    var body: some View {
+        ZStack {
+            Rectangle().fill(Color.lokiBackground.opacity(0.55))
+                .ignoresSafeArea()
+                .onTapGesture(perform: dismiss)
+            VStack(spacing: 0) {
+                tip(symbol: "circle.grid.3x3", text: "Tap a dot under LOKI to jump between pages", arrow: "arrow.up")
+                    .padding(.top, 96)
+                Spacer()
+                HStack(alignment: .center) {
+                    side(arrow: "chevron.left.2", title: "For you", note: "Swipe right", leading: true)
+                    Spacer()
+                    side(arrow: "chevron.right.2", title: "Saved", note: "Swipe left", leading: false)
+                }
+                .padding(.horizontal, 18)
+                Text("Works from anywhere on the Library, even on a card.")
+                    .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 14).padding(.horizontal, 40)
+                Spacer()
+                Button(action: dismiss) {
+                    Text("Got it").font(LokiFont.uiBold(15)).padding(.horizontal, 28).frame(minHeight: 40)
+                }
+                .buttonStyle(.glass)
+                .padding(.bottom, 40)
+            }
+        }
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) { nudge = true }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityAction(.escape, dismiss)
+    }
+
+    private func tip(symbol: String, text: String, arrow: String) -> some View {
+        VStack(spacing: 6) {
+            Image(systemName: arrow).font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(Color.lokiAccent)
+                .offset(y: nudge ? -4 : 0)
+                .accessibilityHidden(true)
+            Text(text).font(LokiFont.uiBold(14)).foregroundStyle(Color.lokiInk)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 14).padding(.vertical, 8)
+                .lokiGlass(Capsule())
+        }
+    }
+
+    private func side(arrow: String, title: String, note: String, leading: Bool) -> some View {
+        VStack(alignment: leading ? .leading : .trailing, spacing: 6) {
+            Image(systemName: arrow).font(.system(size: 22, weight: .semibold))
+                .foregroundStyle(Color.lokiAccent)
+                .offset(x: nudge ? (leading ? -6 : 6) : 0)
+                .accessibilityHidden(true)
+            Text(title).font(LokiFont.serifBold(20)).foregroundStyle(Color.lokiInk)
+            Text(note).font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
+        }
+        .padding(14)
+        .lokiGlass(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(note) for \(title)")
+    }
+}

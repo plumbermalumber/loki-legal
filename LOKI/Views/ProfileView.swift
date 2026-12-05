@@ -48,7 +48,7 @@ struct ProfileView: View {
         var detail: String {
             switch self {
             case .account: "Email, Face ID, sign out"
-            case .edit: "Pen name, role, interests"
+            case .edit: "Loki number, role, interests"
             case .notifications: "What you hear about"
             case .ai: "Theodore's brain, Claude, ChatGPT, Gemini"
             case .privacy: "AI check, Private mode, blocked"
@@ -124,9 +124,11 @@ struct ProfileView: View {
                             blockedCard
                         case .display:
                             Card { ThemePicker() }
+                            TabSettings()
                             AccessibilitySettings()
                             AppearanceSettings()
                         case .moderator:
+                            ModeratorModeCard()
                             ReviewView(onOpenPost: onOpenPost)
                             ModeratorMessages()
                         case .acknowledgments: Acknowledgments()
@@ -422,6 +424,49 @@ struct EditProfilePage: View {
             } catch {
                 self.error = Friendly.message(error)
             }
+        }
+    }
+}
+
+/// Settings, Display: the Trends tab can be turned off completely.
+struct TabSettings: View {
+    @AppStorage("loki.showTrends") private var showTrends = true
+    @AppStorage("loki.swipeTipsSeen") private var swipeTipsSeen = false
+
+    var body: some View {
+        Card {
+            SectionLabel(text: "Tabs")
+            Toggle(isOn: $showTrends) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Show the Trends tab").font(LokiFont.uiBold(15)).foregroundStyle(Color.lokiInk)
+                    Text("What the community writes about, agrees on and splits over. Turn it off and the menu goes back to Library, Write and My work.")
+                        .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .tint(Color.lokiAccent)
+            Button("Show the swipe tips again") { swipeTipsSeen = false }
+                .font(LokiFont.ui(14))
+                .disabled(!swipeTipsSeen)
+        }
+    }
+}
+
+/// Settings, Moderate: moderator mode puts Moderate in the menu in place of Trends.
+struct ModeratorModeCard: View {
+    @AppStorage("loki.moderatorMode") private var moderatorMode = true
+
+    var body: some View {
+        Card {
+            Toggle(isOn: $moderatorMode) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Moderator mode").font(LokiFont.uiBold(15)).foregroundStyle(Color.lokiInk)
+                    Text("On: Moderate sits in the menu where Trends was. Off: you see the app the way members do, with Trends.")
+                        .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .tint(Color.lokiAccent)
         }
     }
 }
