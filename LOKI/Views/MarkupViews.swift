@@ -28,8 +28,7 @@ struct MarkupSection: View {
                     Label(store.markups.isEmpty ? "No markups yet" : "Open the marked-up copy", systemImage: "doc.text.magnifyingglass")
                         .font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 34)
                 }
-                .buttonStyle(.glassProminent)
-                .tint(Color.lokiAccent)
+                .lokiAction()
                 .disabled(store.markups.isEmpty)
             } else {
                 SectionLabel(text: "Mark it up")
@@ -41,8 +40,7 @@ struct MarkupSection: View {
                     Label("Mark up this \(post.kind.label.lowercased())", systemImage: "pencil.and.list.clipboard")
                         .font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 34)
                 }
-                .buttonStyle(.glassProminent)
-                .tint(Color.lokiAccent)
+                .lokiAction()
                 if !store.markups.isEmpty {
                     let accepted = store.markups.filter { $0.status == "accepted" }.count
                     Text("You've left \(store.markups.count) markup\(store.markups.count == 1 ? "" : "s")\(accepted > 0 ? ", \(accepted) used by the author" : "").")

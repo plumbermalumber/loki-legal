@@ -181,22 +181,34 @@ struct AppearanceSettings: View {
     }
 }
 
-/// A choice chip: solid Federal blue when chosen, glass when not.
+/// A choice chip: glass, with a light wash and thin rule of LOKI green when chosen.
 struct LokiChip: ViewModifier {
     let selected: Bool
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
         if selected {
-            if reduceTransparency {
-                content.background(Color.lokiAccent, in: Capsule())
-            } else {
-                content.glassEffect(.regular.tint(Color.lokiAccent).interactive(), in: Capsule())
-            }
+            content
+                .background(Color.lokiGreen.opacity(0.14), in: Capsule())
+                .overlay(Capsule().stroke(Color.lokiGreen.opacity(0.55), lineWidth: 1))
+                .lokiGlass(Capsule(), interactive: true)
         } else {
             content.lokiGlass(Capsule(), interactive: true)
         }
     }
+}
+
+/// LOKI's main action buttons: glass, with green words. Quiet, like the Import button.
+struct LokiAction: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .buttonStyle(.glass)
+            .tint(Color.lokiAccent)
+            .foregroundStyle(Color.lokiAccent)
+    }
+}
+
+extension View {
+    func lokiAction() -> some View { modifier(LokiAction()) }
 }
 
 extension View {

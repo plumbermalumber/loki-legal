@@ -150,13 +150,12 @@ struct PrimaryButton: View {
         Button(action: action) {
             ZStack {
                 Text(title).opacity(busy ? 0 : 1)
-                if busy { ProgressView().tint(Color.lokiAccentInk) }
+                if busy { ProgressView().tint(Color.lokiAccent) }
             }
             .font(LokiFont.uiBold(17, relativeTo: .body))
             .frame(maxWidth: .infinity, minHeight: 34)
         }
-        .buttonStyle(.glassProminent)
-        .tint(Color.lokiAccent)
+        .lokiAction()
         .disabled(busy)
         .accessibilityLabel(busy ? "\(title), working" : title)
     }

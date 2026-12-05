@@ -117,7 +117,7 @@ struct CaseStudySheet: View {
                     if let brief, let opinion { answer("Case brief", brief, opinion: opinion) }
                     if let doing {
                         HStack(spacing: 8) {
-                            ProgressView().tint(Color.lokiBrass)
+                            Mascot(who: opinion == nil ? .zelda : .theodore, size: 26, busy: true)
                             Text(opinion == nil ? "Zelda is getting the opinion…"
                                  : doing == .test ? "Theodore is taking the test apart. This can take a minute…"
                                  : "Theodore is writing a full brief. This can take a minute…")
@@ -141,8 +141,7 @@ struct CaseStudySheet: View {
                         Button { ask() } label: {
                             Text(working ? "Thinking…" : "Ask").font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 34)
                         }
-                        .buttonStyle(.glassProminent)
-                        .tint(Color.lokiAccent)
+                        .lokiAction()
                         .disabled(question.trimmingCharacters(in: .whitespacesAndNewlines).count < 3 || working || doing != nil)
                     }
                     Text("Study help, not legal advice. Nothing here is saved.")
@@ -164,7 +163,7 @@ struct CaseStudySheet: View {
         let share = Theodore.excerpt(opinion, room: Theodore.inputLimit).share
         return VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Label(title, systemImage: "sparkles").font(LokiFont.uiBold(14)).foregroundStyle(Color.lokiBrass)
+                Label { Text(title) } icon: { Mascot(who: .theodore, size: 22) }.font(LokiFont.uiBold(14)).foregroundStyle(Color.lokiBrass)
                 Spacer()
                 Badge(label: "AI-written", symbol: "✦", tint: .lokiBrass)
             }

@@ -148,7 +148,7 @@ struct SoundWeekView: View {
                 .font(LokiFont.ui(small ? 13 : 14))
                 .padding(.horizontal, small ? 10 : 12).padding(.vertical, small ? 6 : 8)
                 .frame(minHeight: small ? 32 : 36)
-                .foregroundStyle(on ? Color.lokiAccentInk : Color.lokiInk)
+                .foregroundStyle(on ? Color.lokiAccent : Color.lokiInk)
                 .lokiChip(selected: on)
         }
         .buttonStyle(.plain)
@@ -166,16 +166,18 @@ struct PageHeading<Trailing: View>: View {
     // Same shape, height and spot as the Library's search bar, so swiping between pages feels steady.
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-                if !symbol.isEmpty {
-                    Image(systemName: symbol).foregroundStyle(Color.lokiMuted).accessibilityHidden(true)
-                }
+            ZStack {
                 Text(title)
                     .font(LokiFont.serif(17))
                     .foregroundStyle(Color.lokiInk)
                     .accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 8)
-                trailing
+                HStack(spacing: 8) {
+                    if !symbol.isEmpty {
+                        Image(systemName: symbol).foregroundStyle(Color.lokiMuted).accessibilityHidden(true)
+                    }
+                    Spacer(minLength: 8)
+                    trailing
+                }
             }
             .padding(.leading, 14).padding(.trailing, 4)
             .frame(minHeight: 44)
@@ -183,9 +185,46 @@ struct PageHeading<Trailing: View>: View {
             Text(note)
                 .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
                 .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity)
+                .multilineTextAlignment(.center)
                 .padding(.horizontal, 14)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// A search bar shaped like the Library's, for searching within one page (Saved, Trends).
+struct PageSearch: View {
+    @Binding var text: String
+    let prompt: String
+    let note: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").foregroundStyle(Color.lokiMuted).accessibilityHidden(true)
+                TextField(prompt, text: $text, prompt: Text(prompt).foregroundStyle(Color.lokiMuted))
+                    .font(LokiFont.serif(17))
+                    .foregroundStyle(Color.lokiInk)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .submitLabel(.search)
+                if !text.isEmpty {
+                    Button { text = "" } label: { Image(systemName: "xmark.circle.fill") }
+                        .foregroundStyle(Color.lokiMuted)
+                        .accessibilityLabel("Clear search")
+                }
+            }
+            .padding(.leading, 12).padding(.trailing, 12)
+            .frame(minHeight: 44)
+            .lokiGlass(Capsule())
+            Text(note)
+                .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 14)
+        }
     }
 }
 

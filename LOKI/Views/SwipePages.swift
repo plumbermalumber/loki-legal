@@ -14,30 +14,44 @@ enum LibraryPage: Int, CaseIterable, Identifiable {
     }
 }
 
-/// Three small dots under LOKI that show which page you're on. Each one can be tapped.
+/// Under LOKI: "For you" and "Saved", the Library's side pages, in the order you swipe to them
+/// (For you to the left of Home, Saved to the right). The one you're on is green;
+/// tap it again to go back to Home.
 struct PageDots: View {
     @Binding var page: LibraryPage
-    /// False on other tabs: no dot is filled in.
+    /// False on other tabs: neither is marked.
     var active = true
     var select: (LibraryPage) -> Void
 
     var body: some View {
-        HStack(spacing: 4) {
-            ForEach(LibraryPage.allCases) { p in
-                Button { select(p) } label: {
-                    Circle()
-                        .fill(active && p == page ? Color.lokiInk : Color.lokiMuted.opacity(0.4))
-                        .frame(width: 7, height: 7)
-                        .frame(width: 24, height: 24)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(p.title)
-                .accessibilityAddTraits(active && p == page ? .isSelected : [])
-            }
+        HStack(spacing: 6) {
+            link(.forYou, symbol: "sparkles")
+            Circle().fill(Color.lokiMuted.opacity(0.4)).frame(width: 3, height: 3).accessibilityHidden(true)
+            link(.saved, symbol: "star")
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Pages")
+        .accessibilityLabel("Library pages")
+    }
+
+    private func link(_ p: LibraryPage, symbol: String) -> some View {
+        let on = active && page == p
+        return Button { select(on ? .home : p) } label: {
+            Label(p.title, systemImage: symbol)
+                .font(LokiFont.ui(12, relativeTo: .caption))
+                .foregroundStyle(on ? Color.lokiGreen : Color.lokiMuted)
+                .padding(.horizontal, 10)
+                .frame(minHeight: 28)
+                .background {
+                    if on {
+                        Capsule().fill(Color.lokiGreen.opacity(0.12))
+                            .overlay(Capsule().stroke(Color.lokiGreen.opacity(0.45), lineWidth: 1))
+                    }
+                }
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityHint(on ? "Goes back to Home" : "")
     }
 }
 
@@ -133,12 +147,22 @@ struct ForYouView: View {
 struct SavedView: View {
     @Environment(Library.self) private var library
     private var saved: Saved { Saved.shared }
+    @State private var query = ""
 
     var body: some View {
-        let list = saved.ids.compactMap { library.post($0) }
+        let all = saved.ids.compactMap { library.post($0) }
+        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+        let list = q.isEmpty ? all : all.filter { p in
+            [p.title, p.thesis, p.category, p.lawName, p.byline].contains { $0.lowercased().contains(q) }
+        }
         VStack(alignment: .leading, spacing: 14) {
-            PageHeading(title: "Saved", note: "Only on this iPhone. Nobody else sees your list.", symbol: "star")
-            if list.isEmpty {
+            PageSearch(text: $query, prompt: "Search saved",
+                       note: "Saved · only on this iPhone. Nobody else sees your list.")
+            if !all.isEmpty && list.isEmpty {
+                Text("Nothing you saved matches that.")
+                    .font(LokiFont.serif(16)).foregroundStyle(Color.lokiMuted)
+                    .padding(.vertical, 30).frame(maxWidth: .infinity)
+            } else if list.isEmpty {
                 VStack(spacing: 8) {
                     Image(systemName: "star").font(.system(size: 28)).foregroundStyle(Color.lokiBrass)
                     Text("Tap the star on any post to keep it here.")
@@ -208,15 +232,14 @@ struct ArguePracticeSheet: View {
                             Label("How did I do?", systemImage: "sparkles")
                                 .font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 34)
                         }
-                        .buttonStyle(.glassProminent)
-                        .tint(Color.lokiAccent)
+                        .lokiAction()
                         .disabled(answer.trimmingCharacters(in: .whitespacesAndNewlines).count < 20 || working)
                         Text("Optional. Theodore reads it on this iPhone.")
                             .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
                     }
                     if working {
                         HStack(spacing: 8) {
-                            ProgressView().tint(Color.lokiBrass)
+                            Mascot(who: .theodore, size: 26, busy: true)
                             Text("Theodore is reading your answer…").font(LokiFont.ui(13)).foregroundStyle(Color.lokiMuted)
                         }
                     }
@@ -224,7 +247,7 @@ struct ArguePracticeSheet: View {
                     if let feedback {
                         VStack(alignment: .leading, spacing: 6) {
                             HStack {
-                                Label("Theodore's take", systemImage: "sparkles").font(LokiFont.uiBold(14)).foregroundStyle(Color.lokiBrass)
+                                Label { Text("Theodore's take") } icon: { Mascot(who: .theodore, size: 22) }.font(LokiFont.uiBold(14)).foregroundStyle(Color.lokiBrass)
                                 Spacer()
                                 Badge(label: "AI-written", symbol: "✦", tint: .lokiBrass)
                             }

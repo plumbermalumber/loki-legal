@@ -397,15 +397,15 @@ struct MainView: View {
                 .tracking(1.6)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-                .foregroundStyle(selected ? Color.lokiOnGreen : Color.lokiMuted)
+                .foregroundStyle(selected ? Color.lokiGreen : Color.lokiMuted)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .background {
                     if selected {
-                        // Solid LOKI green, the same as the rule under LOKI, with light text.
-                        // (A tinted glass pill washed the word out.)
+                        // The green of the rule under LOKI, kept light: a soft wash and a thin edge.
                         Capsule()
-                            .fill(Color.lokiGreen)
+                            .fill(Color.lokiGreen.opacity(0.14))
+                            .overlay(Capsule().stroke(Color.lokiGreen.opacity(0.55), lineWidth: 1))
                             .matchedGeometryEffect(id: "pill", in: pill)
                     }
                 }

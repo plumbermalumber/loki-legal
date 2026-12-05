@@ -22,8 +22,7 @@ struct CiteCheckSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     HStack(spacing: 10) {
-                        Image(systemName: "text.viewfinder").font(.system(size: 22)).foregroundStyle(Color.lokiAccent)
-                            .accessibilityHidden(true)
+                        Mascot(who: .zelda, size: 44)
                         Text("Zelda checks that a citation is written correctly and that it's real, against at least three public sources where they exist. Not AI.")
                             .font(LokiFont.serif(16)).foregroundStyle(Color.lokiInk)
                             .fixedSize(horizontal: false, vertical: true)
@@ -69,6 +68,7 @@ struct CiteCheckSheet: View {
                     PrimaryButton(title: "Check it", busy: working) { check() }
                         .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).count < 5 || working)
 
+                    if working { MascotWorking(who: .zelda, text: "Zelda is checking the sources…") }
                     ErrorLine(text: error)
 
                     if let format { formatCard(format) }
@@ -383,8 +383,7 @@ private struct CiteScannerScreen: View {
                     Button { done(all) } label: {
                         Text("Use what's in view").font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 40)
                     }
-                    .buttonStyle(.glassProminent)
-                    .tint(Color.lokiAccent)
+                    .lokiAction()
                     .disabled(all.isEmpty)
                 }
             }

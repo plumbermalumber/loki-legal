@@ -67,7 +67,7 @@ struct FlowChips: View {
                         .padding(.horizontal, large ? 18 : 12)
                         .padding(.vertical, large ? 11 : 8)
                         .frame(minHeight: large ? 46 : 36)
-                        .foregroundStyle(on ? Color.lokiAccentInk : Color.lokiInk)
+                        .foregroundStyle(on ? Color.lokiAccent : Color.lokiInk)
                         .lokiChip(selected: on)
                 }
                 .buttonStyle(.plain)
@@ -146,7 +146,7 @@ struct InterestPicker: View {
                                 .font(LokiFont.ui(14))
                                 .padding(.horizontal, 12).padding(.vertical, 8)
                                 .frame(minHeight: 36)
-                                .foregroundStyle(on ? Color.lokiAccentInk : Color.lokiInk)
+                                .foregroundStyle(on ? Color.lokiAccent : Color.lokiInk)
                                 .lokiChip(selected: on)
                         }
                         .buttonStyle(.plain)

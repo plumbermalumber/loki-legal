@@ -332,8 +332,7 @@ struct ProfileView: View {
                 } label: {
                     Text("Keep my account").font(LokiFont.uiBold(16)).frame(maxWidth: .infinity, minHeight: 34)
                 }
-                .buttonStyle(.glassProminent)
-                .tint(Color.lokiAccent)
+                .lokiAction()
                 .disabled(leaving)
             } else {
                 Text("Deleting removes your profile, posts, votes, markups and ideas. It can't be undone.")

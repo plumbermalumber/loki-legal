@@ -173,20 +173,19 @@ struct ChallengeSheet: View {
                 } label: {
                     Text("How did I do?").font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 34)
                 }
-                .buttonStyle(.glassProminent)
-                .tint(Color.lokiAccent)
+                .lokiAction()
                 .disabled(rebuttal.trimmingCharacters(in: .whitespacesAndNewlines).count < 20 || working)
             }
             if working && practice != nil {
                 HStack(spacing: 8) {
-                    ProgressView().tint(Color.lokiBrass)
+                    Mascot(who: .theodore, size: 26, busy: true)
                     Text("Theodore is reading your answer…").font(LokiFont.ui(13)).foregroundStyle(Color.lokiMuted)
                 }
             }
             if let feedback {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Label("Theodore's take", systemImage: "sparkles").font(LokiFont.uiBold(14)).foregroundStyle(Color.lokiBrass)
+                        Label { Text("Theodore's take") } icon: { Mascot(who: .theodore, size: 22) }.font(LokiFont.uiBold(14)).foregroundStyle(Color.lokiBrass)
                         Spacer()
                         Badge(label: "AI-written", symbol: "✦", tint: .lokiBrass)
                     }
@@ -261,8 +260,7 @@ struct ChallengeResults: View {
                                 Button { onArgue(post) } label: {
                                     Text("Argue against it").font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 34)
                                 }
-                                .buttonStyle(.glassProminent)
-                                .tint(Color.lokiAccent)
+                                .lokiAction()
                             }
                         }
                     }

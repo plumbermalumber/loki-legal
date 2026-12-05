@@ -108,18 +108,24 @@ struct TrendsView: View {
     @State private var error: String?
     @State private var theodoreReady = false
     @State private var openAreas: Set<String> = []
+    @State private var query = ""
+
+    /// Matches the search: a title, a topic, or an area of law.
+    private func hit(_ s: String...) -> Bool {
+        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+        return q.isEmpty || s.contains { $0.lowercased().contains(q) }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            PageHeading(title: "Trends",
-                        note: "What LOKI members write about, where they agree, and where they split. Counted from public posts and votes. No one's individual vote is ever shown.",
-                        symbol: "chart.bar")
+            PageSearch(text: $query, prompt: "Search trends",
+                       note: "Trends · what LOKI members write about, where they agree, and where they split. Counted from public posts and votes. No one's individual vote is ever shown.")
             ErrorLine(text: error)
             if let t = trends {
                 totals(t)
                 TheodoreTrendsCard(trends: t, ready: theodoreReady)
-                list("Common ground", "80% or more found these sound, with at least 5 votes.", t.commonGround, tint: .lokiOK)
-                list("Most divided", "The closest splits, with at least 5 votes.", t.divided, tint: .lokiBrass)
+                list("Common ground", "80% or more found these sound, with at least 5 votes.", t.commonGround.filter { hit($0.title, $0.category, Legal.group(of: $0.category)) }, tint: .lokiOK)
+                list("Most divided", "The closest splits, with at least 5 votes.", t.divided.filter { hit($0.title, $0.category, Legal.group(of: $0.category)) }, tint: .lokiBrass)
                 topics(t)
                 Text("The numbers are counted by LOKI's server, not AI. Anything Theodore writes is labeled. Share a chart of Common ground or Most divided with the button by each one. You can turn this tab off in Settings, Display.")
                     .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
@@ -157,17 +163,18 @@ struct TrendsView: View {
     }
 
     private func tile(_ value: Int, _ label: String) -> some View {
-        VStack(spacing: 2) {
-            Text(value.formatted()).font(LokiFont.serifBold(22)).foregroundStyle(Color.lokiInk)
-                .lineLimit(1).minimumScaleFactor(0.6)
-                .contentTransition(.numericText())
-            Text(label).font(LokiFont.ui(11, relativeTo: .caption2)).foregroundStyle(Color.lokiMuted)
-                .lineLimit(1).minimumScaleFactor(0.8)
-        }
-        .frame(maxWidth: .infinity, minHeight: 64)
-        .lokiSurface(radius: 12)
-        .accessibilityElement(children: .combine)
+        StatTile(value: value, label: label, tip: Self.tileTips[label.lowercased()] ?? "")
     }
+
+    /// Tap a tile to see what it counts.
+    static let tileTips: [String: String] = [
+        "posts": "Arguments and bills that are public on LOKI right now. Hidden and unpublished posts aren't counted.",
+        "bills": "Proposed bills, one subject each. They're counted in posts too.",
+        "votes": "Sound and not sound votes that count. Votes from brand-new accounts or unchecked phones wait a while before they count.",
+        "lokis": "Members who posted or voted. Everyone here is a Loki, known only by number. No one's votes are ever shown.",
+        "loki": "Members who posted or voted. Everyone here is a Loki, known only by number. No one's votes are ever shown.",
+        "topics": "Topics with at least one public post.",
+    ]
 
     @ViewBuilder private func list(_ title: String, _ note: String, _ items: [Trends.PostStat], tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -188,7 +195,7 @@ struct TrendsView: View {
             }
             Text(note).font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
             if items.isEmpty {
-                Text("Not enough votes yet.").font(LokiFont.serif(15)).foregroundStyle(Color.lokiMuted)
+                Text(query.trimmingCharacters(in: .whitespaces).isEmpty ? "Not enough votes yet." : "Nothing here matches.").font(LokiFont.serif(15)).foregroundStyle(Color.lokiMuted)
             }
             ForEach(items) { p in
                 Button { onOpen(p.id) } label: {
@@ -211,7 +218,8 @@ struct TrendsView: View {
 
     /// Each area of law, busiest first. Tap one to see its topics. Your interests are starred.
     private func topics(_ t: Trends) -> some View {
-        let groups = t.groups
+        let searching = !query.trimmingCharacters(in: .whitespaces).isEmpty
+        let groups = t.groups.filter { g in hit(g.name) || g.topics.contains { hit($0.category) } }
         let most = max(groups.first?.posts ?? 1, 1)
         let interests = model.profile?.interests ?? []
         return VStack(alignment: .leading, spacing: 12) {
@@ -219,8 +227,12 @@ struct TrendsView: View {
             Text("Posts in each area of law, and the share of votes that said sound. Tap an area to see its topics. ★ marks your interests.")
                 .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
                 .fixedSize(horizontal: false, vertical: true)
+            if groups.isEmpty {
+                Text("No area or topic matches that.").font(LokiFont.serif(15)).foregroundStyle(Color.lokiMuted)
+            }
             ForEach(groups) { g in
-                let open = openAreas.contains(g.name)
+                // While searching, areas open on their own to show the matching topics.
+                let open = openAreas.contains(g.name) || (searching && !hit(g.name))
                 VStack(alignment: .leading, spacing: 6) {
                     Button {
                         withAnimation(.smooth(duration: 0.25)) {
@@ -248,7 +260,7 @@ struct TrendsView: View {
                     .accessibilityHint(open ? "Hides the topics" : "Shows the topics")
                     if open {
                         VStack(alignment: .leading, spacing: 8) {
-                            ForEach(g.topics) { topic in
+                            ForEach(g.topics.filter { !searching || hit(g.name) || hit($0.category) }) { topic in
                                 HStack {
                                     Text((Legal.matches(interests, category: topic.category) ? "★ " : "") + topic.category)
                                         .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiInk)
@@ -320,7 +332,7 @@ struct TheodoreTrendsCard: View {
                 withAnimation(.smooth(duration: 0.3)) { open = true }
             } label: {
                 HStack(spacing: 8) {
-                    Label("Where do people overlap? Ask Theodore", systemImage: "sparkles")
+                    Label { Text("Where do people overlap? Ask Theodore") } icon: { Mascot(who: .theodore, size: 22) }
                         .font(LokiFont.uiBold(14))
                     Text("AI").font(LokiFont.uiBold(10, relativeTo: .caption2))
                         .padding(.horizontal, 5).padding(.vertical, 1)
@@ -337,7 +349,7 @@ struct TheodoreTrendsCard: View {
     private var card: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Label("Ask Theodore about the numbers", systemImage: "sparkles")
+                Label { Text("Ask Theodore about the numbers") } icon: { Mascot(who: .theodore, size: 22) }
                     .font(LokiFont.uiBold(15)).foregroundStyle(Color.lokiBrass)
                 Spacer()
                 Badge(label: "Uses AI", symbol: "✦", tint: .lokiBrass)
@@ -363,7 +375,7 @@ struct TheodoreTrendsCard: View {
                                 .font(LokiFont.ui(13))
                                 .padding(.horizontal, 10).padding(.vertical, 6)
                                 .frame(minHeight: 32)
-                                .foregroundStyle(focus == f ? Color.lokiAccentInk : Color.lokiInk)
+                                .foregroundStyle(focus == f ? Color.lokiAccent : Color.lokiInk)
                                 .lokiChip(selected: focus == f)
                         }
                         .buttonStyle(.plain)
@@ -378,13 +390,12 @@ struct TheodoreTrendsCard: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Button { ask() } label: {
                     HStack(spacing: 8) {
-                        if working { ProgressView().tint(Color.lokiAccentInk) }
+                        if working { ProgressView().tint(Color.lokiAccent) }
                         Text(working ? "Reading…" : "Ask Theodore").font(LokiFont.uiBold(15))
                     }
                     .frame(maxWidth: .infinity, minHeight: 34)
                 }
-                .buttonStyle(.glassProminent)
-                .tint(Color.lokiAccent)
+                .lokiAction()
                 .disabled(working)
                 ErrorLine(text: error)
             }
@@ -571,5 +582,40 @@ private struct TrendChartView: View {
         .padding(24)
         .frame(width: 400)
         .background(paper)
+    }
+}
+
+/// One of the totals under Trends. Looks the same as before; tap it for a short explanation.
+private struct StatTile: View {
+    let value: Int
+    let label: String
+    let tip: String
+    @State private var showTip = false
+
+    var body: some View {
+        Button { showTip.toggle() } label: {
+            VStack(spacing: 2) {
+                Text(value.formatted()).font(LokiFont.serifBold(22)).foregroundStyle(Color.lokiInk)
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                    .contentTransition(.numericText())
+                Text(label).font(LokiFont.ui(11, relativeTo: .caption2)).foregroundStyle(Color.lokiMuted)
+                    .lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity, minHeight: 64)
+            .lokiSurface(radius: 12)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .popover(isPresented: $showTip, arrowEdge: .bottom) {
+            Text(tip)
+                .font(LokiFont.ui(15))
+                .foregroundStyle(Color.lokiInk)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(width: 240, alignment: .leading)
+                .padding(14)
+                .presentationCompactAdaptation(.popover)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityHint(tip)
     }
 }

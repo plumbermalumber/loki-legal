@@ -48,7 +48,7 @@ struct TheodorePanel: View {
                 }
                 if chat.busy {
                     HStack(spacing: 8) {
-                        ProgressView().tint(Color.lokiBrass)
+                        Mascot(who: .theodore, size: 26, busy: true)
                         Text("Theodore is working…").font(LokiFont.ui(13)).foregroundStyle(Color.lokiMuted)
                     }
                 }
@@ -58,8 +58,7 @@ struct TheodorePanel: View {
                     Label(chat.hasTalked ? "Continue with Theodore" : "Talk with Theodore", systemImage: "bubble.left.and.text.bubble.right")
                         .font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 34)
                 }
-                .buttonStyle(.glassProminent)
-                .tint(Color.lokiAccent)
+                .lokiAction()
 
                 if chat.hasTalked {
                     Button { fill() } label: {
@@ -208,7 +207,8 @@ struct ZeldaPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
+            HStack(alignment: .center, spacing: 6) {
+                Mascot(who: .zelda, size: 26, busy: busy)
                 Text("Zelda").font(LokiFont.serifBold(16)).foregroundStyle(Color.lokiInk)
                 Text("looks up public court records").font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
             }
@@ -321,8 +321,7 @@ struct ScreenNoteView: View {
                 Button(action: onEdit) {
                     Text("Edit it").font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 30)
                 }
-                .buttonStyle(.glassProminent)
-                .tint(Color.lokiAccent)
+                .lokiAction()
                 Button(action: onPostAnyway) {
                     Text("Post anyway").font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 30)
                 }
@@ -381,7 +380,7 @@ struct TheodoreChatScreen: View {
                         }
                         if chat.busy {
                             HStack(spacing: 8) {
-                                ProgressView().tint(Color.lokiBrass)
+                                Mascot(who: .theodore, size: 26, busy: true)
                                 Text("Theodore is working…").font(LokiFont.ui(13)).foregroundStyle(Color.lokiMuted)
                             }
                             .id("busy")
@@ -452,8 +451,7 @@ struct TheodoreChatScreen: View {
                     Button { onFill() } label: {
                         Label("Fill out my form", systemImage: "list.bullet.rectangle.portrait").font(LokiFont.uiBold(13))
                     }
-                    .buttonStyle(.glassProminent)
-                    .tint(Color.lokiAccent)
+                    .lokiAction()
                     .disabled(chat.busy || !chat.hasTalked)
                     ForEach(Array(chips.enumerated()), id: \.offset) { _, chip in
                         Button(chip.label, action: chip.action)

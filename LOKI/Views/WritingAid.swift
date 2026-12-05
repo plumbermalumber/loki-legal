@@ -257,7 +257,7 @@ struct WritingAid: View {
                 .fixedSize(horizontal: false, vertical: true)
             if proofreading {
                 HStack(spacing: 8) {
-                    ProgressView().tint(Color.lokiBrass)
+                    Mascot(who: .theodore, size: 26, busy: true)
                     Text("Theodore is reading…").font(LokiFont.ui(13)).foregroundStyle(Color.lokiMuted)
                 }
             }

@@ -56,7 +56,7 @@ struct AuthorView: View {
                                     Button { messaging = true } label: {
                                         Label("Message", systemImage: "envelope").font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 32)
                                     }
-                                    .buttonStyle(.glassProminent).tint(Color.lokiAccent)
+                                    .lokiAction()
                                 }
                                 Button(role: .destructive) { confirmBlock = true } label: {
                                     Label("Block", systemImage: "nosign").font(LokiFont.uiBold(15)).frame(maxWidth: .infinity, minHeight: 32)
