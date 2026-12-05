@@ -111,8 +111,9 @@ struct TrendsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            PageHeading(title: "Trends", symbol: "chart.bar",
-                        note: "What LOKI members write about, where they agree, and where they split. Counted from public posts and votes. No one's individual vote is ever shown.")
+            PageHeading(title: "Trends",
+                        note: "What LOKI members write about, where they agree, and where they split. Counted from public posts and votes. No one's individual vote is ever shown.",
+                        symbol: "chart.bar")
             ErrorLine(text: error)
             if let t = trends {
                 totals(t)
