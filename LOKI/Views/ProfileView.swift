@@ -5,6 +5,8 @@ struct ProfileView: View {
     @Environment(AppModel.self) private var model
     @Environment(Library.self) private var library
     @Environment(\.dismiss) private var dismiss
+    /// Moderators: opens a reported post in the main app.
+    var onOpenPost: (UUID) -> Void = { _ in }
 
     @State private var draft: Profile?
     @State private var saving = false
@@ -27,7 +29,7 @@ struct ProfileView: View {
         case ai = "Theodore and AI apps"
         case privacy = "Privacy and safety"
         case display = "Display"
-        case moderator = "Moderator tools"
+        case moderator = "Moderate"
         case acknowledgments = "Acknowledgments"
 
         var symbol: String {
@@ -51,7 +53,7 @@ struct ProfileView: View {
             case .ai: "Theodore's brain, Claude, ChatGPT, Gemini"
             case .privacy: "AI check, Private mode, blocked"
             case .display: "Text size, contrast, Liquid Glass"
-            case .moderator: "Message everyone, run a poll"
+            case .moderator: "Reports, messages, polls"
             case .acknowledgments: ""
             }
         }
@@ -124,6 +126,7 @@ struct ProfileView: View {
                             AccessibilitySettings()
                             AppearanceSettings()
                         case .moderator:
+                            ReviewView(onOpenPost: onOpenPost)
                             ModeratorMessages()
                         case .acknowledgments: Acknowledgments()
                         }
