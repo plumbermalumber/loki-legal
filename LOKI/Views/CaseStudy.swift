@@ -49,7 +49,7 @@ struct CaseActions: View {
         let year = match.dateFiled.count >= 4 ? " (\(match.dateFiled.prefix(4)))" : ""
         return """
         Brief this case for me: \(match.caseName)\(year), \(citation). Public record: \(match.url)
-        Use headings: Facts, Question, Holding, Reasoning, Why it matters. Tell me if you're unsure of anything, and don't invent quotes.
+        Use headings: Court and posture, Facts, Question presented, Holding, Reasoning, Rule, Test used (name the test, list each element, and show how the court applied each one), Separate opinions, Why it matters. Tell me if you're unsure of anything, and don't invent quotes.
         """
     }
 
@@ -107,7 +107,7 @@ struct CaseStudySheet: View {
                     if working && brief == nil {
                         HStack(spacing: 8) {
                             ProgressView().tint(Color.lokiBrass)
-                            Text(opinion == nil ? "Zelda is getting the opinion…" : "Theodore is reading it…")
+                            Text(opinion == nil ? "Zelda is getting the opinion…" : "Theodore is writing a full brief. This can take a minute…")
                                 .font(LokiFont.ui(13)).foregroundStyle(Color.lokiMuted)
                         }
                     }
@@ -150,12 +150,14 @@ struct CaseStudySheet: View {
                 Spacer()
                 Badge(label: "AI-written", symbol: "✦", tint: .lokiBrass)
             }
-            Text(text).font(LokiFont.serif(16)).foregroundStyle(Color.lokiInk)
+            // Bold headings (**Facts**) show as bold.
+            Text((try? AttributedString(markdown: text, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))) ?? AttributedString(text))
+                .font(LokiFont.serif(16)).foregroundStyle(Color.lokiInk)
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
             Text(share >= 100
                  ? "From the full opinion text. May be wrong; check the opinion."
-                 : "Theodore read the first \(max(share, 1))% of the opinion (all that fits his memory). May be wrong; check the opinion.")
+                 : "A long opinion: Theodore read about \(max(share, 1))% at a time, picking the parts about the test and any dissent. May be wrong; check the opinion.")
                 .font(LokiFont.ui(11, relativeTo: .caption2)).foregroundStyle(Color.lokiMuted)
                 .fixedSize(horizontal: false, vertical: true)
         }

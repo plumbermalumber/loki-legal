@@ -69,8 +69,7 @@ struct SaveButton: View {
     var body: some View {
         let on = saved.contains(id)
         Button { saved.toggle(id) } label: {
-            Image(systemName: on ? "star.fill" : "star")
-                .foregroundStyle(on ? Color.lokiBrass : Color.lokiInk)
+            ToolbarIcon(symbol: on ? "star.fill" : "star", tint: on ? .lokiAccent : .lokiInk)
         }
         .sensoryFeedback(.selection, trigger: on)
         .accessibilityLabel(on ? "Saved. Tap to remove." : "Save")
@@ -287,7 +286,7 @@ struct SwipeTips: View {
                     side(arrow: "chevron.right.2", title: "Saved", note: "Swipe left", leading: false)
                 }
                 .padding(.horizontal, 18)
-                Text("Works from anywhere on the Library, even on a card.")
+                Text("Works from anywhere on the Library, even on a card. On Trends or My work, swipe right to come back here.")
                     .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
                     .multilineTextAlignment(.center)
                     .padding(.top, 14).padding(.horizontal, 40)
@@ -380,5 +379,18 @@ struct SideSwipe: UIGestureRecognizerRepresentable {
 
         func gestureRecognizer(_ g: UIGestureRecognizer,
                                shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+    }
+}
+
+/// A toolbar icon in the same size and color as the round buttons on the main screen,
+/// so Home, Save and Share look the same everywhere and follow the theme.
+struct ToolbarIcon: View {
+    let symbol: String
+    var tint: Color = .lokiInk
+
+    var body: some View {
+        Image(systemName: symbol)
+            .font(.system(size: 17, weight: .medium))
+            .foregroundStyle(tint)
     }
 }

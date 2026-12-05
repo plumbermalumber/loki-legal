@@ -197,16 +197,82 @@ enum Theodore {
         return (cut, o.truncated ? min(share, 99) : share)
     }
 
-    static func briefCase(_ o: Zelda.Opinion) async throws -> String {
-        let session = Theodore.session(caseInstructions)
-        let part = excerpt(o, room: inputLimit)
-        let prompt = """
-        Write a case brief of \(o.caseName) (\(o.dateFiled.prefix(4))) with these headings, each 1 to 3 \
-        sentences: Facts, Question, Holding, Reasoning, Why it matters. Use only this text:
+    /// The paragraphs that matter most for one part of the brief (in their original order),
+    /// so a long opinion's test or dissent isn't missed just because it comes late.
+    static func focused(_ o: Zelda.Opinion, room: Int, words: [String]) -> String {
+        let full = (o.syllabus.isEmpty ? "" : "[SYLLABUS]\n\(o.syllabus)\n\n") + o.text
+        guard full.count > room else { return full }
+        let paras = full.components(separatedBy: "\n").filter { $0.count > 40 }
+        let scored = paras.enumerated().map { (i, p) -> (Int, Int) in
+            let l = p.lowercased()
+            return (i, words.reduce(0) { $0 + l.components(separatedBy: $1).count - 1 })
+        }
+        var keep = Set<Int>()
+        var used = 0
+        for (i, score) in scored.sorted(by: { $0.1 > $1.1 }) where score > 0 {
+            guard used + paras[i].count <= room else { continue }
+            keep.insert(i)
+            used += paras[i].count
+        }
+        // Fill any room left with the opening, which usually holds the facts and posture.
+        for i in paras.indices where !keep.contains(i) {
+            guard used + paras[i].count <= room else { break }
+            keep.insert(i)
+            used += paras[i].count
+        }
+        return keep.sorted().map { paras[$0] }.joined(separator: "\n")
+    }
 
-        \(part.text)
+    /// A full case brief, written in three readings so each part gets Theodore's full attention:
+    /// the brief itself, the test the court used, and the separate opinions.
+    static func briefCase(_ o: Zelda.Opinion) async throws -> String {
+        let year = String(o.dateFiled.prefix(4))
+        let options = GenerationOptions(temperature: 0.2, maximumResponseTokens: 900)
+
+        let core = Theodore.session(caseInstructions)
+        let corePrompt = """
+        Write a case brief of \(o.caseName) (\(year)). Use these headings exactly, each on its own line \
+        in bold like **Facts**, then the section:
+        **Court and posture**: which court, how the case got here, and what the lower courts did.
+        **Facts**: the facts that mattered to the decision (3 to 6 sentences).
+        **Question presented**: the legal question, as a yes-or-no question.
+        **Holding**: the answer and the outcome (affirmed, reversed, remanded).
+        **Reasoning**: the court's main steps, as 3 to 6 short bullet points starting with "- ".
+        **Rule**: the rule of law this case stands for, in one or two sentences.
+        If the text doesn't say something, write "The opinion text doesn't say." Use only this text:
+
+        \(excerpt(o, room: inputLimit).text)
         """
-        return try await offMain { try await session.respond(to: prompt, options: GenerationOptions(temperature: 0.2, maximumResponseTokens: 600)).content }
+        let brief = try await offMain { try await core.respond(to: corePrompt, options: options).content }
+
+        let testSession = Theodore.session(caseInstructions)
+        let testPrompt = """
+        From this opinion in \(o.caseName), explain the legal test or standard the court used, if any. \
+        Start with the bold heading **Test used**, then:
+        - Name: what the test or standard is called (for example strict scrutiny, the Strickland test, \
+        reasonable expectation of privacy), and the case it comes from if the opinion says.
+        - Elements: each prong, factor or element, numbered.
+        - Applied: for each one, how the court applied it to these facts and what it found.
+        - Result: how the test decided the case.
+        If the court used no named test, say so and describe the standard it did apply. Use only this text:
+
+        \(focused(o, room: inputLimit, words: ["test", "prong", "factor", "element", "standard", "scrutiny", "whether", "must show", "requires", "balanc"]))
+        """
+        let test = try await offMain { try await testSession.respond(to: testPrompt, options: options).content }
+
+        let otherSession = Theodore.session(caseInstructions)
+        let otherPrompt = """
+        From this opinion in \(o.caseName), write two short sections with bold headings:
+        **Separate opinions**: any concurrence or dissent, who wrote it if the text says, and its main point. \
+        If the text has none, say the excerpt shows none.
+        **Why it matters**: what this case changed or settled, and when someone might cite it (2 to 3 sentences).
+        Use only this text:
+
+        \(focused(o, room: inputLimit, words: ["dissent", "concur", "we hold", "today", "overrule", "precedent", "this court has"]))
+        """
+        let other = try await offMain { try await otherSession.respond(to: otherPrompt, options: options).content }
+
+        return [brief, test, other].map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.joined(separator: "\n\n")
     }
 
     static func askAboutCase(_ o: Zelda.Opinion, question: String, history: String) async throws -> String {

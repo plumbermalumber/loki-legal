@@ -50,9 +50,9 @@ struct ChallengeSheet: View {
 
                     Card {
                         SectionLabel(text: "Topics")
-                        Text(topics.isEmpty ? "Any topic. Pick some to stay in your field or follow your curiosity." : "Only these topics.")
+                        Text(topics.isEmpty ? "Any topic. Pick some to stay in your field or follow your curiosity." : "Only these. Starts with your interests.")
                             .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
-                        FlowChips(options: Legal.groups.map { $0.name }, selected: $topics)
+                        InterestPicker(selected: $topics, showCount: false)
                         SectionLabel(text: "Arguments or bills")
                         Picker("Type", selection: $kindChoice) {
                             ForEach(KindChoice.allCases) { Text($0.rawValue).tag($0) }
@@ -83,7 +83,7 @@ struct ChallengeSheet: View {
         }
         .onAppear {
             if topics.isEmpty {
-                topics = Legal.interestGroups(model.profile?.interests ?? []).sorted()
+                topics = Legal.current(model.profile?.interests ?? [])
             }
         }
         .onChange(of: source) { picked = nil; nothing = false; error = nil }
@@ -199,9 +199,10 @@ struct ChallengeSheet: View {
     }
 
     private func write() {
-        let groups = topics.isEmpty ? Legal.groups.map { $0.name } : topics
-        let group = groups.randomElement() ?? "Constitutional"
-        let category = Legal.groups.first { $0.name == group }?.categories.randomElement() ?? group
+        // A whole area picks one of its topics at random; a specific topic is used as is.
+        let choices = topics.isEmpty ? Legal.groups.map { $0.name } : topics
+        let choice = choices.randomElement() ?? "Constitutional"
+        let category = Legal.groups.first { $0.name == choice }.map { Legal.interestTopics(in: $0.name).randomElement() ?? choice } ?? choice
         let bill = kindChoice == .bills || (kindChoice == .either && Bool.random())
         working = true
         error = nil

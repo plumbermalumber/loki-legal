@@ -82,16 +82,25 @@ struct FlowChips: View {
 /// Challenge me and search. Anyone can see them on your profile.
 struct InterestPicker: View {
     @Binding var selected: [String]
+    /// Profile shows "3 of 40 chosen"; Challenge me doesn't need it.
+    var showCount = true
     @State private var open: Set<String> = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Pick whole areas, or open one to choose specific topics. \(selected.count) of \(Profile.interestLimit) chosen.")
-                .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
-                .fixedSize(horizontal: false, vertical: true)
+            if showCount {
+                Text("Pick whole areas, or open one to choose specific topics. \(selected.count) of \(Profile.interestLimit) chosen.")
+                    .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             ForEach(Legal.groups, id: \.name) { g in
                 area(g.name)
             }
+        }
+        // Interests saved under an older area name move to the areas that replaced it.
+        .onAppear {
+            let now = Legal.current(selected)
+            if now != selected { selected = now }
         }
     }
 

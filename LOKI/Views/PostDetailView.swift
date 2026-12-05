@@ -110,7 +110,7 @@ struct PostDetailView: View {
                 }
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button(action: goHome) { Image(systemName: "house") }
+                        Button(action: goHome) { ToolbarIcon(symbol: "house") }
                             .accessibilityLabel("Home")
                     }
                     if !post.unpublished && !post.hidden {
@@ -119,7 +119,7 @@ struct PostDetailView: View {
                         }
                         ToolbarItem(placement: .topBarTrailing) {
                             ShareLink(item: Self.shareText(post), subject: Text(post.title)) {
-                                Image(systemName: "square.and.arrow.up")
+                                ToolbarIcon(symbol: "square.and.arrow.up")
                             }
                             .accessibilityLabel("Share")
                         }

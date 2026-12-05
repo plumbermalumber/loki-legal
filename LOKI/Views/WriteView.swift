@@ -38,6 +38,7 @@ struct WriteView: View {
             }
             if editing == nil, draft.challenges != nil { challengeBanner }
             if editing == nil { intro }
+            if editing == nil { ImportDocumentCard(draft: $draft) }
             aiChoice
             if draft.aiAssisted == true {
                 TheodorePanel(draft: $draft, storageKey: DraftStore.chatKey(for: editing?.id))

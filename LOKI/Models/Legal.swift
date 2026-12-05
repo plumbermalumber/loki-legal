@@ -2,14 +2,40 @@ import Foundation
 
 /// Reference lists shared with the web prototype: categories, places, courts, kinds of law.
 enum Legal {
+    /// The main areas of law, each with its topics. Every topic name that posts already use is kept.
     static let groups: [(name: String, categories: [String])] = [
         ("Constitutional", ["1st Amendment: Speech & Press", "1st Amendment: Religion", "2nd Amendment", "4th Amendment", "5th Amendment: Due Process & Self-Incrimination", "Takings", "6th Amendment", "8th Amendment", "14th Amendment: Due Process", "14th Amendment: Equal Protection", "Federalism & 10th Amendment", "Commerce Clause", "Separation of Powers"]),
-        ("Criminal", ["Criminal Procedure", "Sentencing", "Evidence"]),
+        ("Criminal", ["Criminal Procedure", "Sentencing", "Evidence", "Policing", "Prisons & Reentry", "Juvenile Justice"]),
         ("Civil Rights", ["Qualified Immunity & § 1983", "Voting Rights", "Disability Rights", "Discrimination"]),
-        ("Government", ["Administrative Law", "Preemption", "Statutory Interpretation", "Local Ordinances", "Licensing & Occupational Rules"]),
-        ("Civil & Property", ["Civil Procedure", "Housing & Landlord-Tenant", "Property & Land Use", "Contracts & Arbitration", "Employment"]),
-        ("Other", ["Immigration", "Family Law", "Tax", "Privacy & Technology", "State Constitutional", "Other", "Not sure"]),
+        ("Government", ["Administrative Law", "Preemption", "Statutory Interpretation", "Local Ordinances", "Licensing & Occupational Rules", "Elections & Campaign Finance"]),
+        ("Courts & Procedure", ["Civil Procedure", "Access to Courts & Legal Aid", "Judges & Judicial Ethics"]),
+        ("Property & Housing", ["Property & Land Use", "Housing & Landlord-Tenant", "Real Estate", "Zoning"]),
+        ("Business & Corporate", ["Corporate Governance", "Securities", "Antitrust & Competition", "Consumer Protection", "Bankruptcy", "Small Business"]),
+        ("Contracts & Injury", ["Contracts & Arbitration", "Personal Injury & Torts", "Insurance"]),
+        ("Employment & Labor", ["Employment", "Labor & Unions", "Wages & Benefits", "Workplace Safety"]),
+        ("Family & Estates", ["Family Law", "Child Welfare", "Estates & Probate"]),
+        ("Immigration & Citizenship", ["Immigration", "Asylum & Refugees", "Citizenship"]),
+        ("Tax & Finance", ["Tax", "Banking & Lending", "Public Spending"]),
+        ("Technology & IP", ["Privacy & Technology", "Intellectual Property", "AI & Algorithms", "Internet & Telecom"]),
+        ("Health", ["Health Law", "Mental Health", "Drug Policy", "Public Benefits"]),
+        ("Environment & Energy", ["Environmental Law", "Energy", "Animals & Wildlife"]),
+        ("Education", ["Education Law", "Students' Rights"]),
+        ("Other", ["State Constitutional", "International & Human Rights", "Military & Veterans", "Tribal Law", "Other", "Not sure"]),
     ]
+
+    /// Areas from earlier versions of LOKI, and the areas that replaced them.
+    static let renamed: [String: [String]] = [
+        "Civil & Property": ["Courts & Procedure", "Property & Housing", "Contracts & Injury", "Employment & Labor"],
+    ]
+
+    /// Interests with any old area names swapped for the areas that replaced them.
+    static func current(_ interests: [String]) -> [String] {
+        var out: [String] = []
+        for i in interests {
+            for n in renamed[i] ?? [i] where !out.contains(n) { out.append(n) }
+        }
+        return out
+    }
 
     static func group(of category: String) -> String {
         groups.first { $0.categories.contains(category) }?.name ?? "Other"
@@ -22,14 +48,15 @@ enum Legal {
 
     /// The topic groups someone's interests touch: groups they picked, plus the group of each topic they picked.
     static func interestGroups(_ interests: [String]) -> Set<String> {
-        Set(interests.compactMap { i in
+        Set(current(interests).compactMap { i in
             groups.contains { $0.name == i } ? i : groups.first { $0.categories.contains(i) }?.name
         })
     }
 
     /// True when a post's topic is one of someone's interests (a whole group, or that exact topic).
     static func matches(_ interests: [String], category: String) -> Bool {
-        interests.contains(category) || interests.contains(group(of: category))
+        let list = current(interests)
+        return list.contains(category) || list.contains(group(of: category))
     }
 
     static let states: [String] = ["Alabama", "Alaska", "Arizona", "Arkansas", "California", "Colorado", "Connecticut", "Delaware", "District of Columbia", "Florida", "Georgia", "Hawaii", "Idaho", "Illinois", "Indiana", "Iowa", "Kansas", "Kentucky", "Louisiana", "Maine", "Maryland", "Massachusetts", "Michigan", "Minnesota", "Mississippi", "Missouri", "Montana", "Nebraska", "Nevada", "New Hampshire", "New Jersey", "New Mexico", "New York", "North Carolina", "North Dakota", "Ohio", "Oklahoma", "Oregon", "Pennsylvania", "Puerto Rico", "Rhode Island", "South Carolina", "South Dakota", "Tennessee", "Texas", "Utah", "Vermont", "Virginia", "Washington", "West Virginia", "Wisconsin", "Wyoming"]

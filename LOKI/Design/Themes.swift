@@ -42,7 +42,7 @@ struct LokiTheme: Identifiable, Sendable {
         ink: Color(light: 0x2A251F, dark: 0xEBE2CD),
         muted: Color(light: 0x6C6150, dark: 0xA59A83, highLight: 0x3E372D, highDark: 0xD9CFB9),
         line: Color(light: 0xDCD0B8, dark: 0x3A352B, highLight: 0x9A8C70, highDark: 0x706652),
-        accent: Color(light: 0x2F6A50, dark: 0x8CC4A8),
+        accent: Color(light: 0x3E7A5E, dark: 0x7FB69B),
         accentInk: Color(light: 0xFAF6EC, dark: 0x1B1915),
         brass: Color(light: 0x9A7A34, dark: 0xCDAD63),
         ok: Color(light: 0x4B6A3A, dark: 0x9DBD86),
@@ -65,7 +65,7 @@ struct LokiTheme: Identifiable, Sendable {
         fresh: false, scheme: .dark,
         background: Color(hex: 0x0E0F12), surface: Color(hex: 0x17191E),
         ink: Color(hex: 0xECE6D8), muted: Color(hex: 0x9A968D, high: 0xCFCAC0), line: Color(hex: 0x2A2C31, high: 0x55585F),
-        accent: Color(hex: 0x8CC4A8), accentInk: Color(hex: 0x0E0F12), brass: Color(hex: 0xCDAD63),
+        accent: Color(hex: 0x7FB69B), accentInk: Color(hex: 0x0E0F12), brass: Color(hex: 0xCDAD63),
         ok: Color(hex: 0x9DBD86), warn: Color(hex: 0xD8AD5B), green: Color(hex: 0x7FB69B),
         glowA: Color(hex: 0x7FB69B), glowAStrength: 0.08, glowB: Color(hex: 0xCDAD63), glowBStrength: 0.08)
 

@@ -68,7 +68,7 @@ struct Trends: Decodable, Sendable {
         var rows = ["LOKI Trends,\(q(generatedAt))",
                     "Totals from public posts and counted votes. No individual votes. Counted by LOKI's server, not AI.",
                     "",
-                    "Posts,Bills,Votes,People taking part,New posts this week",
+                    "Posts,Bills,Votes,Lokis taking part (posted or voted),New posts this week",
                     "\(posts),\(bills),\(votes),\(people.map(String.init) ?? ""),\(newThisWeek)",
                     "",
                     "Topic,Area,Posts,New this week,Sound votes,Not sound votes"]
@@ -138,10 +138,10 @@ struct TrendsView: View {
             ErrorLine(text: error)
             if let t = trends {
                 totals(t)
+                TheodoreTrendsCard(trends: t, ready: theodoreReady)
                 list("Common ground", "80% or more found these sound, with at least 5 votes.", t.commonGround, tint: .lokiOK)
                 list("Most divided", "The closest splits, with at least 5 votes.", t.divided, tint: .lokiBrass)
                 topics(t)
-                TheodoreTrendsCard(trends: t, ready: theodoreReady)
                 ShareLink(item: CSVFile(text: t.csv(read: nil)),
                           preview: SharePreview("LOKI Trends.csv")) {
                     Label("Export the data (CSV)", systemImage: "square.and.arrow.up")
@@ -178,7 +178,8 @@ struct TrendsView: View {
             tile(t.posts, "posts")
             tile(t.bills, "bills")
             tile(t.votes, "votes")
-            if let people = t.people { tile(people, "taking part") } else { tile(t.topics.count, "topics") }
+            // "Lokis": everyone who posted or voted (every member here is a Loki).
+            if let people = t.people { tile(people, people == 1 ? "Loki" : "Lokis") } else { tile(t.topics.count, "topics") }
         }
     }
 
@@ -316,6 +317,7 @@ struct TheodoreTrendsCard: View {
         }
     }
 
+    @State private var open = false
     @State private var focus: Focus = .overall
     @State private var question = ""
     @State private var read: TrendsRead?
@@ -323,12 +325,43 @@ struct TheodoreTrendsCard: View {
     @State private var error: String?
 
     var body: some View {
+        if open || read != nil {
+            card
+        } else {
+            // Folded into one button until it's wanted.
+            Button {
+                withAnimation(.smooth(duration: 0.3)) { open = true }
+            } label: {
+                HStack(spacing: 8) {
+                    Label("Where do people overlap? Ask Theodore", systemImage: "sparkles")
+                        .font(LokiFont.uiBold(14))
+                    Text("AI").font(LokiFont.uiBold(10, relativeTo: .caption2))
+                        .padding(.horizontal, 5).padding(.vertical, 1)
+                        .overlay(Capsule().stroke(Color.lokiBrass, lineWidth: 1))
+                        .foregroundStyle(Color.lokiBrass)
+                }
+                .frame(maxWidth: .infinity, minHeight: 36)
+            }
+            .buttonStyle(.glass)
+            .accessibilityHint("Uses AI. Opens choices for what Theodore reads.")
+        }
+    }
+
+    private var card: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Label("Ask Theodore about the numbers", systemImage: "sparkles")
                     .font(LokiFont.uiBold(15)).foregroundStyle(Color.lokiBrass)
                 Spacer()
                 Badge(label: "Uses AI", symbol: "✦", tint: .lokiBrass)
+                Button {
+                    withAnimation(.smooth(duration: 0.3)) { open = false; read = nil }
+                } label: {
+                    Image(systemName: "xmark").font(.footnote.weight(.semibold)).foregroundStyle(Color.lokiMuted)
+                        .frame(width: 32, height: 32).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Close")
             }
             if !ready {
                 Text("Theodore needs Apple Intelligence or LOKI's private model (Settings, Theodore and AI apps). The numbers above don't use AI.")

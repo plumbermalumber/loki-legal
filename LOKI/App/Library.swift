@@ -88,10 +88,11 @@ final class Library {
     }
 
     /// Someone else's post, picked at random from those that fit.
+    /// `groups` can hold whole areas of law or specific topics.
     func randomPost(groups: Set<String> = [], kind: Post.Kind? = nil, rating: Rating = .any, from pool: [Post]? = nil) -> Post? {
         (pool ?? posts).filter { p in
             !p.isMine && !p.hidden && !p.unpublished &&
-            (groups.isEmpty || groups.contains(p.group)) &&
+            (groups.isEmpty || Legal.matches(Array(groups), category: p.category)) &&
             (kind == nil || p.kind == kind) &&
             rating.matches(p)
         }.randomElement()

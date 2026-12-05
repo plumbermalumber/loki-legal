@@ -377,7 +377,8 @@ struct MainView: View {
     private func navButton(_ p: Place) -> some View {
         let selected = place == p
         return Button {
-            show(p)
+            // Library always goes back to its home page, from anywhere.
+            if p == .library { goHome() } else { show(p) }
         } label: {
             // A snug pill around the word; the tap area stays a comfortable 44 points tall.
             Text(p.title.uppercased())
@@ -392,8 +393,8 @@ struct MainView: View {
                     if selected {
                         Capsule()
                             .fill(.clear)
-                            // A light Federal-blue tint keeps the word readable on either glass style.
-                            .glassEffect(.regular.tint(Color.lokiAccent.opacity(0.16)).interactive(), in: Capsule())
+                            // The theme's accent (LOKI green in Parchment), strong enough to read on either glass style.
+                            .glassEffect(.regular.tint(Color.lokiAccent.opacity(0.24)).interactive(), in: Capsule())
                             .matchedGeometryEffect(id: "pill", in: pill)
                     }
                 }

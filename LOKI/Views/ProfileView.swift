@@ -61,52 +61,13 @@ struct ProfileView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 26) {
-                    identity
-                    GlassEffectContainer(spacing: 0) {
-                        VStack(spacing: 0) {
-                            ForEach(pages, id: \.self) { page in
-                                NavigationLink(value: page) {
-                                    HStack(spacing: 16) {
-                                        // The theme's own accent, on a soft disc of the same color.
-                                        Image(systemName: page.symbol)
-                                            .font(.system(size: 19, weight: .medium))
-                                            .foregroundStyle(Color.lokiAccent)
-                                            .frame(width: 40, height: 40)
-                                            .background(Color.lokiAccent.opacity(0.13), in: Circle())
-                                        VStack(alignment: .leading, spacing: 3) {
-                                            Text(page.rawValue).font(LokiFont.uiBold(18, relativeTo: .body)).foregroundStyle(Color.lokiInk)
-                                            Text(page.detail).font(LokiFont.ui(14, relativeTo: .subheadline)).foregroundStyle(Color.lokiMuted)
-                                                .lineLimit(2)
-                                        }
-                                        Spacer()
-                                        Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.lokiMuted)
-                                    }
-                                    .padding(.horizontal, 18)
-                                    .padding(.vertical, 10)
-                                    .frame(minHeight: 72)
-                                    .contentShape(Rectangle())
-                                }
-                                .buttonStyle(.plain)
-                                if page != pages.last { Divider().overlay(Color.lokiLine).padding(.leading, 74) }
-                            }
-                        }
-                        .padding(.vertical, 6)
-                        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
-                    }
-                    NavigationLink(value: Page.acknowledgments) {
-                        Text("Acknowledgments and licenses").font(LokiFont.ui(13))
-                    }
-                    .foregroundStyle(Color.lokiMuted)
-                }
-                .padding(.horizontal, 20)
-                .padding(.vertical, 8)
-                .padding(.bottom, 40)
+            // One card that fits the screen without scrolling. Only with very large text
+            // does it scroll, so nothing is ever cut off.
+            ViewThatFits(in: .vertical) {
+                menu
+                ScrollView { menu }
             }
-            // Sits in the middle of the screen (a little above), not stuck to the top.
-            .defaultScrollAnchor(.center)
-            .scrollBounceBehavior(.basedOnSize)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .lokiBackdrop()
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
@@ -158,6 +119,51 @@ struct ProfileView: View {
         .tint(Color.lokiAccent)
     }
 
+    /// The main Settings list.
+    private var menu: some View {
+        VStack(spacing: 22) {
+            identity
+            GlassEffectContainer(spacing: 0) {
+                VStack(spacing: 0) {
+                    ForEach(pages, id: \.self) { page in
+                        NavigationLink(value: page) {
+                            HStack(spacing: 16) {
+                                // The theme's own accent, on a soft disc of the same color.
+                                Image(systemName: page.symbol)
+                                    .font(.system(size: 19, weight: .medium))
+                                    .foregroundStyle(Color.lokiAccent)
+                                    .frame(width: 40, height: 40)
+                                    .background(Color.lokiAccent.opacity(0.13), in: Circle())
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(page.rawValue).font(LokiFont.uiBold(18, relativeTo: .body)).foregroundStyle(Color.lokiInk)
+                                    Text(page.detail).font(LokiFont.ui(14, relativeTo: .subheadline)).foregroundStyle(Color.lokiMuted)
+                                        .lineLimit(2)
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Color.lokiMuted)
+                            }
+                            .padding(.horizontal, 18)
+                            .padding(.vertical, 8)
+                            .frame(minHeight: 64)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        if page != pages.last { Divider().overlay(Color.lokiLine).padding(.leading, 74) }
+                    }
+                }
+                .padding(.vertical, 6)
+                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            }
+            NavigationLink(value: Page.acknowledgments) {
+                Text("Acknowledgments and licenses").font(LokiFont.ui(13))
+            }
+            .foregroundStyle(Color.lokiMuted)
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 8)
+        .padding(.bottom, 8)
+    }
+
     // MARK: Sections
 
     private var pages: [Page] {
@@ -168,11 +174,13 @@ struct ProfileView: View {
     private var identity: some View {
         VStack(spacing: 6) {
             Image(systemName: "person.crop.circle")
-                .font(.system(size: 44, weight: .light))
+                .font(.system(size: 36, weight: .light))
                 .foregroundStyle(Color.lokiAccent)
                 .accessibilityHidden(true)
+            // The same lettering as LOKI at the top of the main screen.
             Text(model.profile?.penName ?? "")
-                .font(LokiFont.serifBold(28, relativeTo: .title))
+                .font(LokiFont.display(30, relativeTo: .title))
+                .tracking(1.5)
                 .foregroundStyle(Color.lokiInk)
             Text(model.profile?.role ?? "")
                 .font(LokiFont.ui(16))
