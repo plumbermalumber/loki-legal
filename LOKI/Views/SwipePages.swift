@@ -16,12 +16,12 @@ enum LibraryPage: Int, CaseIterable, Identifiable {
 /// Three small dots under LOKI that show which page you're on. Each one can be tapped.
 struct PageDots: View {
     @Binding var page: LibraryPage
-    var onChange: (LibraryPage) -> Void
+    var select: (LibraryPage) -> Void
 
     var body: some View {
         HStack(spacing: 4) {
             ForEach(LibraryPage.allCases) { p in
-                Button { onChange(p) } label: {
+                Button { select(p) } label: {
                     Circle()
                         .fill(p == page ? Color.lokiInk : Color.lokiMuted.opacity(0.4))
                         .frame(width: 7, height: 7)

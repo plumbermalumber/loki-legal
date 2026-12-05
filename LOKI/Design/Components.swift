@@ -177,6 +177,12 @@ extension View {
     func keyboardDoneButton() -> some View {
         toolbar {
             ToolbarItemGroup(placement: .keyboard) {
+                // Legal symbols that are hard to find on an iPhone keyboard.
+                ForEach(["§", "¶", "v."], id: \.self) { symbol in
+                    Button(symbol) { UIResponder.typeAtCursor(symbol == "v." ? "v. " : symbol) }
+                        .font(LokiFont.serif(18, relativeTo: .body))
+                        .accessibilityLabel(symbol == "§" ? "Section sign" : symbol == "¶" ? "Paragraph sign" : "v. for versus")
+                }
                 Spacer()
                 Button("Done") { hideKeyboard() }
                     .font(LokiFont.uiBold(16, relativeTo: .body))

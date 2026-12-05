@@ -60,10 +60,13 @@ struct WriteView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            field(bill ? "Bill text" : "Argument",
-                  text: $draft.body,
-                  prompt: bill ? "Section 1. Short title..." : "Lead with the thesis, then make the case.",
-                  vertical: true, lines: 8...40)
+            VStack(alignment: .leading, spacing: 8) {
+                field(bill ? "Bill text" : "Argument",
+                      text: $draft.body,
+                      prompt: bill ? "Section 1. Short title..." : "Lead with the thesis, then make the case.",
+                      vertical: true, lines: 8...40)
+                WritingAid(draft: $draft)
+            }
             VStack(alignment: .leading, spacing: 6) {
                 field("Citations (optional, one per line)", text: $draft.citationsText,
                       prompt: "e.g. Carpenter v. United States, 585 U.S. 296 (2018)", vertical: true, lines: 2...10)

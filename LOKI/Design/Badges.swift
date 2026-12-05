@@ -56,6 +56,7 @@ struct Badge: View {
     /// Same definitions as the prototype.
     static let tips: [String: String] = [
         "Written without AI": "The author says no AI helped write this. It's their own statement; LOKI can't verify it.",
+        "AI proofread": "The author wrote this without AI, then accepted spelling, grammar or punctuation fixes from Theodore, one at a time. The ideas and wording are theirs.",
         "AI-assisted": "Written with help from AI, such as Theodore, ChatGPT or Claude. Welcome here, and judged like everything else.",
         "Community verified": Badge.tierTip("At least 10 readers voted, and 70% or more found it sound."),
         "Bronze verified": Badge.tierTip("At least 25 readers voted, and 70% or more found it sound."),
@@ -90,6 +91,8 @@ struct BadgeRow: View {
             }
             if post.aiAssisted {
                 Badge(label: "AI-assisted", symbol: "✦", tint: .lokiBrass, interactive: interactive)
+            } else if post.aiProofread {
+                Badge(label: "AI proofread", symbol: "✦", tint: .lokiBrass, interactive: interactive)
             } else {
                 Badge(label: "Written without AI", symbol: "✍", tint: .lokiMuted, interactive: interactive)
             }

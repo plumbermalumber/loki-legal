@@ -157,6 +157,29 @@ enum Theodore {
         return try await offMain { try await session.respond(to: prompt, options: GenerationOptions(temperature: 0.6, maximumResponseTokens: 320)).content }
     }
 
+    // MARK: Proofread
+
+    /// Spelling, grammar and punctuation fixes only. The author accepts or skips each one.
+    static func proofread(_ text: String) async throws -> [ProofFix] {
+        let session = Theodore.session("""
+        You are a careful proofreader for legal writing. Fix only clear mistakes in spelling, grammar \
+        and punctuation. Never change meaning, tone, word choice, legal terms, names, quotations or \
+        citations. Never rewrite sentences for style. If there are no mistakes, return no fixes.
+        """)
+        let prompt = """
+        Proofread this. For each mistake, copy the exact words that are wrong (a few words, exactly as \
+        written), give the corrected words, and a reason of a few words. At most 12 fixes.
+
+        \(String(text.prefix(inputLimit)))
+        """
+        let options = GenerationOptions(sampling: .greedy, maximumResponseTokens: 700)
+        let result = try await offMain { try await Theodore.structured(session, prompt, Proofread.self, options) }
+        var seen = Set<String>()
+        return result.fixes.filter { f in
+            !f.original.isEmpty && f.original != f.fixed && text.contains(f.original) && seen.insert(f.original).inserted
+        }
+    }
+
     // MARK: Explain it simply
 
     static func explainSimply(title: String, thesis: String, body: String) async throws -> String {
@@ -266,6 +289,22 @@ struct TheodoreDraft {
     var thesis: String
     @Guide(description: "The full text. An argument in plain paragraphs; a bill in sections, each heading on its own line")
     var body: String
+}
+
+@Generable
+struct ProofFix {
+    @Guide(description: "The exact words that are wrong, copied exactly from the text, a few words long")
+    var original: String
+    @Guide(description: "The same words, corrected")
+    var fixed: String
+    @Guide(description: "Why, in a few words, such as 'spelling' or 'missing comma'")
+    var reason: String
+}
+
+@Generable
+struct Proofread {
+    @Guide(description: "Each spelling, grammar or punctuation mistake; empty if there are none")
+    var fixes: [ProofFix]
 }
 
 @Generable
@@ -631,6 +670,9 @@ extension Counterargument: PlainShape {
 }
 extension SubjectCheck: PlainShape {
     static let jsonShape = #"{"singleSubject": true, "subjects": ["a few words each"], "advice": "one or two sentences"}"#
+}
+extension Proofread: PlainShape {
+    static let jsonShape = #"{"fixes": [{"original": "the exact wrong words", "fixed": "the corrected words", "reason": "a few words"}]} with an empty list if there are no mistakes"#
 }
 extension TheodoreDraft: PlainShape {
     static let jsonShape = #"{"title": "under 120 characters", "thesis": "one or two sentences", "body": "the full text in plain paragraphs, using \n\n between paragraphs"}"#

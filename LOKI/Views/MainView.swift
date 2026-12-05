@@ -48,7 +48,7 @@ struct MainView: View {
                 VStack(spacing: 22) {
                     header.id("top")
                     // Which Library page you're on. Space is kept on other tabs so nothing jumps.
-                    PageDots(page: $page, onChange: turn)
+                    PageDots(page: $page, select: turn)
                         .opacity(place == .library ? 1 : 0)
                         .allowsHitTesting(place == .library)
                         .accessibilityHidden(place != .library)

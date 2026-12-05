@@ -19,6 +19,8 @@ struct Post: Identifiable, Hashable, Sendable, Decodable {
     var body: String
     var citations: [String]
     var aiAssisted: Bool
+    /// Written without AI, but the author accepted spelling or grammar fixes from Theodore.
+    var aiProofread: Bool = false
     var authorAttests: Bool
     var anonymous: Bool
     var singleSubject: Bool
@@ -69,6 +71,7 @@ struct Post: Identifiable, Hashable, Sendable, Decodable {
         case lawType = "law_type"
         case lawName = "law_name"
         case aiAssisted = "ai_assisted"
+        case aiProofread = "ai_proofread"
         case authorAttests = "author_attests"
         case singleSubject = "single_subject"
         case createdAt = "created_at"
@@ -117,6 +120,7 @@ struct Post: Identifiable, Hashable, Sendable, Decodable {
         body = try c.decodeIfPresent(String.self, forKey: .body) ?? ""
         citations = try c.decodeIfPresent([String].self, forKey: .citations) ?? []
         aiAssisted = try c.decodeIfPresent(Bool.self, forKey: .aiAssisted) ?? false
+        aiProofread = try c.decodeIfPresent(Bool.self, forKey: .aiProofread) ?? false
         authorAttests = try c.decodeIfPresent(Bool.self, forKey: .authorAttests) ?? false
         anonymous = try c.decodeIfPresent(Bool.self, forKey: .anonymous) ?? false
         singleSubject = try c.decodeIfPresent(Bool.self, forKey: .singleSubject) ?? false
@@ -232,13 +236,15 @@ struct PostDraft: Codable, Equatable, Sendable {
     var challengesTitle = ""
     var votesOnly = false
     var showChanges = true
+    /// The author accepted a spelling or grammar fix from Theodore. Can't be undone.
+    var aiProofread = false
 
     init() {}
 
     enum CodingKeys: String, CodingKey {
         case kind, aiAssisted, title, category, level, court, state, city, nation, lawType, lawName
         case thesis, body, citationsText, anonymous, attests, singleSubject, inProgress, theodoreUsed
-        case challenges, challengesTitle, votesOnly, showChanges
+        case challenges, challengesTitle, votesOnly, showChanges, aiProofread
     }
 
     /// Reads drafts saved by earlier versions of the app, filling in anything new.
@@ -267,6 +273,7 @@ struct PostDraft: Codable, Equatable, Sendable {
         challengesTitle = c.value(.challengesTitle, "")
         votesOnly = c.value(.votesOnly, false)
         showChanges = c.value(.showChanges, true)
+        aiProofread = c.value(.aiProofread, false)
     }
 
     /// Start from a published post, for revising it.
@@ -300,6 +307,7 @@ struct PostDraft: Codable, Equatable, Sendable {
         inProgress = post.inProgress
         votesOnly = post.votesOnly
         showChanges = post.showChanges
+        aiProofread = post.aiProofread
     }
 
     /// A new argument against a post, ready to write (Challenge me).
@@ -373,7 +381,7 @@ struct PostPayload: Encodable, Sendable {
         case kind, title, category, thesis, body, citations, anonymous
         case jurisdiction_level, jurisdiction_place, law_type, law_name
         case ai_assisted, author_attests, single_subject, in_progress
-        case challenges, votes_only, show_changes
+        case challenges, votes_only, show_changes, ai_proofread
     }
 
     func encode(to encoder: Encoder) throws {
@@ -396,6 +404,8 @@ struct PostPayload: Encodable, Sendable {
         try c.encode(draft.inProgress, forKey: .in_progress)
         try c.encode(draft.votesOnly, forKey: .votes_only)
         try c.encode(draft.showChanges, forKey: .show_changes)
+        // Sent only when true, so posting still works on a database without the column.
+        if draft.aiProofread && draft.aiAssisted != true { try c.encode(true, forKey: .ai_proofread) }
         if includeKind, let challenged = draft.challenges { try c.encode(challenged, forKey: .challenges) }
     }
 }
