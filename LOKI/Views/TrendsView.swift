@@ -124,7 +124,7 @@ struct TrendsView: View {
             if let t = trends {
                 totals(t)
                 TheodoreTrendsCard(trends: t, ready: theodoreReady)
-                list("Common ground", "80% or more found these sound, with at least 5 votes.", t.commonGround.filter { hit($0.title, $0.category, Legal.group(of: $0.category)) }, tint: .lokiOK)
+                list("Common ground", "80% or more found these sound, with at least 5 votes.", t.commonGround.filter { hit($0.title, $0.category, Legal.group(of: $0.category)) }, tint: .lokiGreen)
                 list("Most divided", "The closest splits, with at least 5 votes.", t.divided.filter { hit($0.title, $0.category, Legal.group(of: $0.category)) }, tint: .lokiBrass)
                 topics(t)
                 Text("The numbers are counted by LOKI's server, not AI. Anything Theodore writes is labeled. Share a chart of Common ground or Most divided with the button by each one. You can turn this tab off in Settings, Display.")
@@ -182,7 +182,7 @@ struct TrendsView: View {
                 SectionLabel(text: title)
                 if !items.isEmpty {
                     // Only this list, as a chart picture. Never the whole app's data.
-                    let chart = TrendChart(title: title, note: note, items: Array(items.prefix(8)), good: tint == .lokiOK)
+                    let chart = TrendChart(title: title, note: note, items: Array(items.prefix(8)), good: tint == .lokiGreen)
                     ShareLink(item: chart, preview: SharePreview("LOKI · \(title)", image: Image(systemName: "chart.bar"))) {
                         Image(systemName: "square.and.arrow.up")
                             .font(.system(size: 14, weight: .medium))

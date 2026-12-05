@@ -117,7 +117,7 @@ struct LibraryView: View {
             .accessibilityHint("Pick something to argue against")
         }
         .font(LokiFont.ui(15))
-        .foregroundStyle(Color.lokiInk)
+        .foregroundStyle(Color.lokiGreen)
         .buttonStyle(.plain)
         .disabled(library.posts.isEmpty)
     }
@@ -267,13 +267,13 @@ struct SplitBar: View {
         VStack(alignment: .leading, spacing: 4) {
             GeometryReader { g in
                 HStack(spacing: 2) {
-                    Capsule().fill(Color.lokiOK).frame(width: max(4, g.size.width * CGFloat(sound) / CGFloat(total)))
+                    Capsule().fill(Color.lokiGreen).frame(width: max(4, g.size.width * CGFloat(sound) / CGFloat(total)))
                     Capsule().fill(Color.lokiWarn)
                 }
             }
             .frame(height: 8)
             HStack {
-                Text("\(sound) sound").foregroundStyle(Color.lokiOK)
+                Text("\(sound) sound").foregroundStyle(Color.lokiGreen)
                 Spacer()
                 Text("\(unsound) not sound").foregroundStyle(Color.lokiWarn)
             }

@@ -59,20 +59,6 @@ struct MainView: View {
             ScrollView {
                 VStack(spacing: 22) {
                     header.id("top")
-                    // The Library's pages: For you, Home, Saved. Always shown; tapping one from
-                    // another tab goes back to the Library on that page.
-                    PageDots(page: $page, active: place == .library) { p in
-                        guard !swiping else { return }
-                        if place != .library {
-                            path.removeAll()
-                            show(.library)
-                            page = p
-                        } else {
-                            turn(to: p)
-                        }
-                    }
-                    .sensoryFeedback(.selection, trigger: page)
-                        .padding(.vertical, -12)
                     nav
                     content
                         .id("\(place.rawValue)-\(page.rawValue)-\(writeGeneration)")
@@ -359,7 +345,15 @@ struct MainView: View {
     private var nav: some View {
         GlassEffectContainer(spacing: 6) {
             VStack(spacing: 2) {
-                navButton(.library)
+                // For you and Saved sit beside LIBRARY, lined up with the columns below.
+                HStack(spacing: 0) {
+                    PageLink(target: .forYou, page: page, active: place == .library, select: pageTap)
+                        .frame(maxWidth: .infinity)
+                    navButton(.library).frame(maxWidth: .infinity)
+                    PageLink(target: .saved, page: page, active: place == .library, select: pageTap)
+                        .frame(maxWidth: .infinity)
+                }
+                .sensoryFeedback(.selection, trigger: page)
                 // Equal columns, so My work sits right under Library and everything stays centered.
                 HStack(spacing: 0) {
                     navButton(.write).frame(maxWidth: .infinity)
@@ -376,6 +370,18 @@ struct MainView: View {
             if (place == .trends || place == .review) && place != third { place = .library }
         }
         .sensoryFeedback(.selection, trigger: place)
+    }
+
+    /// For you or Saved: from another tab, back to the Library on that page.
+    private func pageTap(_ p: LibraryPage) {
+        guard !swiping else { return }
+        if place != .library {
+            path.removeAll()
+            show(.library)
+            page = p
+        } else {
+            turn(to: p)
+        }
     }
 
     /// The third item under Library: Moderate for moderators in moderator mode,

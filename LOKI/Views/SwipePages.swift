@@ -14,30 +14,23 @@ enum LibraryPage: Int, CaseIterable, Identifiable {
     }
 }
 
-/// Under LOKI: "For you" and "Saved", the Library's side pages, in the order you swipe to them
-/// (For you to the left of Home, Saved to the right). The one you're on is green;
+/// "For you" and "Saved", the Library's side pages, on either side of LIBRARY in the order
+/// you swipe to them (For you left of Home, Saved right). The one you're on is green;
 /// tap it again to go back to Home.
-struct PageDots: View {
-    @Binding var page: LibraryPage
-    /// False on other tabs: neither is marked.
+struct PageLink: View {
+    let target: LibraryPage
+    let page: LibraryPage
+    /// False on other tabs: never marked.
     var active = true
     var select: (LibraryPage) -> Void
 
     var body: some View {
-        HStack(spacing: 6) {
-            link(.forYou, symbol: "sparkles")
-            Circle().fill(Color.lokiMuted.opacity(0.4)).frame(width: 3, height: 3).accessibilityHidden(true)
-            link(.saved, symbol: "star")
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("Library pages")
-    }
-
-    private func link(_ p: LibraryPage, symbol: String) -> some View {
-        let on = active && page == p
-        return Button { select(on ? .home : p) } label: {
-            Label(p.title, systemImage: symbol)
+        let on = active && page == target
+        Button { select(on ? .home : target) } label: {
+            Label(target.title, systemImage: target == .forYou ? "sparkles" : "star")
                 .font(LokiFont.ui(12, relativeTo: .caption))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .foregroundStyle(on ? Color.lokiGreen : Color.lokiMuted)
                 .padding(.horizontal, 10)
                 .frame(minHeight: 28)
@@ -47,11 +40,12 @@ struct PageDots: View {
                             .overlay(Capsule().stroke(Color.lokiGreen.opacity(0.45), lineWidth: 1))
                     }
                 }
-                .contentShape(Capsule())
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
-        .accessibilityHint(on ? "Goes back to Home" : "")
+        .accessibilityHint(on ? "Goes back to Home" : "A Library page")
     }
 }
 
