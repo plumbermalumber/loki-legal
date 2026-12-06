@@ -118,7 +118,7 @@ struct TrendsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            PageSearch(text: $query, prompt: "Search trends",
+            PageSearch(text: $query, prompt: "Search Trends",
                        note: "Trends · what LOKI members write about, where they agree, and where they split. Counted from public posts and votes. No one's individual vote is ever shown.")
             ErrorLine(text: error)
             if let t = trends {

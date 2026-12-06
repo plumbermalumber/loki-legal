@@ -448,10 +448,21 @@ struct EditProfilePage: View {
 struct TabSettings: View {
     @AppStorage("loki.showTrends") private var showTrends = true
     @AppStorage("loki.swipeTipsSeen") private var swipeTipsSeen = false
+    @AppStorage(HeaderFan.sideKey) private var headerSide = HeaderFan.Side.right.rawValue
 
     var body: some View {
         Card {
             SectionLabel(text: "Tabs")
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Home and its buttons").font(LokiFont.uiBold(15)).foregroundStyle(Color.lokiInk)
+                Picker("Home and its buttons", selection: $headerSide) {
+                    ForEach(HeaderFan.Side.allCases) { Text($0.title).tag($0.rawValue) }
+                }
+                .pickerStyle(.segmented)
+                Text("Tap Home to bring out Settings, Notifications and Cite check. Tap Home again to go home.")
+                    .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Toggle(isOn: $showTrends) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Show the Trends tab").font(LokiFont.uiBold(15)).foregroundStyle(Color.lokiInk)

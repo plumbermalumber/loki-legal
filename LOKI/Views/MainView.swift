@@ -42,6 +42,9 @@ struct MainView: View {
     @State private var page: LibraryPage = .home
     /// True during a sideways swipe, so lifting a finger on a card turns the page instead of opening the card.
     @State private var swiping = false
+    @State private var fanOpen = false
+    @AppStorage(HeaderFan.sideKey) private var headerSideRaw = HeaderFan.Side.right.rawValue
+    private var headerSide: HeaderFan.Side { HeaderFan.Side(rawValue: headerSideRaw) ?? .right }
     @Namespace private var pill
     /// Settings, Display: show or hide the Trends tab.
     @AppStorage("loki.showTrends") private var showTrends = true
@@ -246,11 +249,13 @@ struct MainView: View {
         if place == .library {
             let next = page.rawValue + (dx < 0 ? 1 : -1)
             if let p = LibraryPage(rawValue: next) { turn(to: p) }
-        } else if place != .write, dx > 0, path.isEmpty {
-            forward = false
-            withAnimation(reduceMotion ? nil : .smooth(duration: 0.38)) {
-                place = .library
-                page = .home
+        } else if path.isEmpty {
+            // Swipe left moves to the next tab, swipe right to the one before it.
+            switch (place, dx < 0) {
+            case (.mine, false): move(to: .write)
+            case (.mine, true): if let third { move(to: third) }
+            case (.trends, false), (.review, false): move(to: .mine)
+            default: break
             }
         }
     }
@@ -268,7 +273,12 @@ struct MainView: View {
     }
 
     private func show(_ p: Place) {
-        guard p != place, !swiping else { return }
+        guard !swiping else { return }
+        move(to: p)
+    }
+
+    private func move(to p: Place) {
+        guard p != place else { return }
         forward = p.rawValue > place.rawValue
         withAnimation(reduceMotion ? nil : .smooth(duration: 0.38)) { place = p }
     }
@@ -280,61 +290,18 @@ struct MainView: View {
             Button(action: goHome) { Masthead(compact: true) }
                 .buttonStyle(.plain)
                 .accessibilityHint("Goes to the Library")
+                // Steps back while the buttons are out over it.
+                .opacity(fanOpen ? 0.12 : 1)
+                .blur(radius: fanOpen ? 3 : 0)
+                .animation(.easeOut(duration: 0.2), value: fanOpen)
             HStack {
-                Button(action: goHome) {
-                    Image(systemName: "house")
-                        .font(.system(size: 17, weight: .medium))
-                        .foregroundStyle(Color.lokiInk)
-                        .frame(width: 44, height: 44)
-                        .lokiGlass(Circle(), interactive: true)
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Home")
-                // Zelda's Cite check: is a citation written right, and is it real?
-                Button { open(.citeCheck) } label: {
-                    Image(systemName: "text.viewfinder")
-                        .font(.system(size: 17, weight: .medium))
-                        .foregroundStyle(Color.lokiInk)
-                        .frame(width: 44, height: 44)
-                        .lokiGlass(Circle(), interactive: true)
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Cite check with Zelda")
-                .accessibilityHint("Scan or type a citation to check it's written right and real")
-                Spacer()
-                Button { open(.inbox) } label: {
-                    Image(systemName: inbox.badge > 0 ? "bell.badge" : "bell")
-                        .font(.system(size: 17, weight: .medium))
-                        .foregroundStyle(inbox.badge > 0 ? Color.lokiAccent : Color.lokiInk)
-                        .frame(width: 44, height: 44)
-                        .lokiGlass(Circle(), interactive: true)
-                        .overlay(alignment: .topTrailing) {
-                            if inbox.badge > 0 {
-                                Text("\(min(inbox.badge, 99))")
-                                    .font(LokiFont.uiBold(11, relativeTo: .caption2))
-                                    .foregroundStyle(Color.lokiAccentInk)
-                                    .padding(.horizontal, 5)
-                                    .frame(minWidth: 18, minHeight: 18)
-                                    .background(Color.lokiAccent, in: Capsule())
-                                    .offset(x: 4, y: -4)
-                            }
-                        }
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(inbox.badge > 0 ? "Inbox, \(inbox.badge) new" : "Inbox")
-                Button { open(.profile) } label: {
-                    Image(systemName: "gearshape")
-                        .font(.system(size: 17, weight: .medium))
-                        .foregroundStyle(Color.lokiInk)
-                        .frame(width: 44, height: 44)
-                        .lokiGlass(Circle(), interactive: true)
-                        .contentShape(Circle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Settings")
+                if headerSide == .right { Spacer() }
+                HeaderFan(side: headerSide, badge: inbox.badge, open: $fanOpen,
+                          onHome: goHome,
+                          onSettings: { open(.profile) },
+                          onInbox: { open(.inbox) },
+                          onScan: { open(.citeCheck) })
+                if headerSide == .left { Spacer() }
             }
         }
         .padding(.top, 8)

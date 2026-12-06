@@ -150,7 +150,7 @@ struct SavedView: View {
             [p.title, p.thesis, p.category, p.lawName, p.byline].contains { $0.lowercased().contains(q) }
         }
         VStack(alignment: .leading, spacing: 14) {
-            PageSearch(text: $query, prompt: "Search saved",
+            PageSearch(text: $query, prompt: "Search Saved",
                        note: "Saved · only on this iPhone. Nobody else sees your list.")
             if !all.isEmpty && list.isEmpty {
                 Text("Nothing you saved matches that.")
@@ -299,7 +299,7 @@ struct SwipeTips: View {
                 .ignoresSafeArea()
                 .onTapGesture(perform: dismiss)
             VStack(spacing: 0) {
-                tip(symbol: "circle.grid.3x3", text: "Tap a dot under LOKI to jump between pages", arrow: "arrow.up")
+                tip(symbol: "house", text: "Tap Home for Settings, Notifications and Cite check", arrow: "arrow.up")
                     .padding(.top, 96)
                 Spacer()
                 HStack(alignment: .center) {
@@ -308,7 +308,7 @@ struct SwipeTips: View {
                     side(arrow: "chevron.right.2", title: "Saved", note: "Swipe left", leading: false)
                 }
                 .padding(.horizontal, 18)
-                Text("Works from anywhere on the Library, even on a card. On Trends or My work, swipe right to come back here.")
+                Text("Works from anywhere on the Library, even on a card. On My work, swipe right for Write or left for Trends.")
                     .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
                     .multilineTextAlignment(.center)
                     .padding(.top, 14).padding(.horizontal, 40)
