@@ -1,4 +1,5 @@
 import SwiftUI
+import FoundationModels
 
 /// Browse and search everyone's arguments and bills.
 ///
@@ -17,6 +18,12 @@ struct LibraryView: View {
     static let interestsKey = "loki.searchWithInterests"
 
     @AppStorage(LibraryView.interestsKey) private var searchWithInterests = true
+    /// Settings: let Apple's on-device model widen searches with related words. On by default.
+    static let aiSearchKey = "loki.aiSearch"
+    @AppStorage(LibraryView.aiSearchKey) private var aiSearch = true
+    /// Related words from the on-device model, and the search text they were made for.
+    @State private var aiTerms: [String] = []
+    @State private var aiFor = ""
     @State private var query = LibraryQuery()
     @State private var shown = LibraryView.pageSize
     @State private var advanced = false
@@ -28,8 +35,37 @@ struct LibraryView: View {
         Legal.interestGroups(model.profile?.interests ?? [])
     }
 
+    /// Exact matches first. With AI search help, then posts that use the related words.
     private func results(for q: LibraryQuery) -> [Post] {
-        q.sorted(library.posts.filter(q.matches))
+        let exact = q.sorted(library.posts.filter(q.matches))
+        let extra = aiExtras(for: q, excluding: Set(exact.map(\.id)))
+        return exact + extra
+    }
+
+    private func aiExtras(for q: LibraryQuery, excluding ids: Set<UUID>) -> [Post] {
+        guard aiSearch, !aiTerms.isEmpty, aiFor == q.text else { return [] }
+        var loose = q
+        loose.text = ""
+        return q.sorted(library.posts.filter { p in
+            guard !ids.contains(p.id), loose.matches(p) else { return false }
+            let fields = [p.title, p.thesis, p.body, p.category, p.lawName]
+            return aiTerms.contains { term in fields.contains { $0.localizedCaseInsensitiveContains(term) } }
+        })
+    }
+
+    /// Asks the on-device model for related words a moment after typing stops.
+    private func widen(_ text: String) async {
+        let q = text.trimmingCharacters(in: .whitespaces)
+        guard aiSearch, q.count >= 3, Theodore.availability == .ready else {
+            aiTerms = []; aiFor = ""
+            return
+        }
+        try? await Task.sleep(for: .milliseconds(700))
+        guard !Task.isCancelled else { return }
+        let terms = (try? await Theodore.searchTerms(for: q)) ?? []
+        guard !Task.isCancelled else { return }
+        aiTerms = terms
+        aiFor = text
     }
 
     var body: some View {
@@ -53,6 +89,9 @@ struct LibraryView: View {
                 Text("\(matches.count) \(matches.count == 1 ? "match" : "matches")")
                     .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                if aiSearch, !aiTerms.isEmpty, aiFor == query.text {
+                    aiNote
+                }
                 LazyVStack(spacing: 12) {
                     ForEach(matches.prefix(shown)) { post in
                         NavigationLink(value: post.id) { PostCard(post: post) }
@@ -62,6 +101,7 @@ struct LibraryView: View {
                 ShowMore(shown: $shown, total: matches.count, page: Self.pageSize)
             }
         }
+        .task(id: "\(query.text)|\(aiSearch)") { await widen(query.text) }
         .onChange(of: resetToken) { clear() }
         .onChange(of: query) { old, new in
             shown = Self.pageSize
@@ -170,6 +210,9 @@ struct LibraryView: View {
                     Button(query.groups == [name] ? "✓ \(name)" : name) { query.groups = [name]; query.groupsFromInterests = false }
                 }
             }
+            Toggle(isOn: $aiSearch) {
+                Label("AI search help", systemImage: "sparkles")
+            }
             Menu("Sort") {
                 Picker("Sort", selection: $query.sort) {
                     ForEach(LibraryQuery.Sort.allCases) { Text($0.rawValue).tag($0) }
@@ -186,6 +229,17 @@ struct LibraryView: View {
     }
 
     // MARK: Pieces
+
+    /// Says plainly that AI helped this search, with a tappable label.
+    private var aiNote: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Badge(label: "AI search help", symbol: "✦", tint: .lokiBrass)
+            Text("Also looked for: \(aiTerms.prefix(6).joined(separator: ", "))")
+                .font(LokiFont.ui(12, relativeTo: .caption)).foregroundStyle(Color.lokiMuted)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
 
     private var searchField: some View {
         HStack(spacing: 8) {
@@ -356,5 +410,32 @@ struct PostCard: View {
         .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityHint("Opens the full \(post.kind.label.lowercased())")
+    }
+}
+
+extension Theodore {
+    /// A few related words for a Library search, made by Apple's on-device model only, so the
+    /// search never leaves this iPhone. Empty if the model can't help.
+    static func searchTerms(for query: String) async throws -> [String] {
+        let session = Theodore.session("""
+        You help people search a library of legal arguments and bills. Given a search, list \
+        related words and short phrases someone might have written instead: synonyms, the legal \
+        term for an everyday word, and the everyday word for a legal term. Never explain.
+        """, onDevice: true)
+        let prompt = """
+        Search: \(String(query.prefix(120)))
+        Reply with up to 8 related words or short phrases, separated by commas, and nothing else.
+        """
+        let reply = try await offMain {
+            try await session.respond(to: prompt, options: GenerationOptions(sampling: .greedy, maximumResponseTokens: 60)).content
+        }
+        let original = query.lowercased()
+        var seen = Set<String>()
+        return reply
+            .split(whereSeparator: { ",\n;".contains($0) })
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines.union(.punctuationCharacters)).lowercased() }
+            .filter { $0.count >= 3 && $0.count <= 40 && $0 != original && seen.insert($0).inserted }
+            .prefix(8)
+            .map { $0 }
     }
 }

@@ -449,6 +449,7 @@ struct TabSettings: View {
     @AppStorage("loki.showTrends") private var showTrends = true
     @AppStorage("loki.swipeTipsSeen") private var swipeTipsSeen = false
     @AppStorage(HeaderFan.sideKey) private var headerSide = HeaderFan.Side.right.rawValue
+    @AppStorage(LibraryView.aiSearchKey) private var aiSearch = true
 
     var body: some View {
         Card {
@@ -459,7 +460,9 @@ struct TabSettings: View {
                     ForEach(HeaderFan.Side.allCases) { Text($0.title).tag($0.rawValue) }
                 }
                 .pickerStyle(.segmented)
-                Text("Tap Home to bring out Settings, Notifications and Cite check. Tap Home again to go home.")
+                Text(headerSide == HeaderFan.Side.corners.rawValue
+                     ? "Home and Cite check on the left, Notifications and Settings on the right, always showing."
+                     : "Tap Home to bring out Settings, Notifications and Cite check. Tap Home again to go home, or tap anywhere else to tuck them away.")
                     .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -467,6 +470,15 @@ struct TabSettings: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Show the Trends tab").font(LokiFont.uiBold(15)).foregroundStyle(Color.lokiInk)
                     Text("What the community writes about, agrees on and splits over. Turn it off and the menu goes back to Library, Write and My work.")
+                        .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .tint(Color.lokiAccent)
+            Toggle(isOn: $aiSearch) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("✦ AI search help").font(LokiFont.uiBold(15)).foregroundStyle(Color.lokiInk)
+                    Text("Apple's on-device model suggests related words, so Library search finds more of what you mean. Exact matches still come first, and it's labeled. Your search stays on this iPhone.")
                         .font(LokiFont.ui(13, relativeTo: .footnote)).foregroundStyle(Color.lokiMuted)
                         .fixedSize(horizontal: false, vertical: true)
                 }

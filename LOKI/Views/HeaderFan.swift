@@ -3,12 +3,19 @@ import SwiftUI
 /// LOKI's top buttons, tucked into one: Home. Tap it and Settings, Notifications and the
 /// citation scanner fling out beside it like a stretched rubber band, overshoot, snap back and
 /// wobble for a moment. Tap Home again to go home. They tuck away again after a few seconds.
-/// Sits top right or top left (Settings, Display). With VoiceOver on, every button is simply shown.
+/// Sits top right or top left (Settings, Display), or turn it off there to keep two buttons in
+/// each corner, always showing. With VoiceOver on, every button is simply shown.
 struct HeaderFan: View {
     enum Side: String, CaseIterable, Identifiable {
-        case right, left
+        case right, left, corners
         var id: String { rawValue }
-        var title: String { self == .right ? "Right" : "Left" }
+        var title: String {
+            switch self {
+            case .right: "Tucked right"
+            case .left: "Tucked left"
+            case .corners: "Corners"
+            }
+        }
     }
     static let sideKey = "loki.headerSide"
 
@@ -58,7 +65,10 @@ struct HeaderFan: View {
                 withAnimation(rubberBand) { open = true }
             }
         } label: {
-            orb("house", tint: .lokiInk)
+            orb("house", tint: open ? .lokiGreen : .lokiInk)
+                .overlay {
+                    Circle().stroke(Color.lokiGreen.opacity(open ? 0.6 : 0), lineWidth: 1.2)
+                }
                 .overlay(alignment: .topTrailing) {
                     // New notifications show on Home while the buttons are tucked away.
                     if badge > 0 && !showing {
@@ -67,23 +77,21 @@ struct HeaderFan: View {
                             .offset(x: -2, y: 2)
                     }
                 }
-                .rotationEffect(.degrees(open ? (side == .right ? -10 : 10) : 0))
-                .scaleEffect(open ? 1.08 : 1)
-                .animation(rubberBand, value: open)
+                .animation(.easeOut(duration: 0.2), value: open)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(voiceOver || open ? "Home" : "Home. More buttons")
         .accessibilityHint(voiceOver || open ? "" : "Shows Settings, Notifications and Cite check")
         // The buttons fly out beside Home, over the masthead, without moving anything else.
-        .overlay(alignment: side == .right ? .trailing : .leading) {
+        .overlay(alignment: side == .left ? .leading : .trailing) {
             HStack(spacing: 8) {
-                if side == .left { Color.clear.frame(width: 44, height: 1) }
+                if side == .left { Color.clear.frame(width: 44 + 4, height: 1) }
                 if showing {
-                    let ordered = side == .right ? Array(items.reversed()) : items
+                    let ordered = side == .left ? items : Array(items.reversed())
                     ForEach(Array(ordered.enumerated()), id: \.element.id) { index, item in
                         // The farthest button travels the farthest, so the row stretches out.
-                        let step = side == .right ? ordered.count - index : index + 1
-                        let distance = CGFloat(step) * 52 * (side == .right ? 1 : -1)
+                        let step = side == .left ? index + 1 : ordered.count - index
+                        let distance = CGFloat(step) * 52 * (side == .left ? -1 : 1)
                         Button {
                             close()
                             item.action()
@@ -105,16 +113,14 @@ struct HeaderFan: View {
                         .accessibilityLabel(item.label)
                         .transition(.asymmetric(
                             insertion: .offset(x: distance)
-                                .combined(with: .scale(scale: 0.4))
                                 .combined(with: .opacity)
                                 .animation(rubberBand.delay(Double(step - 1) * 0.05)),
                             removal: .offset(x: distance * 0.6)
-                                .combined(with: .scale(scale: 0.5))
                                 .combined(with: .opacity)
                                 .animation(.easeIn(duration: 0.18))))
                     }
                 }
-                if side == .right { Color.clear.frame(width: 44, height: 1) }
+                if side == .right { Color.clear.frame(width: 44 + 4, height: 1) }
             }
             .fixedSize()
         }
@@ -131,7 +137,7 @@ struct HeaderFan: View {
             .font(.system(size: 17, weight: .medium))
             .foregroundStyle(tint)
             .frame(width: 44, height: 44)
-            .lokiGlass(Circle(), interactive: true)
+            .lokiGlass(Circle())
             .contentShape(Circle())
     }
 

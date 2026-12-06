@@ -73,6 +73,7 @@ struct Badge: View {
         "Edits accepted": "Changes other members suggested that the author used.",
         "Uses AI": "Theodore, LOKI's AI helper, writes this part when you ask. He reads only what's listed, usually on this iPhone, and what he writes is labeled AI-written. You decide what to make of it.",
         "AI-written": "Written entirely by AI, not a person. It may be wrong or miss nuance. You decide what to make of it.",
+        "AI search help": "Apple's on-device model, on your iPhone, suggested related words for your search, and LOKI also shows posts that use them. Your exact matches always come first. It may be wrong. Your search never leaves this iPhone. Turn it off in the search bar's filter menu or in Settings, Display.",
         "Work in progress": "The author is still working on this and welcomes feedback. Expect it to change."
     ]
 }

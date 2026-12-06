@@ -42,6 +42,8 @@ struct MainView: View {
     @State private var page: LibraryPage = .home
     /// True during a sideways swipe, so lifting a finger on a card turns the page instead of opening the card.
     @State private var swiping = false
+    /// When the last swipe ended, so a card under the finger doesn't open right after.
+    @State private var swipeEnded = Date.distantPast
     @State private var fanOpen = false
     @AppStorage(HeaderFan.sideKey) private var headerSideRaw = HeaderFan.Side.right.rawValue
     private var headerSide: HeaderFan.Side { HeaderFan.Side(rawValue: headerSideRaw) ?? .right }
@@ -55,7 +57,7 @@ struct MainView: View {
 
     var body: some View {
         NavigationStack(path: Binding(get: { path }, set: { new in
-            if swiping && new.count > path.count { return }
+            if new.count > path.count && (swiping || Date().timeIntervalSince(swipeEnded) < 0.45) { return }
             path = new
         })) {
             ScrollViewReader { proxy in
@@ -72,9 +74,13 @@ struct MainView: View {
                 .padding(.bottom, 28)
                 // Swipe anywhere, even starting on a card or button, to turn the page.
                 .contentShape(Rectangle())
-                .gesture(SideSwipe(enabled: place != .write,
+                .gesture(SideSwipe(enabled: true,
                                    began: { swiping = true },
                                    ended: finishSwipe))
+                // While Home's buttons are out, a tap anywhere else tucks them away.
+                .simultaneousGesture(TapGesture().onEnded {
+                    if fanOpen { withAnimation(.easeIn(duration: 0.18)) { fanOpen = false } }
+                }, including: fanOpen ? .all : .subviews)
             }
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
@@ -241,6 +247,7 @@ struct MainView: View {
     /// Library: swipe right for For you, left for Saved. On Trends, My work or Moderate,
     /// swipe right to go back to the Library. (Write has no swipe, so selecting text works.)
     private func finishSwipe(dx: CGFloat, dy: CGFloat) {
+        swipeEnded = .now
         Task {
             try? await Task.sleep(for: .milliseconds(300))
             swiping = false
@@ -254,7 +261,8 @@ struct MainView: View {
             switch (place, dx < 0) {
             case (.mine, false): move(to: .write)
             case (.mine, true): if let third { move(to: third) }
-            case (.trends, false), (.review, false): move(to: .mine)
+            // Write and Trends sit at the ends, so a swipe either way goes to My work.
+            case (.write, _), (.trends, _), (.review, _): move(to: .mine)
             default: break
             }
         }
@@ -264,6 +272,12 @@ struct MainView: View {
         guard p != page else { return }
         forward = p.rawValue > page.rawValue
         withAnimation(reduceMotion ? nil : .smooth(duration: 0.38)) { page = p }
+    }
+
+    /// Opens a post, unless the finger was swiping (or just finished a swipe).
+    private func openPost(_ id: UUID) {
+        guard !swiping, Date().timeIntervalSince(swipeEnded) >= 0.45 else { return }
+        path.append(id)
     }
 
     /// Opens a sheet from a button, unless the finger was swiping.
@@ -294,17 +308,57 @@ struct MainView: View {
                 .opacity(fanOpen ? 0.12 : 1)
                 .blur(radius: fanOpen ? 3 : 0)
                 .animation(.easeOut(duration: 0.2), value: fanOpen)
-            HStack {
-                if headerSide == .right { Spacer() }
-                HeaderFan(side: headerSide, badge: inbox.badge, open: $fanOpen,
-                          onHome: goHome,
-                          onSettings: { open(.profile) },
-                          onInbox: { open(.inbox) },
-                          onScan: { open(.citeCheck) })
-                if headerSide == .left { Spacer() }
+            if headerSide == .corners {
+                // Two in each corner, always showing.
+                HStack(spacing: 8) {
+                    cornerButton("house", label: "Home", action: goHome)
+                    cornerButton("text.viewfinder", label: "Cite check with Zelda") { open(.citeCheck) }
+                        .accessibilityHint("Scan or type a citation to check it's written right and real")
+                    Spacer()
+                    cornerButton(inbox.badge > 0 ? "bell.badge" : "bell",
+                                 label: inbox.badge > 0 ? "Notifications, \(inbox.badge) new" : "Notifications",
+                                 tint: inbox.badge > 0 ? .lokiGreen : .lokiInk,
+                                 count: inbox.badge) { open(.inbox) }
+                    cornerButton("gearshape", label: "Settings") { open(.profile) }
+                }
+            } else {
+                HStack {
+                    if headerSide == .right { Spacer() }
+                    HeaderFan(side: headerSide, badge: inbox.badge, open: $fanOpen,
+                              onHome: goHome,
+                              onSettings: { open(.profile) },
+                              onInbox: { open(.inbox) },
+                              onScan: { open(.citeCheck) })
+                    if headerSide == .left { Spacer() }
+                }
             }
         }
         .padding(.top, 8)
+    }
+
+    private func cornerButton(_ symbol: String, label: String, tint: Color = .lokiInk, count: Int = 0,
+                              action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(tint)
+                .frame(width: 44, height: 44)
+                .lokiGlass(Circle(), interactive: true)
+                .overlay(alignment: .topTrailing) {
+                    if count > 0 {
+                        Text("\(min(count, 99))")
+                            .font(LokiFont.uiBold(11, relativeTo: .caption2))
+                            .foregroundStyle(Color.lokiAccentInk)
+                            .padding(.horizontal, 5)
+                            .frame(minWidth: 18, minHeight: 18)
+                            .background(Color.lokiAccent, in: Capsule())
+                            .offset(x: 4, y: -4)
+                    }
+                }
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 
     // MARK: Navigation (Library on its own row, Write and My work beneath)
@@ -359,7 +413,8 @@ struct MainView: View {
     }
 
     private func navButton(_ p: Place) -> some View {
-        let selected = place == p
+        // Library lights up only on its home page; For you or Saved light up instead of it.
+        let selected = place == p && (p != .library || page == .home)
         return Button {
             // Library always goes back to its home page, from anywhere.
             if p == .library { goHome() } else { show(p) }
@@ -400,7 +455,7 @@ struct MainView: View {
             case .saved: SavedView()
             case .home:
                 LibraryView(resetToken: homeTaps,
-                            onOpen: { id in if !swiping { path.append(id) } },
+                            onOpen: { id in openPost(id) },
                             onChallengeMe: { open(.challenge) })
             }
         case .write:
@@ -409,9 +464,9 @@ struct MainView: View {
                 path.append(id)
             }
         case .trends:
-            TrendsView { id in if !swiping { path.append(id) } }
+            TrendsView { id in openPost(id) }
         case .review:
-            ReviewView { id in if !swiping { path.append(id) } }
+            ReviewView { id in openPost(id) }
         case .mine:
             MyWorkView(onKeepWriting: { show(.write) },
                        onStartDraft: { idea in

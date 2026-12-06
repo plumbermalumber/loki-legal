@@ -11,9 +11,8 @@ struct Masthead: View {
             Text("LOKI")
                 .font(LokiFont.display(compact ? 34 : 52))
                 .tracking((compact ? 6 : 10) + (ThemeStore.shared.theme.future ? 3 : 0))
-                // Parchment matches the splash: green LOKI over a gold rule.
-                .foregroundStyle(parchment ? Color.lokiGreen : Color.lokiInk)
-            // A thin rule under the name, kept quiet.
+                .foregroundStyle(Color.lokiInk)
+            // A thin rule under the name, kept quiet: gold on Parchment, like the splash.
             Rectangle()
                 .fill(ThemeStore.shared.theme.future
                       ? AnyShapeStyle(LinearGradient(colors: [ThemeStore.shared.theme.glowA, ThemeStore.shared.theme.glowB],
